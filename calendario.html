@@ -1462,7 +1462,7 @@ Object.assign(XP, {
 });
 
 function show(n, btn){
-  lastBtn = btn; curDay = n; pcx = null; timers.forEach(clearTimeout); timers = [];
+  lastBtn = btn; curDay = n; pcx = null; try { if (!PREVIEW_MODE && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path: 'calendario-' + (isOpen(n) ? 'ouverte' : 'fermee') + '-' + n, title: 'Calendario · ventana ' + n, event: true}); } catch (e) {} timers.forEach(clearTimeout); timers = [];
   card.querySelectorAll('.confetti').forEach(c => c.remove());
   const d = DAYS[n];
   if (!isOpen(n)){
@@ -1495,5 +1495,6 @@ lightUp(false);
 (function(){const cs=document.querySelector('.csnow');for(let i=0;i<26;i++){const f=document.createElement('i');const z=2+Math.random()*4;f.style.width=f.style.height=z+'px';f.style.left=Math.random()*100+'%';f.style.animationDuration=(7+Math.random()*8)+'s';f.style.animationDelay=(-Math.random()*12)+'s';f.style.opacity=.4+Math.random()*.5;cs.appendChild(f);}})();
 window.addEventListener('hashchange', () => location.reload());
 </script>
+<script data-goatcounter="https://casitapsy.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
