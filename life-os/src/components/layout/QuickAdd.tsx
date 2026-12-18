@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { CalendarPlus, HeartPulse, ListPlus, NotebookPen, Receipt, StickyNote } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { COLLECTIONS } from '@/config/collections'
-import { CASITAS, UNIVERSES } from '@/config/universes'
+import { CASITAS, UNIVERSES, pathForCollection } from '@/config/universes'
 import type { CollectionKey } from '@/data/types'
 import { Dialog } from '../ui/Dialog'
 import { openEditor } from '../records/editor'
@@ -37,8 +38,11 @@ export function QuickAddHost() {
     },
     () => isOpen,
   )
+  const navigate = useNavigate()
   const pick = (collection: CollectionKey, initial?: Record<string, unknown>) => {
     close()
+    // La rueda de la vida tiene su propio formulario de puntajes
+    if (collection === 'lifeWheel') return navigate(`${pathForCollection('lifeWheel')}?nueva=1`)
     openEditor({ collection, initial })
   }
   return (

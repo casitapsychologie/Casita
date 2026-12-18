@@ -25,6 +25,7 @@ Otros comandos:
 | `npm run build` | Revisa los tipos (TypeScript) y genera `dist/` |
 | `npm run preview` | Sirve la versión de producción |
 | `npm run typecheck` | Solo revisa los tipos |
+| `npm run qa` | Pruebas en navegador: rutas, CRUD de cada sección, flujos cruzados, regresiones y foco (necesita `npm run preview` en el puerto 4173 y Playwright) |
 | `npm run icons` | Regenera los íconos PWA desde `public/favicon.svg` (requiere Playwright) |
 
 Para publicar en una subcarpeta (por ejemplo `https://tu-dominio.com/life-os/`):
@@ -96,4 +97,6 @@ Marcado como tal dentro de la app:
 - Integraciones (Google Calendar, extractos bancarios).
 - Listas compartidas con la familia.
 - Sincronizar preferencias (nombre, widgets, portada) en la nube: hoy se guardan por dispositivo.
-- Pruebas automáticas (unitarias y e2e) dentro del repositorio.
+- Pasar `scripts/qa` a una suite de Playwright con integración continua.
+
+El informe de la auditoría de la fase 2 está en [`docs/AUDITORIA.md`](docs/AUDITORIA.md).

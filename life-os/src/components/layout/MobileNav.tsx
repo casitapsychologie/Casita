@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Home, Menu, Plus, Search, Sun, X } from 'lucide-react'
@@ -27,14 +27,32 @@ export function MobileNav() {
   const { pathname } = useLocation()
   useEffect(() => setDrawer(false), [pathname])
 
+  const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!drawer) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false)
+    const previous = document.activeElement as HTMLElement | null
+    requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('a, button')?.focus())
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawer(false)
+      if (e.key === 'Tab' && panel.current) {
+        const f = panel.current.querySelectorAll<HTMLElement>('a, button')
+        const first = f[0]
+        const last = f[f.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
     document.addEventListener('keydown', onKey)
     document.body.style.overflow = 'hidden'
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = ''
+      previous?.focus?.()
     }
   }, [drawer])
 
@@ -71,7 +89,7 @@ export function MobileNav() {
         createPortal(
           <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
             <div className="absolute inset-0 bg-ink/25" onClick={() => setDrawer(false)} />
-            <div className="animate-rise safe-bottom absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[1.75rem] bg-cream shadow-[var(--shadow-lift)]">
+            <div ref={panel} className="animate-rise safe-bottom absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[1.75rem] bg-cream shadow-[var(--shadow-lift)]">
               <div className="flex items-center justify-between px-5 pb-2 pt-4">
                 <CasitaLogo />
                 <button type="button" onClick={() => setDrawer(false)} aria-label="Cerrar menú" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-ink/5">

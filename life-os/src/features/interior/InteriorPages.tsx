@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Lock, Mail, Plus, Trash2 } from 'lucide-react'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { CASITAS, type Section, type Universe } from '@/config/universes'
@@ -20,13 +21,22 @@ export const WHEEL_AREAS = ['Salud', 'Familia', 'Pareja y amor', 'Amistades', 'T
 
 export function LifeWheelPage({ universe, section }: { universe: Universe; section: Section }) {
   const entries = [...useCollection('lifeWheel')].sort((a, b) => b.date.localeCompare(a.date))
+  const location = useLocation()
+  const navigate = useNavigate()
   const [editing, setEditing] = useState<LifeWheelEntry | 'new' | null>(null)
+  // «+ Añadir» llega con ?nueva=1 para abrir directamente el formulario de puntajes
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('nueva') === '1') {
+      setEditing('new')
+      navigate(location.pathname, { replace: true })
+    }
+  }, [location.search, location.pathname, navigate])
   const [selectedId, setSelectedId] = useState<string>()
   const current = entries.find((e) => e.id === selectedId) ?? entries[0]
   const previous = current ? entries[entries.indexOf(current) + 1] : undefined
   const ink = CASITAS[universe.casita].ink
 
-  const chartData = WHEEL_AREAS.map((a) => ({ area: a, actual: current?.scores[a] ?? 0, anterior: previous?.scores[a] ?? 0 }))
+  const chartData = WHEEL_AREAS.map((a) => ({ area: a, actual: current?.scores?.[a] ?? 0, anterior: previous?.scores?.[a] ?? 0 }))
 
   return (
     <SectionLayout universe={universe} section={section} actions={<Button icon={<Plus size={16} />} onClick={() => setEditing('new')}>Nueva evaluación</Button>}>
@@ -59,7 +69,7 @@ export function LifeWheelPage({ universe, section }: { universe: Universe; secti
             <p className="eyebrow mb-2">Historial</p>
             <ul className="flex flex-col">
               {entries.map((e) => {
-                const avg = WHEEL_AREAS.reduce((s, a) => s + (e.scores[a] ?? 0), 0) / WHEEL_AREAS.length
+                const avg = WHEEL_AREAS.reduce((s, a) => s + ((e.scores ?? {})[a] ?? 0), 0) / WHEEL_AREAS.length
                 return (
                   <li key={e.id} className="flex items-center gap-2 border-b border-line py-2 last:border-0">
                     <button type="button" onClick={() => setSelectedId(e.id)} className={`flex-1 text-left text-sm ${e.id === current.id ? 'font-medium' : 'text-ink-soft'}`}>
@@ -81,7 +91,7 @@ export function LifeWheelPage({ universe, section }: { universe: Universe; secti
 
 function WheelForm({ entry, onClose }: { entry?: LifeWheelEntry; onClose: () => void }) {
   const [date, setDate] = useState(entry?.date ?? todayISO())
-  const [scores, setScores] = useState<Record<string, number>>(() => entry?.scores ?? Object.fromEntries(WHEEL_AREAS.map((a) => [a, 5])))
+  const [scores, setScores] = useState<Record<string, number>>(() => ({ ...Object.fromEntries(WHEEL_AREAS.map((a) => [a, 5])), ...(entry?.scores ?? {}) }))
   const [note, setNote] = useState(entry?.note ?? '')
 
   const save = async () => {

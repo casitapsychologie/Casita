@@ -176,10 +176,11 @@ export function searchAll(data: DataState, query: string, limit = 60): SearchRes
   for (const key of COLLECTION_KEYS) {
     const def = COLLECTIONS[key]
     for (const r of data[key] as AnyRecord[]) {
-      const text = normalize(Object.values(r).filter((v) => typeof v === 'string' || Array.isArray(v)).flat().join(' '))
+      const sealed = key === 'futureLetters' && String(r.openOn ?? '') > todayISO()
+      const text = sealed ? normalize(r.title) : normalize(Object.values(r).filter((v) => typeof v === 'string' || Array.isArray(v)).flat().join(' '))
       if (!text.includes(q)) continue
       const title = String(r[def.titleField] ?? r.title ?? r.date ?? 'Sin título')
-      const body = def.bodyField ? r[def.bodyField] : r.notes ?? r.body ?? r.description ?? ''
+      const body = sealed ? 'Carta sellada' : def.bodyField ? r[def.bodyField] : r.notes ?? r.body ?? r.description ?? ''
       results.push({
         collection: key,
         record: r,

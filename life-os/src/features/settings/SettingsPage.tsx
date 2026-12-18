@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Cloud, Download, HardDrive, LogOut, Upload } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { UniverseTheme } from '@/components/layout/Theme'
@@ -36,6 +37,10 @@ export function SettingsPage() {
   const [name, setName] = useState(settings.name)
   const [locating, setLocating] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [hash])
 
   const connectWeather = async () => {
     setLocating(true)

@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { ImagePlus, Star, Trash2, X } from 'lucide-react'
 import { COLLECTIONS } from '@/config/collections'
-import { deletePhoto, savePhoto, usePhotoUrl } from '@/data/photos'
+import { savePhoto, usePhotoUrl } from '@/data/photos'
 import { useCollection } from '@/data/store'
 import type { AnyRecord, FieldDef } from '@/data/types'
 import { cn } from '@/lib/cn'
@@ -13,10 +13,10 @@ export function FieldShell({ label, htmlFor, error, help, children, required, cl
 }) {
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="text-[0.8rem] font-medium text-ink-soft">
-        {label}
-        {required && <span className="ml-0.5 text-[var(--u-ink)]" aria-hidden> *</span>}
-      </label>
+      <span className="flex items-baseline gap-1 text-[0.8rem] font-medium text-ink-soft">
+        <label htmlFor={htmlFor}>{label}</label>
+        {required && <span className="text-[var(--u-ink)]" aria-hidden title="Obligatorio">*</span>}
+      </span>
       {children}
       {error ? <p className="text-xs text-danger" role="alert">{error}</p> : help ? <p className="text-xs text-ink-mute">{help}</p> : null}
     </div>
@@ -36,7 +36,7 @@ export function FieldInput({ field, value, onChange, error }: InputProps) {
       {control}
     </FieldShell>
   )
-  const invalid = error ? { 'aria-invalid': true } : {}
+  const invalid = { ...(error ? { 'aria-invalid': true } : {}), ...(field.required ? { 'aria-required': true } : {}) }
 
   switch (field.type) {
     case 'textarea':
@@ -206,10 +206,7 @@ export function PhotoInput({ value, onChange }: { value?: string; onChange: (v?:
               type="button"
               aria-label="Quitar foto"
               className="rounded-full bg-paper/90 p-1.5 shadow-sm"
-              onClick={() => {
-                void deletePhoto(value)
-                onChange(undefined)
-              }}
+              onClick={() => onChange(undefined)}
             >
               <Trash2 size={14} />
             </button>

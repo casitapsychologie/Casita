@@ -129,14 +129,14 @@ export function Sidebar() {
         <button
           type="button"
           onClick={openSearch}
-          className={cn('flex h-10 items-center gap-2 rounded-full border border-line bg-paper text-sm text-ink-mute transition hover:border-line-strong hover:text-ink-soft', collapsed ? 'w-10 justify-center' : 'flex-1 px-3.5')}
+          className={cn('flex h-10 items-center gap-2 rounded-full border border-line bg-paper text-sm text-ink-mute transition hover:border-line-strong hover:text-ink-soft', collapsed ? 'w-10 justify-center' : 'min-w-0 flex-1 px-3.5')}
           aria-label="Buscar"
         >
           <Search size={15} />
           {!collapsed && (
             <>
               <span className="flex-1 text-left">Buscar</span>
-              <kbd className="whitespace-nowrap rounded border border-line px-1.5 text-[0.65rem]">Ctrl K</kbd>
+              <kbd className="hidden whitespace-nowrap rounded border border-line px-1.5 text-[0.65rem] xl:inline">Ctrl K</kbd>
             </>
           )}
         </button>

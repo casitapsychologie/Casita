@@ -148,7 +148,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     empty: { title: 'Tu diario en blanco', text: 'Escribe sin juicio. Unas líneas al día bastan para conocerte mejor.' },
   },
   moods: {
-    key: 'moods', singular: 'registro emocional', gender: 'm', view: 'list', titleField: 'emotion', dateField: 'date', filterField: 'emotion',
+    key: 'moods', singular: 'registro emocional', gender: 'm', view: 'list', titleField: 'emotion', dateField: 'date', filterField: 'emotion', bodyField: 'note',
     sort: { field: 'date', dir: 'desc' }, meta: ['date', 'intensity'],
     fields: [
       date('Fecha', 'date', true),
@@ -226,7 +226,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: 'kind', label: 'Tipo', type: 'select', options: ['gasto', 'ingreso'], required: true, half: true, defaultValue: 'gasto' },
       { key: 'amount', label: 'Valor (COP)', type: 'money', required: true, half: true, min: 0 },
       title('Concepto', 'Mercado de la semana'),
-      { key: 'category', label: 'Categoría', type: 'select', options: [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES], half: true },
+      { key: 'category', label: 'Categoría', type: 'select', options: [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES], optionsWhen: { field: 'kind', map: { gasto: EXPENSE_CATEGORIES, ingreso: INCOME_CATEGORIES } }, half: true },
       date('Fecha', 'date', true),
       { key: 'method', label: 'Medio de pago', type: 'select', options: ['Efectivo', 'Débito', 'Crédito', 'Transferencia', 'Nequi / Daviplata'], half: true },
       notes(), tags,
@@ -345,7 +345,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   lifeWheel: {
     key: 'lifeWheel', singular: 'evaluación', gender: 'f', view: 'list', titleField: 'date', dateField: 'date',
     sort: { field: 'date', dir: 'desc' },
-    fields: [date('Fecha', 'date', true), notes('Reflexión')],
+    fields: [date('Fecha', 'date', true), notes('Reflexión', 'note')],
     empty: { title: 'Mira tu vida en perspectiva', text: 'Califica cada área del 1 al 10 y observa cómo evoluciona tu equilibrio.' },
   },
   books: {

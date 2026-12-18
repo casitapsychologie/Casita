@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Star, Trash2 } from 'lucide-react'
 import { COLLECTIONS, newLabel } from '@/config/collections'
 import { CASITAS, universeForCollection } from '@/config/universes'
@@ -76,7 +76,29 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
     }
   }, [id, existing, onClose])
 
-  const fields = useMemo(() => def.fields, [def])
+  // Las opciones de algunos campos dependen de otro (categorías según gasto o ingreso)
+  const fields = useMemo(
+    () => def.fields.map((f) => (f.optionsWhen ? { ...f, options: f.optionsWhen.map[String(values[f.optionsWhen.field])] ?? f.options } : f)),
+    [def, values],
+  )
+
+  // Fotos: solo se borran al guardar (la reemplazada) o al cancelar (las subidas en vano)
+  const uploads = useRef(new Set<string>())
+  const outcome = useRef<{ saved: boolean; finalPhoto?: string }>({ saved: false })
+  const originalPhoto = existing?.photoId
+  useEffect(() => {
+    const session = uploads.current
+    const result = outcome.current
+    return () => {
+      if (result.saved) {
+        for (const id of session) if (id !== result.finalPhoto) void deletePhoto(id)
+        if (originalPhoto && originalPhoto !== result.finalPhoto) void deletePhoto(originalPhoto)
+      } else {
+        for (const id of session) void deletePhoto(id)
+      }
+      session.clear()
+    }
+  }, [originalPhoto])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -88,6 +110,8 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
       const data = clean(fields, values)
       if (existing) await store.update(collection, existing.id, data as never)
       else await store.create(collection, data as never)
+      outcome.current.saved = true
+      outcome.current.finalPhoto = data.photoId as string | undefined
       toast(existing ? 'Cambios guardados.' : `${def.singular.replace(/^./, (c) => c.toUpperCase())} guardad${def.gender === 'f' ? 'a' : 'o'}.`, 'success')
       onClose()
     } catch {
@@ -103,7 +127,8 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
     if (!ok) return
     try {
       await store.remove(collection, existing.id)
-      if (existing.photoId) void deletePhoto(existing.photoId)
+      outcome.current.saved = true
+      outcome.current.finalPhoto = undefined
       toast('Registro eliminado.')
       onClose()
     } catch {
@@ -143,7 +168,17 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
               value={values[f.key]}
               error={errors[f.key]}
               onChange={(v) => {
-                setValues((prev) => ({ ...prev, [f.key]: v }))
+                if (f.type === 'photo' && typeof v === 'string' && v !== originalPhoto) uploads.current.add(v)
+                setValues((prev) => {
+                  const next = { ...prev, [f.key]: v }
+                  // Si cambia el campo del que dependen otras opciones, limpia los valores que ya no aplican
+                  for (const dep of def.fields) {
+                    if (dep.optionsWhen?.field !== f.key) continue
+                    const allowed = dep.optionsWhen.map[String(v)]
+                    if (allowed && next[dep.key] !== undefined && !allowed.includes(String(next[dep.key]))) next[dep.key] = undefined
+                  }
+                  return next
+                })
                 if (errors[f.key]) setErrors((prev) => {
                   const next = { ...prev }
                   delete next[f.key]

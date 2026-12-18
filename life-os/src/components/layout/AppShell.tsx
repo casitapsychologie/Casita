@@ -1,6 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom'
 import { Suspense, useEffect } from 'react'
 import { Spinner } from '../ui/Primitives'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { ConfirmHost } from '../ui/Confirm'
 import { Toaster } from '../ui/Toaster'
 import { EditorHost } from '../records/RecordForm'
@@ -25,9 +26,11 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileTopBar />
         <main id="contenido" className="mx-auto w-full max-w-[76rem] flex-1 px-4 pb-32 pt-5 sm:px-8 lg:px-12 lg:pb-16 lg:pt-10">
-          <Suspense fallback={<div className="flex justify-center py-24"><Spinner /></div>}>
-            <Outlet />
-          </Suspense>
+          <ErrorBoundary key={pathname}>
+            <Suspense fallback={<div className="flex justify-center py-24"><Spinner /></div>}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
       <MobileNav />

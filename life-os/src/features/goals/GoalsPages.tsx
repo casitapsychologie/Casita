@@ -163,7 +163,7 @@ export function ListsPage({ universe, section }: { universe: Universe; section: 
           return (
             <li key={r.id} className="group py-5">
               <div className="mb-2 flex items-center gap-2">
-                <h3 className="flex-1 font-serif text-[1.4rem]">{String(r.title)}</h3>
+                <h3 className="flex-1"><button type="button" className="text-left font-serif text-[1.4rem] hover:underline hover:decoration-line-strong hover:underline-offset-4" onClick={() => openEditor({ collection: 'lists', id: r.id })}>{String(r.title)}</button></h3>
                 <span className="text-xs text-ink-mute">{items.filter((i) => checked.has(i)).length}/{items.length}</span>
                 <IconButton label="Editar lista" onClick={() => openEditor({ collection: 'lists', id: r.id })} className="h-8 w-8"><Pencil size={15} /></IconButton>
                 <FavoriteButton collection="lists" record={r} />

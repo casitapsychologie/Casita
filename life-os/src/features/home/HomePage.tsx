@@ -100,12 +100,15 @@ export function HomePage() {
         const todays = tasksForDay(data, today)
         const overdue = overdueTasks(data, today)
         const open = openTasks(data)
-        const list = [...overdue, ...todays.filter((t) => !t.done)].slice(0, 5)
+        const urgent = [...overdue, ...todays.filter((t) => !t.done)]
+        // Si hoy no hay nada, muestra los siguientes pendientes abiertos (con fecha próxima o sin fecha)
+        const list = (urgent.length ? urgent : open.filter((t) => !t.date || t.date > today).sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'))).slice(0, 5)
         return (
           <div style={themeVars('ango')} className="h-full">
             <Widget eyebrow="Pendientes" title={open.length ? `${open.length} por hacer` : 'Todo al día'} link={{ to: '/dia-a-dia/pendientes', label: 'Ver todos' }}>
               <p className="mb-2 text-xs text-ink-mute">
                 {todays.filter((t) => t.done).length}/{todays.length} de hoy hechos{overdue.length ? ` · ${overdue.length} atrasados` : ''}
+                {!urgent.length && list.length > 0 && ' · Lo que sigue:'}
               </p>
               <ul>{list.map((t) => <TaskLine key={t.id} task={t} showDate />)}</ul>
               <QuickTaskInput date={today} placeholder="Añadir para hoy…" />
@@ -172,9 +175,9 @@ export function HomePage() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-6">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-6">
         {visible.map((key, i) => (
-          <div key={key} className={cn('relative', SPAN[key] === 'full' && 'lg:col-span-6', SPAN[key] === 'half' && 'lg:col-span-3', SPAN[key] === 'third' && 'lg:col-span-2')}>
+          <div key={key} className={cn('relative', SPAN[key] === 'full' && 'md:col-span-2 lg:col-span-6', SPAN[key] === 'half' && 'lg:col-span-3', SPAN[key] === 'third' && 'lg:col-span-2', key === 'goals' && 'md:col-span-2')}>
             {customizing && (
               <div className="absolute right-3 top-3 z-10 flex gap-1 rounded-full border border-line bg-paper p-1 shadow-[var(--shadow-soft)]">
                 <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => move(key, -1)} className="rounded-full p-1.5 hover:bg-ink/5 disabled:opacity-30"><ArrowUp size={14} /></button>
@@ -228,8 +231,8 @@ function Hero() {
   }
 
   return (
-    <section className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-10">
-      <div className="flex flex-col justify-end pt-2 lg:py-6">
+    <section className="grid gap-6 md:grid-cols-[1.25fr_1fr] lg:gap-10">
+      <div className="flex flex-col justify-end pt-2 md:py-4 lg:py-6">
         <p className="eyebrow">{formatLongDate(today)}</p>
         <h1 className="mt-4 font-serif text-[3rem] font-normal leading-[0.98] sm:text-[4.4rem]">
           {greeting()}
@@ -268,7 +271,7 @@ function Hero() {
         </div>
       </div>
 
-      <div className="relative aspect-[16/9] overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] lg:aspect-auto lg:min-h-[22rem]">
+      <div className="relative aspect-[16/9] overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] md:aspect-auto md:min-h-[20rem] lg:min-h-[22rem]">
         {url ? (
           <img src={url} alt="Tu foto de portada" className="h-full w-full object-cover" />
         ) : (

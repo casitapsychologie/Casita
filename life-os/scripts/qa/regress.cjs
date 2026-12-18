@@ -1,0 +1,81 @@
+const { chromium } = require('playwright')
+const base = (process.env.QA_URL || 'http://localhost:4173/') + '#'
+const S = require('node:os').tmpdir() + '/'
+const ok = (c, m) => { if (!c) process.exitCode = 1; console.log((c ? 'OK  ' : 'FAIL') + ' ' + m) }
+;(async () => {
+  const b = await chromium.launch()
+  const errors = []
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage()
+  p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()))
+  // 1. Rueda vía «+ Añadir»
+  await p.goto(base + '/'); await p.getByRole('button', { name: 'Añadir' }).first().click()
+  await p.getByRole('dialog').getByRole('button', { name: 'Evaluación' }).click(); await p.waitForTimeout(500)
+  ok(await p.getByRole('dialog').getByText('Nueva evaluación').isVisible(), '«+ Añadir» abre el formulario de puntajes de la rueda')
+  await p.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await p.waitForTimeout(400)
+  ok(await p.getByText(/Evaluación del/).isVisible(), 'la rueda muestra la evaluación guardada')
+  // registro antiguo sin puntajes (simula el error previo)
+  await p.evaluate(() => { const k = 'casita-life-os:data:v1'; const d = JSON.parse(localStorage.getItem(k)); d.lifeWheel.push({ id: 'roto', date: '2020-01-01', createdAt: '2020', updatedAt: '2020' }); localStorage.setItem(k, JSON.stringify(d)) })
+  await p.reload(); await p.waitForTimeout(500)
+  ok(!(await p.getByText('Algo no salió bien').isVisible()), 'registros sin puntajes ya no rompen la rueda')
+  // 2. Carta sellada
+  await p.goto(base + '/mundo-interior/futuro-yo'); await p.getByRole('button', { name: 'Escribir una carta' }).first().click()
+  const d = p.getByRole('dialog'); await d.locator('input[type=text]').first().fill('Carta secreta'); await d.locator('input[type=date]').fill('2030-01-01'); await d.locator('textarea').fill('CONTENIDO SECRETO'); await d.getByRole('button', { name: 'Guardar' }).click(); await p.waitForTimeout(300)
+  await p.keyboard.press('Control+k'); await p.getByPlaceholder(/Busca pendientes/).fill('carta secreta'); await p.waitForTimeout(200)
+  ok(!(await p.getByRole('dialog').getByText('CONTENIDO SECRETO').count()), 'la búsqueda no muestra el contenido de la carta')
+  await p.getByPlaceholder(/Busca pendientes/).fill('contenido secreto'); await p.waitForTimeout(200)
+  ok(await p.getByText(/No encontramos nada/).isVisible(), 'la búsqueda no encuentra texto dentro de cartas selladas')
+  await p.getByPlaceholder(/Busca pendientes/).fill('carta secreta'); await p.getByRole('dialog').getByRole('button', { name: /Carta secreta/ }).click(); await p.waitForTimeout(300)
+  ok(!(await p.locator('textarea').count()), 'abrir desde la búsqueda no revela la carta') ; ok(await p.getByText(/sigue sellada/).isVisible(), 'aviso de carta sellada')
+  // 3. Dos pestañas
+  const p2 = await ctx.newPage(); await p2.goto(base + '/espacio-creativo/notas'); await p2.waitForTimeout(300)
+  await p.goto(base + '/espacio-creativo/notas'); await p.getByRole('button', { name: 'Nueva nota' }).first().click(); await p.getByRole('dialog').locator('input').first().fill('Nota pestaña A'); await p.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await p.waitForTimeout(300)
+  ok(await p2.getByText('Nota pestaña A').isVisible(), 'la otra pestaña ve la nota sin recargar')
+  await p2.getByRole('button', { name: 'Nueva nota' }).first().click(); await p2.getByRole('dialog').locator('input').first().fill('Nota pestaña B'); await p2.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await p2.waitForTimeout(300)
+  await p.reload(); await p.waitForTimeout(400)
+  ok(await p.getByText('Nota pestaña A').count() > 0 && await p.getByText('Nota pestaña B').count() > 0, 'dos pestañas: no se pierde ninguna nota')
+  await p2.close()
+  // 4. Relaciones al eliminar proyecto
+  await p.goto(base + '/metas/proyectos'); await p.getByRole('button', { name: 'Nuevo proyecto' }).first().click(); await p.getByRole('dialog').locator('input').first().fill('Proyecto X'); await p.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await p.waitForTimeout(200)
+  await p.getByRole('button', { name: /Proyecto X/ }).click(); await p.getByPlaceholder('Añadir pendiente a este proyecto…').fill('Tarea de X'); await p.keyboard.press('Enter'); await p.waitForTimeout(200)
+  await p.getByRole('button', { name: 'Editar proyecto' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).last().click(); await p.waitForTimeout(300)
+  const orphan = await p.evaluate(() => JSON.parse(localStorage.getItem('casita-life-os:data:v1')).tasks.find(t => t.title === 'Tarea de X'))
+  ok(orphan && !orphan.projectId, 'al eliminar un proyecto, su pendiente queda desvinculado (no se borra)')
+  // 5. Categorías según tipo
+  await p.goto(base + '/mi-vida/finanzas'); await p.getByRole('button', { name: 'Ingreso', exact: true }).click()
+  const opts = await p.getByRole('dialog').getByLabel('Categoría').locator('option').allTextContents()
+  ok(opts.includes('Salario') && !opts.includes('Mercado'), 'ingreso solo ofrece categorías de ingreso')
+  await p.getByRole('dialog').getByLabel('Tipo').selectOption('gasto')
+  const opts2 = await p.getByRole('dialog').getByLabel('Categoría').locator('option').allTextContents()
+  ok(opts2.includes('Mercado') && !opts2.includes('Salario'), 'gasto solo ofrece categorías de gasto')
+  ok((await p.getByRole('dialog').getByRole('spinbutton', { name: 'Valor (COP)' }).count()) === 1, 'nombre accesible del campo sin asterisco')
+  await p.keyboard.press('Escape')
+  // 6. Fotos: cancelar no deja huérfanas ni rompe
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  const countPhotos = () => p.evaluate(() => new Promise(r => { const q = indexedDB.open('casita-life-os'); q.onsuccess = () => { const t = q.result.transaction('photos').objectStore('photos').count(); t.onsuccess = () => r(t.result) } }))
+  await p.goto(base + '/mundo-interior/recuerdos'); await p.getByRole('button', { name: 'Nuevo recuerdo' }).first().click()
+  await p.getByRole('dialog').getByRole('textbox').first().fill('Con foto'); await p.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(600)
+  await p.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await p.waitForTimeout(400)
+  const n1 = await countPhotos()
+  await p.locator('main').getByText('Con foto').click(); await p.getByRole('dialog').getByRole('button', { name: 'Quitar foto' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click(); await p.waitForTimeout(300)
+  ok((await countPhotos()) === n1 && (await p.locator('main img').count()) === 1, 'quitar foto y cancelar conserva la foto')
+  await p.locator('main').getByText('Con foto').click(); await p.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'b.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(600)
+  await p.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click(); await p.waitForTimeout(300)
+  ok((await countPhotos()) === n1, 'subir y cancelar no deja fotos huérfanas')
+  await p.locator('main').getByText('Con foto').click(); await p.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'c.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(600)
+  await p.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await p.waitForTimeout(400)
+  ok((await countPhotos()) === n1, 'reemplazar foto borra la anterior')
+  // 7. Error de página: el menú sigue y se recupera al navegar
+  await p.goto(base + '/ajustes#meteorologia'); await p.waitForTimeout(800)
+  const y = await p.evaluate(() => document.getElementById('meteorologia').getBoundingClientRect().top)
+  ok(y < 300, 'enlace a #meteorologia baja a la sección')
+  // 8. Tableta
+  for (const [w, h] of [[768, 1024], [1024, 768]]) {
+    const t = await ctx.newPage(); await t.setViewportSize({ width: w, height: h })
+    await t.goto(base + '/'); await t.waitForTimeout(500)
+    const side = await t.evaluate(() => { const a = document.querySelector('aside'); if (!a || getComputedStyle(a).display === 'none') return true; const r = a.getBoundingClientRect(); return [...a.querySelectorAll('button')].every(bt => bt.getBoundingClientRect().right <= r.right + 0.5) })
+    ok(side, `${w}px: los botones del menú lateral caben`)
+    await t.screenshot({ path: `${S}tab2-${w}.png`, fullPage: true }); await t.close()
+  }
+  console.log('errores de consola:', errors.length ? errors.join(' | ') : 'ninguno')
+  await b.close()
+})()

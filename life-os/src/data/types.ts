@@ -209,6 +209,8 @@ export type FieldDef = {
   /** Ancho en el formulario de escritorio */
   half?: boolean
   defaultValue?: unknown
+  /** Opciones que dependen del valor de otro campo (p. ej. categorías según gasto o ingreso). */
+  optionsWhen?: { field: string; map: Record<string, string[]> }
 }
 
 export type CollectionView = 'list' | 'gallery' | 'journal'

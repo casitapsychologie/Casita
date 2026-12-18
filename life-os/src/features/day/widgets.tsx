@@ -186,8 +186,9 @@ export function HabitCheckins({ date = todayISO(), compact }: { date?: string; c
               ))}
             </span>
           )}
-          <span className="w-14 text-right text-xs text-ink-mute" title="Racha actual">
-            {habitStreak(h, date) > 0 ? `${habitStreak(h, date)} d` : `${habitWeekCount(h, date)}/${h.target ?? 7}`}
+          <span className="text-right text-xs leading-tight text-ink-mute" title={`Racha: ${habitStreak(h, date)} días seguidos`}>
+            {habitWeekCount(h, date)}/{h.target ?? 7}
+            <span className="block text-[0.65rem]">esta semana</span>
           </span>
         </li>
       ))}

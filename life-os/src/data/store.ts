@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { COLLECTIONS } from '@/config/collections'
 import { toast } from '@/lib/toast'
 import { newId } from '@/lib/id'
 import type { DataAdapter, PersistenceMode } from './adapters/types'
@@ -19,6 +20,7 @@ export function emptyState(): DataState {
 
 let snapshot: Snapshot = { data: emptyState(), status: 'idle' }
 let adapter: DataAdapter | null = null
+let stopExternal: (() => void) | undefined
 const listeners = new Set<() => void>()
 
 function set(next: Partial<Snapshot>) {
@@ -28,6 +30,15 @@ function set(next: Partial<Snapshot>) {
 
 function setData(data: DataState) {
   set({ data })
+}
+
+function normalizeLoaded(loaded: Partial<DataState>): DataState {
+  const data = emptyState()
+  for (const k of COLLECTION_KEYS) {
+    const arr = loaded[k]
+    if (Array.isArray(arr)) (data as Record<string, AnyRecord[]>)[k] = arr as AnyRecord[]
+  }
+  return data
 }
 
 function subscribe(l: () => void) {
@@ -58,22 +69,24 @@ export const store = {
 
   /** Conecta un adaptador y carga los datos. */
   async connect(next: DataAdapter) {
+    stopExternal?.()
     adapter = next
     set({ status: 'loading', error: undefined, mode: next.mode })
     try {
-      const loaded = await next.loadAll()
-      const data = emptyState()
-      for (const k of COLLECTION_KEYS) {
-        const arr = loaded[k]
-        if (Array.isArray(arr)) (data as Record<string, AnyRecord[]>)[k] = arr as AnyRecord[]
-      }
-      set({ data, status: 'ready' })
+      set({ data: normalizeLoaded(await next.loadAll()), status: 'ready' })
+      // Si otra pestaña guarda algo, recargamos para no trabajar con datos viejos
+      stopExternal = next.subscribeExternal?.(() => {
+        if (adapter !== next) return
+        next.loadAll().then((loaded) => setData(normalizeLoaded(loaded))).catch(() => undefined)
+      })
     } catch (err) {
       set({ status: 'error', error: err instanceof Error ? err.message : 'Error desconocido al cargar los datos.' })
     }
   },
 
   disconnect() {
+    stopExternal?.()
+    stopExternal = undefined
     adapter = null
     set({ data: emptyState(), status: 'idle', mode: undefined })
   },
@@ -104,6 +117,15 @@ export const store = {
     const previous = snapshot.data
     setData({ ...previous, [key]: list(key).filter((r) => r.id !== id) })
     await persist(() => adapter!.remove(key, id), previous)
+    // Desvincula los registros que apuntaban al eliminado (p. ej. pendientes de un proyecto)
+    for (const def of Object.values(COLLECTIONS)) {
+      for (const field of def.fields) {
+        if (field.type !== 'relation' || field.relation !== key) continue
+        for (const r of snapshot.data[def.key] as AnyRecord[]) {
+          if (r[field.key] === id) await this.update(def.key, r.id, { [field.key]: undefined } as never)
+        }
+      }
+    }
   },
 
   async toggleFavorite<K extends CollectionKey>(key: K, id: string): Promise<void> {
