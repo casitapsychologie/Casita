@@ -1,0 +1,104 @@
+import { COLLECTIONS } from '@/config/collections'
+import { nextOccurrence, isRecurring } from '@/lib/recurrence'
+import type { AnyRecord, CollectionKey, Item } from './types'
+
+/**
+ * Normalización de registros. Es idempotente: se aplica al cargar (datos de
+ * versiones anteriores) y en cada alta o edición, de modo que los componentes
+ * siempre reciben la forma actual del modelo. Las conversiones usan IDs
+ * deterministas para que no cambien entre recargas.
+ */
+
+const GOAL_STATUS: Record<string, string> = { 'En curso': 'en curso', 'En pausa': 'pausada', Lograda: 'alcanzada' }
+const IDEA_STAGE: Record<string, string> = {
+  Semilla: 'nueva',
+  Explorando: 'en desarrollo',
+  'Lista para empezar': 'en desarrollo',
+  'Hecha realidad': 'realizada',
+}
+
+function toItems(value: unknown, ownerId: string, checked: string[] = []): Item[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .map((v, i): Item | null => {
+      if (typeof v === 'string') return v.trim() ? { id: `${ownerId}-${i}`, text: v.trim(), done: checked.includes(v) } : null
+      if (v && typeof v === 'object' && 'text' in v) {
+        const o = v as Item
+        return { ...o, id: o.id || `${ownerId}-${i}`, text: String(o.text ?? '') }
+      }
+      return null
+    })
+    .filter((x): x is Item => x !== null)
+}
+
+export function normalizeRecord(key: CollectionKey, input: AnyRecord, patch?: Partial<AnyRecord>): AnyRecord {
+  const r: AnyRecord = { ...input }
+  const def = COLLECTIONS[key]
+
+  switch (key) {
+    case 'tasks': {
+      // status y done se mantienen sincronizados; el cambio explícito manda
+      if (patch && 'status' in patch) r.done = r.status === 'completada'
+      else if (patch && 'done' in patch) r.status = r.done ? 'completada' : r.status === 'completada' || !r.status ? 'pendiente' : r.status
+      else if (!r.status) r.status = r.done ? 'completada' : 'pendiente'
+      else r.done = r.status === 'completada'
+      if (!r.repeat) r.repeat = 'ninguna'
+      // Al completar una tarea recurrente se registra la ocurrencia y avanza a la siguiente fecha
+      if (patch && r.done && !input.__new && isRecurring(String(r.repeat)) && typeof r.date === 'string' && r.date) {
+        const history = Array.isArray(r.history) ? (r.history as string[]) : []
+        r.history = [...history, r.date]
+        r.date = nextOccurrence(r.date, r.repeat as never)
+        r.done = false
+        r.status = 'pendiente'
+        r.lastDoneAt = new Date().toISOString()
+      } else if (r.done && !r.doneAt) r.doneAt = new Date().toISOString()
+      else if (!r.done && r.doneAt) delete r.doneAt
+      break
+    }
+    case 'goals':
+      if (typeof r.status === 'string' && GOAL_STATUS[r.status]) r.status = GOAL_STATUS[r.status]
+      r.milestones = toItems(r.milestones, r.id)
+      if (!r.horizon) r.horizon = 'anual'
+      // Los hitos alcanzados actualizan el estado de la meta
+      if (patch && 'milestones' in patch && !('status' in patch && patch.status !== input.status)) {
+        const ms = r.milestones as Item[]
+        if (ms.length && ms.every((m) => m.done)) r.status = 'alcanzada'
+        else if (r.status === 'alcanzada' && ms.length) r.status = 'en curso'
+        else if (r.status === 'pendiente' && ms.some((m) => m.done)) r.status = 'en curso'
+      }
+      break
+    case 'ideas':
+      if (!r.status && typeof r.stage === 'string') r.status = IDEA_STAGE[r.stage] ?? 'nueva'
+      delete r.stage
+      break
+    case 'lists': {
+      const checked = Array.isArray(r.checked) ? (r.checked as string[]) : []
+      r.items = toItems(r.items, r.id, checked)
+      delete r.checked
+      break
+    }
+    case 'routines':
+      r.steps = toItems(r.steps, r.id)
+      if (!r.completions || typeof r.completions !== 'object') r.completions = {}
+      break
+    case 'habits':
+      if (r.frequency !== 'dias') r.frequency = 'diario'
+      if (r.frequency === 'dias' && (!Array.isArray(r.days) || !(r.days as number[]).length)) r.frequency = 'diario'
+      delete r.target
+      if (!Array.isArray(r.log)) r.log = []
+      break
+    case 'learning':
+      if (!r.category && typeof r.kind === 'string') r.category = r.kind === 'Lectura' ? 'Libro de formación' : r.kind
+      delete r.kind
+      break
+  }
+
+  // Todos los registros tienen estado
+  if (!r.status) {
+    const hasStatusField = def.fields.some((f) => f.key === 'status')
+    if (def.defaultStatus) r.status = def.defaultStatus
+    else if (!hasStatusField) r.status = 'activo'
+  }
+  delete r.__new
+  return r
+}

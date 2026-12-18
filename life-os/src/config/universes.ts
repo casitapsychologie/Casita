@@ -49,19 +49,19 @@ export const UNIVERSES: Universe[] = [
     tagline: 'Lo cotidiano, ordenado con calma.',
     sections: [
       { slug: 'mi-dia', title: 'Mi día', description: 'Tus prioridades, citas y pendientes de hoy en una sola página.', icon: Sun, custom: true },
-      { slug: 'calendario', title: 'Calendario', description: 'Citas, pendientes, viajes y fechas especiales en una vista mensual.', icon: CalendarDays, collection: 'events', custom: true },
+      { slug: 'calendario', title: 'Calendario', description: 'Citas, pendientes, viajes y fechas especiales por mes, semana o día.', icon: CalendarDays, collection: 'events', custom: true },
       { slug: 'pendientes', title: 'Mis pendientes', description: 'Todo lo que tienes por hacer, organizado por fecha y prioridad.', icon: ListChecks, collection: 'tasks', custom: true },
       { slug: 'habitos', title: 'Mis hábitos', description: 'Pequeños gestos diarios y tu constancia semana a semana.', icon: Repeat, collection: 'habits', custom: true },
-      { slug: 'rutinas', title: 'Mis rutinas', description: 'Rituales de mañana, tarde y noche paso a paso.', icon: Clock, collection: 'routines' },
+      { slug: 'rutinas', title: 'Mis rutinas', description: 'Rituales de mañana, noche, trabajo y fin de semana, paso a paso.', icon: Clock, collection: 'routines', custom: true },
     ],
   },
   {
     slug: 'metas', number: '02', title: 'Mis metas y proyectos', short: 'Metas', casita: 'soi', icon: Target,
     tagline: 'Hacia dónde voy y cómo llego.',
     sections: [
-      { slug: 'metas', title: 'Mis metas', description: 'Lo que quieres lograr, por área de vida y con su avance.', icon: Target, collection: 'goals' },
+      { slug: 'metas', title: 'Mis metas', description: 'Metas anuales, trimestrales y mensuales, con hitos y avance.', icon: Target, collection: 'goals', custom: true },
       { slug: 'proyectos', title: 'Mis proyectos', description: 'Proyectos con sus pendientes vinculados.', icon: FolderKanban, collection: 'projects', custom: true },
-      { slug: 'aprendizaje', title: 'Mi aprendizaje', description: 'Cursos, idiomas y habilidades en marcha.', icon: GraduationCap, collection: 'learning' },
+      { slug: 'aprendizaje', title: 'Mi aprendizaje', description: 'Cursos, libros de formación, idiomas y habilidades en marcha.', icon: GraduationCap, collection: 'learning' },
       { slug: 'seguimiento', title: 'Mi seguimiento', description: 'El avance de metas, proyectos, hábitos y aprendizajes en un vistazo.', icon: LineChart, custom: true },
       { slug: 'experiencias', title: 'Mi lista de experiencias', description: 'Todo lo que quieres vivir al menos una vez.', icon: Compass, collection: 'experiences' },
     ],
@@ -146,7 +146,7 @@ export function pathForCollection(key: CollectionKey): string | undefined {
   for (const u of UNIVERSES) {
     for (const s of u.sections) if (s.collection === key) return sectionPath(u, s)
   }
-  if (key === 'dailyPages') return '/dia-a-dia/mi-dia'
+  if (key === 'dailyPages' || key === 'wins') return '/dia-a-dia/mi-dia'
   if (key === 'budgets') return '/mi-vida/finanzas'
   return undefined
 }

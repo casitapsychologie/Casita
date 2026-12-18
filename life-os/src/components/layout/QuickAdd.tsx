@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarPlus, HeartPulse, ListPlus, NotebookPen, Receipt, StickyNote } from 'lucide-react'
+import { CalendarPlus, HeartPulse, Lightbulb, ListPlus, NotebookPen, Receipt, StickyNote, Trophy } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { COLLECTIONS } from '@/config/collections'
 import { CASITAS, UNIVERSES, pathForCollection } from '@/config/universes'
@@ -27,6 +27,8 @@ const SHORTCUTS: { label: string; collection: CollectionKey; icon: LucideIcon; i
   { label: 'Emoción', collection: 'moods', icon: HeartPulse },
   { label: 'Diario', collection: 'journal', icon: NotebookPen },
   { label: 'Nota', collection: 'notes', icon: StickyNote },
+  { label: 'Idea', collection: 'ideas', icon: Lightbulb },
+  { label: 'Pequeña victoria', collection: 'wins', icon: Trophy },
 ]
 
 /** Botón universal «+ Añadir»: crea cualquier tipo de registro desde cualquier lugar. */

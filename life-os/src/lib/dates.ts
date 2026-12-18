@@ -128,3 +128,17 @@ export function greeting(date = new Date()): string {
 }
 
 export const WEEKDAY_INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+
+/** Día de la semana con lunes = 0 … domingo = 6. */
+export function weekdayIndex(iso: string): number {
+  return (parseISODate(iso).getDay() + 6) % 7
+}
+
+/** Suma meses conservando el día (si no existe, usa el último del mes). */
+export function addMonths(iso: string, n: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const target = new Date(y, m - 1 + n, 1)
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+  target.setDate(Math.min(d, last))
+  return toISODate(target)
+}

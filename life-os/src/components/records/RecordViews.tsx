@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { exportCsv } from '@/lib/export'
 import { formatDayMonth, formatWeekday, parseISODate } from '@/lib/dates'
 import { excerpt, matches } from '@/lib/text'
+import { searchText } from '@/data/selectors'
 import { Button, IconButton } from '../ui/Button'
 import { optionLabel } from '../ui/Fields'
 import { CheckCircle, EmptyState, Tag } from '../ui/Primitives'
@@ -159,24 +160,26 @@ export function CollectionBrowser({ collection, items, renderItem, newInitial, t
   const [tag, setTag] = useState('')
   const [onlyFav, setOnlyFav] = useState(false)
   const [hideDone, setHideDone] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
 
   const filterField = def.filterField ? def.fields.find((f) => f.key === def.filterField) : undefined
   const allTags = useMemo(() => Array.from(new Set(all.flatMap((r) => r.tags ?? []))).sort(), [all])
 
   const visible = useMemo(() => {
     const out = all.filter((r) => {
+      if (def.archivedStatus && (r.status === def.archivedStatus) !== showArchived) return false
       if (onlyFav && !r.favorite) return false
       if (hideDone && def.doneField && r[def.doneField]) return false
       if (filter && r[def.filterField!] !== filter) return false
       if (tag && !(r.tags ?? []).includes(tag)) return false
-      if (query && !matches(Object.values(r).filter((v) => typeof v === 'string' || Array.isArray(v)).flat().join(' '), query)) return false
+      if (query && !matches(searchText(r), query)) return false
       return true
     })
     return sortRecords(def, out)
-  }, [all, onlyFav, hideDone, filter, tag, query, def])
+  }, [all, onlyFav, hideDone, showArchived, filter, tag, query, def])
 
   const create = () => openEditor({ collection, initial: newInitial })
-  const isFiltered = Boolean(query || filter || tag || onlyFav || hideDone)
+  const isFiltered = Boolean(query || filter || tag || onlyFav || hideDone || showArchived)
 
   return (
     <div>
@@ -204,6 +207,11 @@ export function CollectionBrowser({ collection, items, renderItem, newInitial, t
         {def.doneField && (
           <Button variant={hideDone ? 'soft' : 'secondary'} size="sm" className="h-10" onClick={() => setHideDone((v) => !v)} aria-pressed={hideDone}>
             Ocultar completados
+          </Button>
+        )}
+        {def.archivedStatus && (
+          <Button variant={showArchived ? 'soft' : 'secondary'} size="sm" className="h-10" onClick={() => setShowArchived((v) => !v)} aria-pressed={showArchived}>
+            {showArchived ? 'Ver activas' : 'Ver archivadas'}
           </Button>
         )}
         {toolbarExtra}

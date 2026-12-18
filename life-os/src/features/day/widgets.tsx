@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus } from 'lucide-react'
+import { Plus, Repeat2, Trophy, X } from 'lucide-react'
 import { CASITAS, pathForCollection, universeForCollection } from '@/config/universes'
 import { openEditor } from '@/components/records/editor'
 import { CheckCircle, EmptyState, Progress } from '@/components/ui/Primitives'
-import { habitDone, habitStreak, habitWeekCount, projectProgress, type AgendaItem } from '@/data/selectors'
-import { store, useCollection, useData } from '@/data/store'
+import { activeGoals, goalProgress, habitDone, habitScheduled, habitsForDay, habitStreak, habitWeekCount, habitWeekTarget, projectProgress, winsForDay, type AgendaItem } from '@/data/selectors'
+import { store, useData } from '@/data/store'
+import { toast } from '@/lib/toast'
+import { isRecurring, REPEAT_LABELS } from '@/lib/recurrence'
 import type { Habit, Task } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { formatDayMonth, formatTime, formatWeekday, relativeDay, todayISO, weekDays, WEEKDAY_INITIALS } from '@/lib/dates'
@@ -98,6 +100,7 @@ export function AgendaList({ items, showDate = true, emptyText }: { items: Agend
                 <span className="text-xs text-ink-mute">
                   {KIND_LABEL[it.kind]}
                   {it.time ? ` · ${formatTime(it.time)}` : ''}
+                  {it.recurring && <Repeat2 size={11} className="ml-1.5 inline align-[-1px]" aria-label="Se repite" />}
                 </span>
               </span>
             </button>
@@ -119,14 +122,20 @@ export function TaskLine({ task, showDate }: { task: Task; showDate?: boolean })
       <CheckCircle
         checked={Boolean(task.done)}
         label={task.done ? 'Marcar como pendiente' : 'Marcar como hecho'}
-        onChange={() => void store.update('tasks', task.id, { done: !task.done, doneAt: task.done ? undefined : new Date().toISOString() })}
+        onChange={() => void store.update('tasks', task.id, { done: !task.done })}
         className="mt-0.5"
       />
       <button type="button" onClick={() => openEditor({ collection: 'tasks', id: task.id })} className="min-w-0 flex-1 text-left">
         <span className={cn('block text-[0.95rem] leading-snug', task.done && 'text-ink-mute line-through')}>{task.title}</span>
         <span className="flex flex-wrap gap-x-2.5 text-xs text-ink-mute">
+          {overdue && <span className="rounded-full bg-danger/10 px-1.5 font-medium text-danger">Atrasado</span>}
           {task.priority === 'alta' && <span className="text-[var(--u-ink)]">Prioridad alta</span>}
+          {task.status === 'en curso' && <span>En curso</span>}
           {showDate && task.date && <span className={cn(overdue && 'text-danger')}>{relativeDay(task.date)}</span>}
+          {isRecurring(task.repeat) && (
+            <span className="inline-flex items-center gap-0.5"><Repeat2 size={11} aria-hidden /> {REPEAT_LABELS[task.repeat!]}</span>
+          )}
+          {task.category && <span>{task.category}</span>}
           {project && <span>{project.title}</span>}
         </span>
       </button>
@@ -141,7 +150,11 @@ export function QuickTaskInput({ date, projectId, placeholder = 'Añadir un pend
     const t = title.trim()
     if (!t) return
     setTitle('')
-    await store.create('tasks', { title: t, date, projectId, priority: 'media', done: false })
+    try {
+      await store.create('tasks', { title: t, date, projectId, priority: 'media', status: 'pendiente', done: false })
+    } catch {
+      setTitle(t)
+    }
   }
   return (
     <form onSubmit={submit} className="flex items-center gap-3 py-2.5">
@@ -159,9 +172,13 @@ export function toggleHabit(h: Habit, date: string) {
 }
 
 export function HabitCheckins({ date = todayISO(), compact }: { date?: string; compact?: boolean }) {
-  const habits = useCollection('habits').filter((h) => !h.archived)
+  const data = useData()
+  const habits = habitsForDay(data, date)
   const days = weekDays(date)
   if (!habits.length) {
+    if (data.habits.some((h) => !h.archived)) {
+      return <p className="py-3 text-sm text-ink-mute">Hoy no tienes hábitos programados. Día libre.</p>
+    }
     return (
       <EmptyState
         compact
@@ -180,14 +197,14 @@ export function HabitCheckins({ date = todayISO(), compact }: { date?: string; c
           {!compact && (
             <span className="hidden gap-1 sm:flex" aria-hidden>
               {days.map((d, i) => (
-                <span key={d} title={formatWeekday(d)} className={cn('flex h-5 w-5 items-center justify-center rounded-full text-[0.6rem]', habitDone(h, d) ? 'bg-[var(--u-ink)] text-paper' : 'bg-line/70 text-ink-mute')}>
+                <span key={d} title={formatWeekday(d)} className={cn('flex h-5 w-5 items-center justify-center rounded-full text-[0.6rem]', habitDone(h, d) ? 'bg-[var(--u-ink)] text-paper' : habitScheduled(h, d) ? 'bg-line/70 text-ink-mute' : 'border border-dashed border-line text-ink-mute/50')}>
                   {WEEKDAY_INITIALS[i]}
                 </span>
               ))}
             </span>
           )}
           <span className="text-right text-xs leading-tight text-ink-mute" title={`Racha: ${habitStreak(h, date)} días seguidos`}>
-            {habitWeekCount(h, date)}/{h.target ?? 7}
+            {habitWeekCount(h, date)}/{habitWeekTarget(h)}
             <span className="block text-[0.65rem]">esta semana</span>
           </span>
         </li>
@@ -200,7 +217,7 @@ export function HabitCheckins({ date = todayISO(), compact }: { date?: string; c
 
 export function GoalsInProgress({ limit = 4 }: { limit?: number }) {
   const data = useData()
-  const goals = data.goals.filter((g) => g.status !== 'Lograda' && g.status !== 'En pausa').slice(0, limit)
+  const goals = activeGoals(data).slice(0, limit)
   const projects = data.projects.filter((p) => p.status === 'En curso').slice(0, Math.max(0, limit - goals.length))
   if (!goals.length && !projects.length) {
     return (
@@ -219,10 +236,12 @@ export function GoalsInProgress({ limit = 4 }: { limit?: number }) {
           <button type="button" className="w-full text-left" onClick={() => openEditor({ collection: 'goals', id: g.id })}>
             <span className="mb-1.5 flex items-baseline justify-between gap-3">
               <span className="truncate text-[0.95rem]">{g.title}</span>
-              <span className="font-serif text-lg">{g.progress ?? 0}%</span>
+              <span className="font-serif text-lg">{goalProgress(g).pct}%</span>
             </span>
-            <Progress value={g.progress ?? 0} label={`Avance de ${g.title}`} />
-            {g.area && <span className="mt-1 block text-xs text-ink-mute">{g.area}</span>}
+            <Progress value={goalProgress(g).pct} label={`Avance de ${g.title}`} />
+            <span className="mt-1 block text-xs text-ink-mute">
+              {[g.horizon && `Meta ${g.horizon}`, g.area, goalProgress(g).byMilestones && `${goalProgress(g).done}/${goalProgress(g).total} hitos`].filter(Boolean).join(' · ')}
+            </span>
           </button>
         </li>
       ))}
@@ -242,5 +261,56 @@ export function GoalsInProgress({ limit = 4 }: { limit?: number }) {
         )
       })}
     </ul>
+  )
+}
+
+/* ───────── Pequeñas victorias ───────── */
+
+export function WinsWidget({ date = todayISO(), readOnly }: { date?: string; readOnly?: boolean }) {
+  const data = useData()
+  const wins = winsForDay(data, date)
+  const [text, setText] = useState('')
+  const add = async (e: FormEvent) => {
+    e.preventDefault()
+    const t = text.trim()
+    if (!t) return
+    setText('')
+    try {
+      await store.create('wins', { title: t, date })
+      toast('¡Bien! Victoria guardada.', 'success')
+    } catch {
+      setText(t)
+    }
+  }
+  return (
+    <div>
+      {wins.length === 0 && readOnly && <p className="py-3 text-sm text-ink-mute">Aún no has anotado victorias hoy.</p>}
+      {wins.length > 0 && (
+        <ul className="flex flex-col">
+          {wins.map((w) => (
+            <li key={w.id} className="group flex items-center gap-3 border-b border-line py-2.5">
+              <Trophy size={16} strokeWidth={1.5} className="shrink-0 text-[var(--u-ink)]" />
+              <button type="button" className="min-w-0 flex-1 truncate text-left text-[0.95rem]" onClick={() => openEditor({ collection: 'wins', id: w.id })}>{w.title}</button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  aria-label={`Quitar «${w.title}»`}
+                  className="rounded-full p-1 text-ink-mute opacity-60 hover:bg-danger/10 hover:text-danger group-hover:opacity-100"
+                  onClick={() => void store.remove('wins', w.id).then(() => toast('Victoria quitada.'))}
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!readOnly && (
+        <form onSubmit={add} className="flex items-center gap-3 py-2.5">
+          <Plus size={18} className="text-ink-mute" />
+          <input aria-label="Nueva pequeña victoria" className="min-w-0 flex-1 bg-transparent text-[0.95rem] outline-none placeholder:text-ink-mute/70" placeholder="Hoy logré… (Enter para guardar)" value={text} onChange={(e) => setText(e.target.value)} />
+        </form>
+      )}
+    </div>
   )
 }

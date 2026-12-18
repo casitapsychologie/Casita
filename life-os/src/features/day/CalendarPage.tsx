@@ -7,7 +7,8 @@ import { Button, IconButton } from '@/components/ui/Button'
 import { agenda, type AgendaItem } from '@/data/selectors'
 import { useData } from '@/data/store'
 import { cn } from '@/lib/cn'
-import { formatLongDate, formatMonthYear, monthGrid, parseISODate, todayISO } from '@/lib/dates'
+import { addDays, formatDayMonth, formatLongDate, formatMonthYear, formatTime, formatWeekday, monthGrid, parseISODate, todayISO, weekDays } from '@/lib/dates'
+import { Repeat2 } from 'lucide-react'
 import { AgendaList } from './widgets'
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -17,15 +18,24 @@ function dotColor(it: AgendaItem) {
   return u ? CASITAS[u.casita].ink : '#8f867d'
 }
 
+type View = 'mes' | 'semana' | 'dia'
+const VIEWS: { key: View; label: string }[] = [
+  { key: 'mes', label: 'Mes' },
+  { key: 'semana', label: 'Semana' },
+  { key: 'dia', label: 'Día' },
+]
+
 export function CalendarPage({ universe, section }: { universe: Universe; section: Section }) {
   const today = todayISO()
+  const [view, setView] = useState<View>('mes')
   const [cursor, setCursor] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }))
   const [selected, setSelected] = useState(today)
   const data = useData()
 
   const weeks = useMemo(() => monthGrid(cursor.y, cursor.m), [cursor])
-  const from = weeks[0][0]
-  const to = weeks[weeks.length - 1][6]
+  const week = useMemo(() => weekDays(selected), [selected])
+  const from = view === 'mes' ? weeks[0][0] : view === 'semana' ? week[0] : selected
+  const to = view === 'mes' ? weeks[weeks.length - 1][6] : view === 'semana' ? week[6] : selected
   const items = useMemo(() => agenda(data, from, to), [data, from, to])
   const byDay = useMemo(() => {
     const map = new Map<string, AgendaItem[]>()
@@ -33,11 +43,25 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
     return map
   }, [items])
 
-  const shift = (n: number) =>
+  const select = (d: string) => {
+    setSelected(d)
+    setCursor({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1 })
+  }
+  const shift = (n: number) => {
+    if (view === 'semana') return select(addDays(selected, 7 * n))
+    if (view === 'dia') return select(addDays(selected, n))
     setCursor(({ y, m }) => {
       const d = new Date(y, m + n, 1)
       return { y: d.getFullYear(), m: d.getMonth() }
     })
+  }
+  const unit = view === 'mes' ? 'Mes' : view === 'semana' ? 'Semana' : 'Día'
+  const heading =
+    view === 'mes'
+      ? formatMonthYear(cursor.y, cursor.m)
+      : view === 'semana'
+        ? `${formatDayMonth(week[0])} – ${formatDayMonth(week[6])}`
+        : formatLongDate(selected)
 
   const goToday = () => {
     setCursor({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 })
@@ -55,13 +79,30 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
         <section className="card overflow-hidden">
           <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
-            <h2 className="font-serif text-[1.4rem] sm:text-[1.8rem]">{formatMonthYear(cursor.y, cursor.m)}</h2>
-            <div className="flex items-center gap-1">
+            <h2 className="font-serif text-[1.3rem] sm:text-[1.7rem]">{heading}</h2>
+            <div className="flex flex-wrap items-center gap-1">
+              <div role="tablist" aria-label="Vista del calendario" className="mr-1 flex rounded-full border border-line p-0.5">
+                {VIEWS.map((v) => (
+                  <button
+                    key={v.key}
+                    role="tab"
+                    type="button"
+                    aria-selected={view === v.key}
+                    onClick={() => setView(v.key)}
+                    className={cn('rounded-full px-3 py-1 text-sm transition', view === v.key ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink')}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
               <Button size="sm" variant="ghost" onClick={goToday}>Hoy</Button>
-              <IconButton label="Mes anterior" onClick={() => shift(-1)}><ChevronLeft size={18} /></IconButton>
-              <IconButton label="Mes siguiente" onClick={() => shift(1)}><ChevronRight size={18} /></IconButton>
+              <IconButton label={`${unit} anterior`} onClick={() => shift(-1)}><ChevronLeft size={18} /></IconButton>
+              <IconButton label={`${unit} siguiente`} onClick={() => shift(1)}><ChevronRight size={18} /></IconButton>
             </div>
           </header>
+          {view === 'semana' && <WeekView days={week} byDay={byDay} today={today} selected={selected} onSelect={setSelected} />}
+          {view === 'dia' && <DayView items={byDay.get(selected) ?? []} date={selected} />}
+          {view === 'mes' && <>
           <div className="grid grid-cols-7 border-b border-line text-center">
             {WEEKDAYS.map((d) => <div key={d} className="py-2 text-[0.68rem] uppercase tracking-[0.14em] text-ink-mute">{d}</div>)}
           </div>
@@ -103,6 +144,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
               </div>
             ))}
           </div>
+          </>}
         </section>
 
         <aside className="card h-fit p-5">
@@ -114,10 +156,96 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
             <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => openEditor({ collection: 'tasks', initial: { date: selected } })}>Pendiente</Button>
           </div>
           <p className="mt-5 text-xs leading-relaxed text-ink-mute">
-            El calendario reúne eventos, pendientes con fecha, fechas especiales, cumpleaños de tu familia, viajes, tareas del hogar, entregas de proyectos y vencimientos de documentos.
+            Doble clic en un día del mes para crear un evento. Los elementos con <Repeat2 size={11} className="inline" aria-label="se repite" /> son repeticiones: al abrirlos editas toda la serie. El calendario reúne eventos, pendientes con fecha, fechas especiales, cumpleaños de tu familia, viajes, tareas del hogar, entregas de proyectos y vencimientos de documentos.
           </p>
         </aside>
       </div>
     </SectionLayout>
+  )
+}
+
+/* ───────── Vista semanal ───────── */
+
+function WeekView({ days, byDay, today, selected, onSelect }: { days: string[]; byDay: Map<string, AgendaItem[]>; today: string; selected: string; onSelect: (d: string) => void }) {
+  return (
+    <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-7 sm:divide-x sm:divide-y-0" data-view="semana">
+      {days.map((d) => {
+        const items = byDay.get(d) ?? []
+        return (
+          <div key={d} className={cn('flex min-h-24 flex-col sm:min-h-[22rem]', d === selected && 'bg-[var(--u-bg)]/60')}>
+            <button type="button" onClick={() => onSelect(d)} className="flex items-baseline gap-2 px-3 py-2 text-left sm:flex-col sm:gap-0" aria-label={formatLongDate(d)}>
+              <span className="text-[0.68rem] uppercase tracking-[0.14em] text-ink-mute">{formatWeekday(d, 'short').slice(0, 3)}</span>
+              <span className={cn('flex h-7 w-7 items-center justify-center rounded-full font-serif text-lg', d === today && 'bg-ink text-paper')}>{parseISODate(d).getDate()}</span>
+            </button>
+            <ul className="flex flex-col gap-1 px-2 pb-2">
+              {items.map((it) => (
+                <li key={it.key}>
+                  <button
+                    type="button"
+                    onClick={() => openEditor({ collection: it.collection, id: it.id })}
+                    className={cn('w-full rounded-md px-2 py-1 text-left text-xs leading-snug', it.done && 'line-through opacity-60')}
+                    style={{ background: `${dotColor(it)}1a`, color: dotColor(it) }}
+                  >
+                    {it.time && <span className="mr-1 font-medium">{formatTime(it.time)}</span>}
+                    {it.title}
+                    {it.recurring && <Repeat2 size={10} className="ml-1 inline" aria-label="se repite" />}
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button type="button" onClick={() => openEditor({ collection: 'events', initial: { date: d } })} className="w-full rounded-md px-2 py-1 text-left text-xs text-ink-mute hover:bg-ink/5" aria-label={`Nuevo evento el ${formatLongDate(d)}`}>
+                  + Evento
+                </button>
+              </li>
+            </ul>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/* ───────── Vista diaria ───────── */
+
+function DayView({ items, date }: { items: AgendaItem[]; date: string }) {
+  const allDay = items.filter((i) => !i.time)
+  const timed = items.filter((i) => i.time)
+  const hours = Array.from(new Set([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, ...timed.map((i) => Number(i.time!.slice(0, 2)))])).sort((a, b) => a - b)
+  return (
+    <div className="p-4 sm:p-6" data-view="dia">
+      <p className="eyebrow mb-2">Todo el día</p>
+      {allDay.length ? <AgendaList items={allDay} showDate={false} /> : <p className="mb-2 text-sm text-ink-mute">Nada sin hora.</p>}
+      <p className="eyebrow mb-2 mt-5">Por horas</p>
+      <ol className="border-t border-line">
+        {hours.map((h) => {
+          const at = timed.filter((i) => Number(i.time!.slice(0, 2)) === h)
+          const hh = `${String(h).padStart(2, '0')}:00`
+          return (
+            <li key={h} className="flex min-h-11 gap-3 border-b border-line">
+              <span className="w-16 shrink-0 pt-2 text-xs text-ink-mute">{formatTime(hh)}</span>
+              <div className="flex flex-1 flex-col gap-1 py-1.5">
+                {at.map((it) => (
+                  <button
+                    key={it.key}
+                    type="button"
+                    onClick={() => openEditor({ collection: it.collection, id: it.id })}
+                    className="rounded-md px-2.5 py-1.5 text-left text-sm"
+                    style={{ background: `${dotColor(it)}1a`, color: dotColor(it) }}
+                  >
+                    <span className="font-medium">{formatTime(it.time)}</span> · {it.title}
+                    {it.recurring && <Repeat2 size={12} className="ml-1 inline" aria-label="se repite" />}
+                  </button>
+                ))}
+                {!at.length && (
+                  <button type="button" className="h-full w-full rounded-md text-left text-xs text-transparent hover:bg-ink/5 hover:text-ink-mute focus:text-ink-mute" onClick={() => openEditor({ collection: 'events', initial: { date, time: hh } })} aria-label={`Nuevo evento a las ${formatTime(hh)}`}>
+                    + Evento
+                  </button>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }

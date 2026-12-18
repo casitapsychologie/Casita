@@ -9,7 +9,8 @@ import { agenda, overdueTasks, tasksForDay } from '@/data/selectors'
 import { useData } from '@/data/store'
 import { addDays, formatLongDate, relativeDay, todayISO } from '@/lib/dates'
 import { saveDaily, useDailyPage } from './daily'
-import { AgendaList, HabitCheckins, IntentionEditor, PrioritiesEditor, QuickTaskInput, TaskLine } from './widgets'
+import { AgendaList, HabitCheckins, IntentionEditor, PrioritiesEditor, QuickTaskInput, TaskLine, WinsWidget } from './widgets'
+import { RoutinesToday } from './RoutinesPage'
 
 function Block({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -30,7 +31,10 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
   const isToday = date === today
   const dayTasks = tasksForDay(data, date)
   const overdue = isToday ? overdueTasks(data, today) : []
-  const dayAgenda = agenda(data, date, date).filter((i) => i.kind !== 'pendiente')
+  const fullDay = agenda(data, date, date)
+  const dayAgenda = fullDay.filter((i) => i.kind !== 'pendiente')
+  // Ocurrencias de pendientes que se repiten (calculadas, no son registros aparte)
+  const repeats = fullDay.filter((i) => i.kind === 'pendiente' && i.recurring && !dayTasks.some((t) => t.id === i.id))
   const moodToday = data.moods.find((m) => m.date === date)
   const gratitudeToday = data.gratitude.find((g) => g.date === date)
 
@@ -73,12 +77,26 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
             </div>
           )}
           <ul>{dayTasks.map((t) => <TaskLine key={t.id} task={t} />)}</ul>
+          {repeats.length > 0 && (
+            <div className="mt-1">
+              <p className="eyebrow mt-1">Se repiten este día</p>
+              <AgendaList items={repeats} showDate={false} />
+            </div>
+          )}
           <QuickTaskInput date={date} />
-          {!dayTasks.length && !overdue.length && <p className="text-xs text-ink-mute">Nada pendiente para este día.</p>}
+          {!dayTasks.length && !overdue.length && !repeats.length && <p className="text-xs text-ink-mute">Nada pendiente para este día.</p>}
         </Block>
 
-        <Block title="Hábitos">
+        <Block title="Hábitos" action={<Link to="/dia-a-dia/habitos" className="text-xs text-ink-soft hover:text-ink">Ver estadísticas</Link>}>
           <HabitCheckins date={date} />
+        </Block>
+
+        <Block title="Pequeñas victorias">
+          <WinsWidget date={date} />
+        </Block>
+
+        <Block title="Rutinas" action={<Link to="/dia-a-dia/rutinas" className="text-xs text-ink-soft hover:text-ink">Ver todas</Link>}>
+          <RoutinesToday date={date} />
         </Block>
 
         <Block title="¿Cómo me siento?">

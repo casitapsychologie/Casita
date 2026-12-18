@@ -11,7 +11,8 @@ import { Button, IconButton } from '../ui/Button'
 import { confirmAction } from '../ui/Confirm'
 import { Dialog } from '../ui/Dialog'
 import { FieldInput } from '../ui/Fields'
-import { closeEditor, useEditorRequest } from './editor'
+import { closeEditor, openEditor, useEditorRequest } from './editor'
+import { Archive, ArchiveRestore, FolderKanban, Target } from 'lucide-react'
 
 type Values = Record<string, unknown>
 
@@ -25,9 +26,14 @@ function initialValues(fields: FieldDef[], existing?: AnyRecord, initial?: Value
   return { ...v, ...initial }
 }
 
+/** Campos visibles según `showWhen`. */
+export function visibleFields(fields: FieldDef[], values: Values): FieldDef[] {
+  return fields.filter((f) => !f.showWhen || f.showWhen.values.includes(String(values[f.showWhen.field] ?? '')))
+}
+
 export function validate(fields: FieldDef[], values: Values): Record<string, string> {
   const errors: Record<string, string> = {}
-  for (const f of fields) {
+  for (const f of visibleFields(fields, values)) {
     const v = values[f.key]
     const empty = v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length)
     if (f.required && empty) errors[f.key] = 'Este campo es obligatorio.'
@@ -49,7 +55,11 @@ function clean(fields: FieldDef[], values: Values): Values {
     const v = out[f.key]
     if (typeof v === 'string') out[f.key] = v.trim()
     if (f.type === 'lines' && Array.isArray(v)) out[f.key] = v.map((s) => String(s).trim()).filter(Boolean)
+    if (f.type === 'items' && Array.isArray(v)) out[f.key] = v.map((it) => ({ ...it, text: String(it.text ?? '').trim() })).filter((it) => it.text)
+    // Los campos ocultos por showWhen no se guardan
+    if (f.showWhen && !f.showWhen.values.includes(String(values[f.showWhen.field] ?? ''))) out[f.key] = undefined
   }
+  if (values.frequency === 'dias' && Array.isArray(values.days) && !values.days.length) out.frequency = 'diario'
   return out
 }
 
@@ -161,7 +171,8 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
         }
       >
         <form id={formId} onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-2">
-          {fields.map((f) => (
+          {existing && <RecordActions collection={collection} record={existing} values={values} onDone={onClose} />}
+          {visibleFields(fields, values).map((f) => (
             <FieldInput
               key={f.key}
               field={f}
@@ -189,5 +200,63 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
           ))}
         </form>
       </Dialog>
+  )
+}
+
+/** Acciones propias de algunas colecciones: archivar notas, convertir ideas. */
+function RecordActions({ collection, record, values, onDone }: { collection: CollectionKey; record: AnyRecord; values: Values; onDone: () => void }) {
+  const def = COLLECTIONS[collection]
+  const actions: { label: string; icon: typeof Archive; run: () => Promise<void> }[] = []
+
+  if (def.archivedStatus) {
+    const archived = record.status === def.archivedStatus
+    actions.push({
+      label: archived ? 'Restaurar' : 'Archivar',
+      icon: archived ? ArchiveRestore : Archive,
+      run: async () => {
+        await store.update(collection, record.id, { status: archived ? def.defaultStatus : def.archivedStatus } as never)
+        toast(archived ? 'Restaurada.' : 'Archivada. La encuentras con «Ver archivadas».', 'success')
+        onDone()
+      },
+    })
+  }
+
+  if (collection === 'ideas') {
+    const title = String(values.title ?? record.title ?? '').trim()
+    const body = String(values.body ?? record.body ?? '').trim() || undefined
+    const convert = async (target: 'projects' | 'goals') => {
+      const ok = await confirmAction({
+        title: target === 'projects' ? '¿Convertir en proyecto?' : '¿Convertir en meta?',
+        message: `Se creará ${target === 'projects' ? 'un proyecto' : 'una meta'} con «${title}». La idea quedará vinculada y pasará a «en desarrollo».`,
+        confirmLabel: 'Convertir',
+      })
+      if (!ok) return
+      const created =
+        target === 'projects'
+          ? await store.create('projects', { title, description: body, status: 'En curso', category: 'Personal', goalId: record.goalId as string | undefined } as never)
+          : await store.create('goals', { title, description: body, status: 'pendiente', horizon: 'anual', priority: 'media', milestones: [] } as never)
+      await store.update('ideas', record.id, { [target === 'projects' ? 'projectId' : 'goalId']: created.id, status: 'en desarrollo' } as never)
+      toast(target === 'projects' ? 'Proyecto creado a partir de la idea.' : 'Meta creada a partir de la idea.', 'success')
+      onDone()
+      setTimeout(() => openEditor({ collection: target, id: created.id }), 0)
+    }
+    if (!record.projectId) actions.push({ label: 'Convertir en proyecto', icon: FolderKanban, run: () => convert('projects') })
+    if (!record.goalId) actions.push({ label: 'Convertir en meta', icon: Target, run: () => convert('goals') })
+  }
+
+  if (!actions.length) return null
+  return (
+    <div className="flex flex-wrap gap-2 sm:col-span-2">
+      {actions.map((a) => (
+        <button
+          key={a.label}
+          type="button"
+          onClick={() => void a.run().catch(() => undefined)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-sm text-ink-soft transition hover:bg-[var(--u-bg)] hover:text-[var(--u-ink)]"
+        >
+          <a.icon size={15} strokeWidth={1.6} /> {a.label}
+        </button>
+      ))}
+    </div>
   )
 }

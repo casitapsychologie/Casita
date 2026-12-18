@@ -1,8 +1,9 @@
 import { COLLECTIONS } from '@/config/collections'
 import { pathForCollection } from '@/config/universes'
-import { addDays, diffDays, monthKey, nextYearlyOccurrence, startOfWeek, todayISO } from '@/lib/dates'
+import { addDays, diffDays, monthKey, nextYearlyOccurrence, startOfWeek, todayISO, weekdayIndex } from '@/lib/dates'
+import { isRecurring, occurrencesBetween } from '@/lib/recurrence'
 import { normalize } from '@/lib/text'
-import { COLLECTION_KEYS, type AnyRecord, type CollectionKey, type DataState, type Habit, type Task } from './types'
+import { COLLECTION_KEYS, type AnyRecord, type CollectionKey, type DataState, type Goal, type Habit, type Item, type Task } from './types'
 
 /* ───────── Pendientes ───────── */
 
@@ -27,6 +28,25 @@ export function byPriority(a: Task, b: Task): number {
   return PRIORITY_ORDER[a.priority ?? 'media'] - PRIORITY_ORDER[b.priority ?? 'media']
 }
 
+/** Avance de una meta: % de hitos alcanzados; si no tiene hitos, el avance manual. */
+export function goalProgress(g: Goal): { pct: number; done: number; total: number; byMilestones: boolean } {
+  const ms = (g.milestones ?? []) as Item[]
+  if (ms.length) {
+    const done = ms.filter((m) => m.done).length
+    return { pct: Math.round((done / ms.length) * 100), done, total: ms.length, byMilestones: true }
+  }
+  const pct = g.status === 'alcanzada' ? 100 : Math.max(0, Math.min(100, Number(g.progress ?? 0)))
+  return { pct, done: 0, total: 0, byMilestones: false }
+}
+
+export function activeGoals(data: DataState): Goal[] {
+  return data.goals.filter((g) => g.status === 'en curso' || g.status === 'pendiente')
+}
+
+export function activeProjects(data: DataState) {
+  return data.projects.filter((p) => p.status === 'En curso')
+}
+
 export function projectProgress(data: DataState, projectId: string) {
   const tasks = data.tasks.filter((t) => t.projectId === projectId)
   const done = tasks.filter((t) => t.done).length
@@ -47,6 +67,9 @@ export type AgendaItem = {
   kind: AgendaKind
   important?: boolean
   done?: boolean
+  /** Ocurrencia calculada de una serie (evento o pendiente que se repite). */
+  recurring?: boolean
+  category?: string
   path?: string
 }
 
@@ -66,8 +89,25 @@ export function agenda(data: DataState, from: string, to: string): AgendaItem[] 
       ...extra,
     })
 
-  for (const e of data.events) if (inRange(e.date)) push(e, 'events', e.date, 'evento', { time: e.time, important: e.important })
-  for (const t of data.tasks) if (inRange(t.date)) push(t, 'tasks', t.date!, 'pendiente', { done: t.done, important: t.priority === 'alta' })
+  // Eventos: las repeticiones se calculan, no se duplican registros
+  for (const e of data.events) {
+    if (!e.date) continue
+    const recurring = isRecurring(e.repeat)
+    for (const d of occurrencesBetween(e.date, e.repeat, from, to, e.repeatUntil || undefined)) {
+      push(e, 'events', d, 'evento', { time: e.time, important: e.important, recurring, category: e.category })
+    }
+  }
+  // Pendientes: la fecha actual, las ocurrencias ya cumplidas y las próximas de la serie
+  for (const t of data.tasks) {
+    if (!t.date) continue
+    const extra = { important: t.priority === 'alta', category: t.category }
+    if (inRange(t.date)) push(t, 'tasks', t.date, 'pendiente', { ...extra, done: t.done, recurring: isRecurring(t.repeat) })
+    if (!isRecurring(t.repeat)) continue
+    for (const d of t.history ?? []) if (inRange(d) && d !== t.date) push(t, 'tasks', d, 'pendiente', { ...extra, done: true, recurring: true })
+    if (!t.done) {
+      for (const d of occurrencesBetween(t.date, t.repeat, from, to)) if (d !== t.date) push(t, 'tasks', d, 'pendiente', { ...extra, recurring: true })
+    }
+  }
 
   // Fechas anuales: se proyectan al año del rango
   const yearly = (iso: string) => {
@@ -91,7 +131,7 @@ export function agenda(data: DataState, from: string, to: string): AgendaItem[] 
     if (inRange(t.start)) push(t, 'trips', t.start!, 'viaje', { title: `Viaje: ${t.title}`, important: true })
   }
   for (const h of data.home) if (inRange(h.next as string)) push(h, 'home', h.next as string, 'hogar')
-  for (const g of data.goals) if (inRange(g.deadline) && g.status !== 'Lograda') push(g, 'goals', g.deadline!, 'meta', { title: `Meta: ${g.title}` })
+  for (const g of data.goals) if (inRange(g.deadline) && g.status !== 'alcanzada') push(g, 'goals', g.deadline!, 'meta', { title: `Meta: ${g.title}` })
   for (const p of data.projects) if (inRange(p.deadline) && p.status !== 'Terminado') push(p, 'projects', p.deadline!, 'proyecto', { title: `Entrega: ${p.title}` })
   for (const l of data.futureLetters) if (inRange(l.openOn)) push(l, 'futureLetters', l.openOn, 'carta', { title: `Abrir carta: ${l.title}` })
   for (const a of data.archive) if (inRange(a.expires as string)) push(a, 'archive', a.expires as string, 'vencimiento', { title: `Vence: ${a.title}` })
@@ -115,8 +155,36 @@ export function nextBirthday(iso: string, from = todayISO()) {
 
 /* ───────── Hábitos ───────── */
 
+export const WEEKDAY_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+export const WEEKDAY_NAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+
+/** ¿Le toca al hábito ese día? (diario, o solo los días elegidos). */
+export function habitScheduled(h: Habit, date: string): boolean {
+  if (h.frequency !== 'dias' || !h.days?.length) return true
+  return h.days.includes(weekdayIndex(date))
+}
+
 export function habitDone(h: Habit, date: string): boolean {
   return (h.log ?? []).includes(date)
+}
+
+export function habitsForDay(data: DataState, date: string): Habit[] {
+  return data.habits.filter((h) => !h.archived && habitScheduled(h, date))
+}
+
+/** Veces programadas y cumplidas entre dos fechas (inclusive). */
+export function habitStats(h: Habit, from: string, to: string) {
+  const created = h.createdAt ? h.createdAt.slice(0, 10) : from
+  let scheduled = 0
+  let done = 0
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const isDone = habitDone(h, d)
+    // Los días anteriores a su creación no cuentan, salvo que se hayan marcado
+    if (!habitScheduled(h, d) || (d < created && !isDone)) continue
+    scheduled++
+    if (isDone) done++
+  }
+  return { scheduled, done, pct: scheduled ? Math.round((done / scheduled) * 100) : 0 }
 }
 
 export function habitWeekCount(h: Habit, date = todayISO()): number {
@@ -125,15 +193,47 @@ export function habitWeekCount(h: Habit, date = todayISO()): number {
   return (h.log ?? []).filter((d) => d >= start && d <= end).length
 }
 
+/** Días programados de la semana. */
+export function habitWeekTarget(h: Habit): number {
+  return h.frequency === 'dias' && h.days?.length ? h.days.length : 7
+}
+
+/** Racha actual: días programados seguidos cumplidos (los días libres no la rompen). */
 export function habitStreak(h: Habit, today = todayISO()): number {
   const set = new Set(h.log ?? [])
-  let day = set.has(today) ? today : addDays(today, -1)
+  let day = today
+  // Si hoy toca y aún no está hecho, la racha se cuenta desde ayer
+  if (habitScheduled(h, day) && !set.has(day)) day = addDays(day, -1)
   let n = 0
-  while (set.has(day)) {
-    n++
+  for (let guard = 0; guard < 3660; guard++) {
+    if (habitScheduled(h, day)) {
+      if (!set.has(day)) break
+      n++
+    }
     day = addDays(day, -1)
   }
   return n
+}
+
+/** Mejor racha histórica. */
+export function habitBestStreak(h: Habit): number {
+  const log = [...(h.log ?? [])].sort()
+  if (!log.length) return 0
+  const set = new Set(log)
+  let best = 0
+  let run = 0
+  for (let d = log[0]; d <= log[log.length - 1]; d = addDays(d, 1)) {
+    if (!habitScheduled(h, d)) continue
+    run = set.has(d) ? run + 1 : 0
+    best = Math.max(best, run)
+  }
+  return best
+}
+
+/* ───────── Rutinas y victorias ───────── */
+
+export function winsForDay(data: DataState, date: string) {
+  return data.wins.filter((w) => w.date === date).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
 
 /* ───────── Finanzas ───────── */
@@ -177,7 +277,7 @@ export function searchAll(data: DataState, query: string, limit = 60): SearchRes
     const def = COLLECTIONS[key]
     for (const r of data[key] as AnyRecord[]) {
       const sealed = key === 'futureLetters' && String(r.openOn ?? '') > todayISO()
-      const text = sealed ? normalize(r.title) : normalize(Object.values(r).filter((v) => typeof v === 'string' || Array.isArray(v)).flat().join(' '))
+      const text = sealed ? normalize(r.title) : normalize(searchText(r))
       if (!text.includes(q)) continue
       const title = String(r[def.titleField] ?? r.title ?? r.date ?? 'Sin título')
       const body = sealed ? 'Carta sellada' : def.bodyField ? r[def.bodyField] : r.notes ?? r.body ?? r.description ?? ''
@@ -185,13 +285,23 @@ export function searchAll(data: DataState, query: string, limit = 60): SearchRes
         collection: key,
         record: r,
         title,
-        snippet: Array.isArray(body) ? body.join(' · ') : String(body ?? ''),
+        snippet: Array.isArray(body) ? body.map((x) => (typeof x === 'string' ? x : (x as Item)?.text ?? '')).join(' · ') : String(body ?? ''),
         path: key === 'reviews' ? reviewPath(r) : pathForCollection(key),
       })
       if (results.length >= limit) return results
     }
   }
   return results
+}
+
+/** Texto buscable de un registro (incluye el texto de pasos, hitos y elementos de lista). */
+export function searchText(r: AnyRecord): string {
+  const parts: string[] = []
+  for (const v of Object.values(r)) {
+    if (typeof v === 'string') parts.push(v)
+    else if (Array.isArray(v)) for (const x of v) parts.push(typeof x === 'string' ? x : x && typeof x === 'object' && 'text' in x ? String((x as Item).text) : '')
+  }
+  return parts.join(' ')
 }
 
 function reviewPath(r: AnyRecord): string {

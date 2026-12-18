@@ -7,6 +7,8 @@ import type { AnyRecord, FieldDef } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { toast } from '@/lib/toast'
 import { Spinner } from './Primitives'
+import { ItemsEditor, WeekdaysInput } from './ItemsEditor'
+import type { Item } from '@/data/types'
 
 export function FieldShell({ label, htmlFor, error, help, children, required, className }: {
   label: string; htmlFor?: string; error?: string; help?: string; children: ReactNode; required?: boolean; className?: string
@@ -23,7 +25,13 @@ export function FieldShell({ label, htmlFor, error, help, children, required, cl
   )
 }
 
-const SELECT_LABELS: Record<string, string> = { alta: 'Alta', media: 'Media', baja: 'Baja', gasto: 'Gasto', ingreso: 'Ingreso', diario: 'Diario', semanal: 'Semanal' }
+const SELECT_LABELS: Record<string, string> = {
+  alta: 'Alta', media: 'Media', baja: 'Baja', gasto: 'Gasto', ingreso: 'Ingreso', diario: 'Todos los días', dias: 'Algunos días de la semana', semanal: 'Cada semana',
+  ninguna: 'No se repite', diaria: 'Cada día', mensual: 'Cada mes', anual: 'Cada año',
+  pendiente: 'Pendiente', 'en curso': 'En curso', completada: 'Completada', pausada: 'Pausada', alcanzada: 'Alcanzada',
+  nueva: 'Nueva', 'en desarrollo': 'En desarrollo', realizada: 'Realizada', activa: 'Activa', archivada: 'Archivada',
+  trimestral: 'Trimestral',
+}
 export const optionLabel = (o: string) => SELECT_LABELS[o] ?? o
 
 type InputProps = { field: FieldDef; value: unknown; onChange: (v: unknown) => void; error?: string }
@@ -99,6 +107,10 @@ export function FieldInput({ field, value, onChange, error }: InputProps) {
           placeholder={field.placeholder}
         />,
       )
+    case 'items':
+      return shell(<ItemsEditor id={id} value={(value as Item[]) ?? []} onChange={onChange} checkable={field.checkable} placeholder={field.placeholder ?? 'Escribe y pulsa Enter'} />)
+    case 'weekdays':
+      return shell(<WeekdaysInput value={(value as number[]) ?? []} onChange={onChange} />)
     case 'relation':
       return shell(<RelationSelect id={id} field={field} value={value as string | undefined} onChange={onChange} />)
     case 'photo':

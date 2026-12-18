@@ -2,7 +2,9 @@ import { useSyncExternalStore } from 'react'
 import { COLLECTIONS } from '@/config/collections'
 import { toast } from '@/lib/toast'
 import { newId } from '@/lib/id'
+import { formatShortDate } from '@/lib/dates'
 import type { DataAdapter, PersistenceMode } from './adapters/types'
+import { normalizeRecord } from './migrations'
 import { COLLECTION_KEYS, type AnyRecord, type CollectionKey, type DataState, type NewRecord, type RecordOf } from './types'
 
 export type StoreStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -36,7 +38,7 @@ function normalizeLoaded(loaded: Partial<DataState>): DataState {
   const data = emptyState()
   for (const k of COLLECTION_KEYS) {
     const arr = loaded[k]
-    if (Array.isArray(arr)) (data as Record<string, AnyRecord[]>)[k] = arr as AnyRecord[]
+    if (Array.isArray(arr)) (data as Record<string, AnyRecord[]>)[k] = (arr as AnyRecord[]).map((r) => normalizeRecord(k, r))
   }
   return data
 }
@@ -97,7 +99,7 @@ export const store = {
 
   async create<K extends CollectionKey>(key: K, input: NewRecord<K>): Promise<RecordOf<K>> {
     const now = new Date().toISOString()
-    const record = { ...input, id: input.id ?? newId(), createdAt: now, updatedAt: now } as unknown as RecordOf<K>
+    const record = normalizeRecord(key, { ...input, id: input.id ?? newId(), createdAt: now, updatedAt: now, __new: true } as unknown as AnyRecord) as unknown as RecordOf<K>
     const previous = snapshot.data
     setData({ ...previous, [key]: [...list(key), record] })
     await persist(() => adapter!.upsert(key, record as AnyRecord), previous)
@@ -107,10 +109,15 @@ export const store = {
   async update<K extends CollectionKey>(key: K, id: string, patch: Partial<RecordOf<K>>): Promise<void> {
     const current = this.get(key, id)
     if (!current) return
-    const record = { ...current, ...patch, id, updatedAt: new Date().toISOString() } as RecordOf<K>
+    const record = normalizeRecord(key, { ...current, ...patch, id, updatedAt: new Date().toISOString() } as AnyRecord, patch as Partial<AnyRecord>) as unknown as RecordOf<K>
     const previous = snapshot.data
     setData({ ...previous, [key]: list(key).map((r) => (r.id === id ? record : r)) })
     await persist(() => adapter!.upsert(key, record as AnyRecord), previous)
+    const before = (current as AnyRecord).history as string[] | undefined
+    const after = (record as AnyRecord).history as string[] | undefined
+    if (key === 'tasks' && (after?.length ?? 0) > (before?.length ?? 0)) {
+      toast(`¡Hecho! Se repite: la próxima es el ${formatShortDate(String((record as AnyRecord).date))}.`, 'success')
+    }
   },
 
   async remove<K extends CollectionKey>(key: K, id: string): Promise<void> {
@@ -140,7 +147,7 @@ export const store = {
     const data = { ...snapshot.data } as Record<string, AnyRecord[]>
     for (const k of COLLECTION_KEYS) {
       const existing = new Set(data[k].map((r) => r.id))
-      const fresh = (incoming[k] as AnyRecord[]).filter((r) => !existing.has(r.id))
+      const fresh = (incoming[k] as AnyRecord[] ?? []).filter((r) => !existing.has(r.id)).map((r) => normalizeRecord(k, r))
       for (const r of fresh) await adapter.upsert(k, r)
       if (fresh.length) data[k] = [...data[k], ...fresh]
       added += fresh.length
@@ -150,8 +157,9 @@ export const store = {
   },
 
   /** Reemplaza todo (importación de copia de seguridad). */
-  async replaceAll(data: DataState): Promise<void> {
+  async replaceAll(raw: DataState): Promise<void> {
     const previous = snapshot.data
+    const data = normalizeLoaded(raw)
     setData(data)
     await persist(() => adapter!.replaceAll(data), previous)
   },

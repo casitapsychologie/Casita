@@ -15,13 +15,13 @@ import type { AnyRecord } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { diffDays, formatLongDate, greeting, relativeDay, todayISO } from '@/lib/dates'
 import { toast } from '@/lib/toast'
-import { AgendaList, GoalsInProgress, HabitCheckins, IntentionEditor, PrioritiesEditor, QuickTaskInput, TaskLine } from '../day/widgets'
+import { AgendaList, GoalsInProgress, HabitCheckins, IntentionEditor, PrioritiesEditor, QuickTaskInput, TaskLine, WinsWidget } from '../day/widgets'
 import { useWeather } from './weather'
 
 type Span = 'full' | 'half' | 'third'
 
 const SPAN: Record<WidgetKey, Span> = {
-  intention: 'full', priorities: 'half', agenda: 'half', tasks: 'third', habits: 'third', goals: 'third', nextEvent: 'full', universes: 'full',
+  intention: 'full', priorities: 'half', agenda: 'half', tasks: 'third', habits: 'third', wins: 'third', goals: 'half', nextEvent: 'half', universes: 'full',
 }
 
 function Widget({ title, eyebrow, link, children, className }: { title: string; eyebrow?: string; link?: { to: string; label: string }; children: ReactNode; className?: string }) {
@@ -124,6 +124,14 @@ export function HomePage() {
             </Widget>
           </div>
         )
+      case 'wins':
+        return (
+          <div style={themeVars('fray')} className="h-full">
+            <Widget eyebrow="Hoy" title="Pequeñas victorias" link={{ to: '/dia-a-dia/mi-dia', label: 'Mi día' }}>
+              <WinsWidget date={today} />
+            </Widget>
+          </div>
+        )
       case 'goals':
         return (
           <div style={themeVars('soi')} className="h-full">
@@ -177,7 +185,7 @@ export function HomePage() {
 
       <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-6">
         {visible.map((key, i) => (
-          <div key={key} className={cn('relative', SPAN[key] === 'full' && 'md:col-span-2 lg:col-span-6', SPAN[key] === 'half' && 'lg:col-span-3', SPAN[key] === 'third' && 'lg:col-span-2', key === 'goals' && 'md:col-span-2')}>
+          <div key={key} className={cn('relative', SPAN[key] === 'full' && 'md:col-span-2 lg:col-span-6', SPAN[key] === 'half' && 'lg:col-span-3', SPAN[key] === 'third' && 'lg:col-span-2', key === 'wins' && 'md:col-span-2 lg:col-span-2')}>
             {customizing && (
               <div className="absolute right-3 top-3 z-10 flex gap-1 rounded-full border border-line bg-paper p-1 shadow-[var(--shadow-soft)]">
                 <button type="button" aria-label="Subir" disabled={i === 0} onClick={() => move(key, -1)} className="rounded-full p-1.5 hover:bg-ink/5 disabled:opacity-30"><ArrowUp size={14} /></button>

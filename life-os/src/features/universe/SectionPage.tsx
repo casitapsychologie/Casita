@@ -6,9 +6,11 @@ import { CollectionBrowser } from '@/components/records/RecordViews'
 import { CalendarPage } from '../day/CalendarPage'
 import { DayPage } from '../day/DayPage'
 import { HabitsPage } from '../day/HabitsPage'
+import { RoutinesPage } from '../day/RoutinesPage'
 import { TasksPage } from '../day/TasksPage'
 import { FinancePage, SavingsPage } from '../finance/FinancePage'
 import { ListsPage, ProjectsPage, TrackingPage } from '../goals/GoalsPages'
+import { GoalsPage } from '../goals/GoalsPage'
 import { FutureSelfPage, LifeWheelPage } from '../interior/InteriorPages'
 import { MoodsPage, MovementPage } from '../wellbeing/WellbeingPages'
 
@@ -20,6 +22,8 @@ const CUSTOM: Record<string, ComponentType<PageProps>> = {
   'dia-a-dia/calendario': CalendarPage,
   'dia-a-dia/pendientes': TasksPage,
   'dia-a-dia/habitos': HabitsPage,
+  'dia-a-dia/rutinas': RoutinesPage,
+  'metas/metas': GoalsPage,
   'metas/proyectos': ProjectsPage,
   'metas/seguimiento': TrackingPage,
   'bienestar/emociones': MoodsPage,

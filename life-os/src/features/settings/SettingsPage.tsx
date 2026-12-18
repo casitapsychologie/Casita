@@ -193,7 +193,6 @@ export function SettingsPage() {
       <Block title="Próximamente" description="Funciones previstas en la hoja de ruta.">
         <div className="flex flex-col gap-2">
           <PendingNote>Recordatorios y notificaciones de pendientes, citas y cumpleaños.</PendingNote>
-          <PendingNote>Eventos y pendientes que se repiten automáticamente.</PendingNote>
           <PendingNote>Conexión con Google Calendar e importación de extractos bancarios.</PendingNote>
           <PendingNote>Listas compartidas con tu familia.</PendingNote>
         </div>

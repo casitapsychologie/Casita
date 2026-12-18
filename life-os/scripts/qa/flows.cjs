@@ -34,7 +34,7 @@ const check = (cond, msg) => { if (!cond) process.exitCode = 1; console.log((con
   await page.getByRole('button', { name: 'Añadir' }).first().click()
   await page.getByRole('dialog').getByRole('button', { name: 'Pendiente' }).first().click()
   await page.getByRole('dialog').getByLabel(new RegExp('^'+'Pendiente'.replace(/[()]/g,'\\$&')+'( \\*)?$')).fill('Comprar macetas')
-  await page.getByRole('dialog').getByLabel(new RegExp('^'+'Para el día'.replace(/[()]/g,'\\$&')+'( \\*)?$')).fill(T)
+  await page.getByRole('dialog').getByLabel(new RegExp('^'+'Fecha límite'.replace(/[()]/g,'\\$&')+'( \\*)?$')).fill(T)
   await page.getByRole('dialog').getByLabel(new RegExp('^'+'Prioridad'.replace(/[()]/g,'\\$&')+'( \\*)?$')).selectOption('alta')
   await page.getByRole('dialog').getByLabel(new RegExp('^'+'Proyecto'.replace(/[()]/g,'\\$&')+'( \\*)?$')).selectOption({ label: 'Renovar la terraza' })
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()

@@ -5,14 +5,14 @@ import { CASITAS, TRANSVERSAL, UNIVERSES, type CasitaKey } from '@/config/univer
 import { PageHeader } from '@/components/layout/PageHeader'
 import { UniverseTheme } from '@/components/layout/Theme'
 import { Button, IconButton } from '@/components/ui/Button'
-import { SectionTitle, Stat } from '@/components/ui/Primitives'
-import { agenda, financeTrend, habitDone, monthFinance, nextImportant, openTasks, overdueTasks, tasksForDay, upcoming } from '@/data/selectors'
+import { Progress, SectionTitle, Stat } from '@/components/ui/Primitives'
+import { activeGoals, activeProjects, agenda, financeTrend, habitDone, habitsForDay, habitStats, monthFinance, nextImportant, openTasks, overdueTasks, projectProgress, tasksForDay, upcoming, winsForDay } from '@/data/selectors'
 import { store, useData } from '@/data/store'
 import type { DataState, Review } from '@/data/types'
 import { addDays, formatDayMonth, formatMonthYear, formatShortDate, monthKey, startOfWeek, todayISO } from '@/lib/dates'
 import { formatMoney } from '@/lib/format'
 import { toast } from '@/lib/toast'
-import { AgendaList, GoalsInProgress, HabitCheckins, PrioritiesEditor, TaskLine } from '../day/widgets'
+import { AgendaList, GoalsInProgress, HabitCheckins, IntentionEditor, PrioritiesEditor, TaskLine, WinsWidget } from '../day/widgets'
 
 function Shell({ index, casita, children, actions }: { index: number; casita: CasitaKey; children: ReactNode; actions?: ReactNode }) {
   const page = TRANSVERSAL[index]
@@ -42,14 +42,28 @@ export function ControlCenterPage() {
   const overdue = overdueTasks(data, today)
   const todays = tasksForDay(data, today).filter((t) => !t.done)
   const next = nextImportant(data, today)
+  const habitsToday = habitsForDay(data, today)
+  const goals = activeGoals(data)
+  const projects = activeProjects(data)
+  const wins = winsForDay(data, today)
+  const intention = data.dailyPages.find((p) => p.date === today)?.intention
 
   return (
     <Shell index={0} casita="lie">
       <section className="card mb-6 grid grid-cols-2 gap-6 p-6 md:grid-cols-4">
         <Stat label="Pendientes abiertos" value={openTasks(data).length} hint={overdue.length ? `${overdue.length} atrasados` : 'Ninguno atrasado'} />
         <Stat label="Balance del mes" value={formatMoney(f.balance)} hint={`Gastos: ${formatMoney(f.expense)}`} />
-        <Stat label="Hábitos hoy" value={`${data.habits.filter((h) => habitDone(h, today)).length}/${data.habits.length}`} />
+        <Stat label="Hábitos hoy" value={`${habitsToday.filter((h) => habitDone(h, today)).length}/${habitsToday.length}`} hint="programados para hoy" />
         <Stat label="Próxima fecha" value={next ? formatDayMonth(next.date) : '—'} hint={next?.title ?? 'Nada importante a la vista'} />
+        <Stat label="Metas activas" value={goals.length} hint={`${data.goals.filter((g) => g.status === 'alcanzada').length} alcanzadas`} />
+        <Stat label="Proyectos en curso" value={projects.length} />
+        <Stat label="Victorias de hoy" value={wins.length} />
+        <Stat label="Atrasados" value={overdue.length} hint={overdue.length ? 'Revísalos en Mis pendientes' : 'Todo al día'} />
+      </section>
+
+      <section className="card mb-6 px-6 py-5">
+        <p className="eyebrow mb-1.5">Intención de hoy</p>
+        {intention ? <p className="font-serif text-[1.5rem] italic">{intention}</p> : <IntentionEditor date={today} />}
       </section>
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -60,11 +74,27 @@ export function ControlCenterPage() {
           <Panel title="Pendientes de hoy y atrasados" link={{ to: '/dia-a-dia/pendientes', label: 'Ver todos' }}>
             {overdue.length + todays.length ? <ul>{[...overdue, ...todays].map((t) => <TaskLine key={t.id} task={t} showDate />)}</ul> : <p className="text-sm text-ink-mute">Todo al día.</p>}
           </Panel>
+          <Panel title="Proyectos en curso" link={{ to: '/metas/proyectos', label: 'Proyectos' }}>
+            {projects.length ? (
+              <ul className="flex flex-col gap-3">
+                {projects.map((p) => {
+                  const prog = projectProgress(data, p.id)
+                  return (
+                    <li key={p.id}>
+                      <span className="mb-1 flex justify-between gap-3 text-[0.95rem]"><span className="truncate">{p.title}</span><span className="text-xs text-ink-mute">{prog.done}/{prog.total} · {prog.pct}%</span></span>
+                      <Progress value={prog.pct} label={`Avance de ${p.title}`} />
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : <p className="text-sm text-ink-mute">Ningún proyecto en curso.</p>}
+          </Panel>
         </div>
         <div className="flex flex-col gap-5">
           <Panel title="Prioridades de hoy" link={{ to: '/dia-a-dia/mi-dia', label: 'Mi día' }}><PrioritiesEditor date={today} /></Panel>
           <Panel title="Hábitos"><HabitCheckins compact /></Panel>
-          <Panel title="Objetivos"><GoalsInProgress limit={3} /></Panel>
+          <Panel title="Pequeñas victorias"><WinsWidget date={today} /></Panel>
+          <Panel title="Metas activas" link={{ to: '/metas/metas', label: 'Metas' }}><GoalsInProgress limit={4} /></Panel>
         </div>
       </div>
 
@@ -150,13 +180,17 @@ function PastReviews({ kind, format }: { kind: Review['kind']; format: (p: strin
 function weekStats(data: DataState, start: string) {
   const end = addDays(start, 6)
   const inWeek = (d?: string) => Boolean(d && d >= start && d <= end)
+  // Incluye las ocurrencias cumplidas de pendientes que se repiten
   const doneTasks = data.tasks.filter((t) => t.done && inWeek(t.doneAt?.slice(0, 10)))
-  const habitChecks = data.habits.reduce((s, h) => s + (h.log ?? []).filter(inWeek).length, 0)
-  const habitTarget = data.habits.reduce((s, h) => s + (h.target ?? 7), 0)
+  const doneRepeats = data.tasks.reduce((s, t) => s + (t.history ?? []).filter(inWeek).length, 0)
+  const habitTotals = data.habits.filter((h) => !h.archived).map((h) => habitStats(h, start, end))
+  const habitChecks = habitTotals.reduce((s, x) => s + x.done, 0)
+  const habitTarget = habitTotals.reduce((s, x) => s + x.scheduled, 0)
+  const wins = data.wins.filter((w) => inWeek(w.date)).length
   const expense = data.transactions.filter((t) => t.kind === 'gasto' && inWeek(t.date)).reduce((s, t) => s + Number(t.amount || 0), 0)
   const minutes = data.workouts.filter((w) => inWeek(w.date)).reduce((s, w) => s + Number(w.minutes || 0), 0)
   const moods = data.moods.filter((m) => inWeek(m.date)).length
-  return { end, doneTasks, habitChecks, habitTarget, expense, minutes, moods }
+  return { end, doneTasks: doneTasks.length + doneRepeats, habitChecks, habitTarget, expense, minutes, moods, wins }
 }
 
 export function WeeklyResetPage() {
@@ -176,11 +210,12 @@ export function WeeklyResetPage() {
       </div>
 
       <section className="card mb-6 grid grid-cols-2 gap-6 p-6 md:grid-cols-5">
-        <Stat label="Pendientes hechos" value={s.doneTasks.length} />
+        <Stat label="Pendientes hechos" value={s.doneTasks} />
         <Stat label="Hábitos cumplidos" value={`${s.habitChecks}/${s.habitTarget || 0}`} />
         <Stat label="Gastos" value={formatMoney(s.expense)} />
         <Stat label="Minutos activos" value={s.minutes} />
         <Stat label="Registros emocionales" value={s.moods} />
+        <Stat label="Pequeñas victorias" value={s.wins} />
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
@@ -301,7 +336,7 @@ export function YearClosePage() {
 
       <section className="card mb-6 grid grid-cols-2 gap-6 p-6 md:grid-cols-4">
         <Stat label="Pendientes completados" value={data.tasks.filter((t) => t.done && inYear(t.doneAt)).length} />
-        <Stat label="Metas logradas" value={data.goals.filter((g) => g.status === 'Lograda' && inYear(g.updatedAt)).length} />
+        <Stat label="Metas logradas" value={data.goals.filter((g) => g.status === 'alcanzada' && inYear(g.updatedAt)).length} />
         <Stat label="Libros leídos" value={booksRead} />
         <Stat label="Viajes vividos" value={data.trips.filter((t) => t.status === 'Vivido' && inYear(t.start)).length} />
         <Stat label="Experiencias vividas" value={data.experiences.filter((e) => e.done && inYear((e.doneOn as string) ?? e.updatedAt)).length} />

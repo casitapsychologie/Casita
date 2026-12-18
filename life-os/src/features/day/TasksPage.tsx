@@ -6,6 +6,8 @@ import { openEditor } from '@/components/records/editor'
 import { Button, IconButton } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/Primitives'
 import { byPriority } from '@/data/selectors'
+import { TASK_CATEGORIES, TASK_STATUSES } from '@/config/collections'
+import { optionLabel } from '@/components/ui/Fields'
 import { useData } from '@/data/store'
 import type { Task } from '@/data/types'
 import { cn } from '@/lib/cn'
@@ -33,7 +35,7 @@ function filterTab(tasks: Task[], tab: TabKey, today: string): Task[] {
     case 'atrasados': return tasks.filter((t) => !t.done && t.date && t.date < today)
     case 'sinFecha': return tasks.filter((t) => !t.done && !t.date)
     case 'hechos': return tasks.filter((t) => t.done)
-    default: return tasks.filter((t) => !t.done)
+    default: return tasks
   }
 }
 
@@ -43,18 +45,38 @@ export function TasksPage({ universe, section }: { universe: Universe; section: 
   const [tab, setTab] = useState<TabKey>('hoy')
   const [query, setQuery] = useState('')
   const [project, setProject] = useState('')
+  const [status, setStatus] = useState('')
+  const [priority, setPriority] = useState('')
+  const [category, setCategory] = useState('')
+  const [day, setDay] = useState('')
+  const [sort, setSort] = useState<'date' | 'priority' | 'title' | 'created'>('date')
 
   const base = useMemo(
-    () => data.tasks.filter((t) => (!project || t.projectId === project) && (!query || matches(`${t.title} ${t.notes ?? ''} ${(t.tags ?? []).join(' ')}`, query))),
-    [data.tasks, project, query],
+    () =>
+      data.tasks.filter(
+        (t) =>
+          (!project || t.projectId === project) &&
+          (!status || t.status === status) &&
+          (!priority || (t.priority ?? 'media') === priority) &&
+          (!category || t.category === category) &&
+          (!day || t.date === day) &&
+          (!query || matches(`${t.title} ${t.notes ?? ''} ${t.category ?? ''} ${(t.tags ?? []).join(' ')}`, query)),
+      ),
+    [data.tasks, project, status, priority, category, day, query],
   )
+  const filtersOn = Boolean(project || status || priority || category || day || query)
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, filterTab(base, t.key, today).length])), [base, today])
   const list = useMemo(() => {
     const l = filterTab(base, tab, today)
     return tab === 'hechos'
       ? l.sort((a, b) => String(b.doneAt ?? b.updatedAt).localeCompare(String(a.doneAt ?? a.updatedAt)))
-      : l.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || byPriority(a, b))
-  }, [base, tab, today])
+      : l.sort((a, b) => {
+          if (sort === 'priority') return byPriority(a, b) || (a.date ?? '9999').localeCompare(b.date ?? '9999')
+          if (sort === 'title') return a.title.localeCompare(b.title, 'es')
+          if (sort === 'created') return b.createdAt.localeCompare(a.createdAt)
+          return (a.date ?? '9999').localeCompare(b.date ?? '9999') || byPriority(a, b)
+        })
+  }, [base, tab, today, sort])
 
   const quickDate = tab === 'hoy' ? today : undefined
 
@@ -86,6 +108,30 @@ export function TasksPage({ universe, section }: { universe: Universe; section: 
           <option value="">Todos los proyectos</option>
           {data.projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
         </select>
+        <select aria-label="Filtrar por estado" className="input h-10 w-auto rounded-full py-0 pr-8" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">Estado: todos</option>
+          {TASK_STATUSES.map((o) => <option key={o} value={o}>{optionLabel(o)}</option>)}
+        </select>
+        <select aria-label="Filtrar por prioridad" className="input h-10 w-auto rounded-full py-0 pr-8" value={priority} onChange={(e) => setPriority(e.target.value)}>
+          <option value="">Prioridad: todas</option>
+          {['alta', 'media', 'baja'].map((o) => <option key={o} value={o}>{optionLabel(o)}</option>)}
+        </select>
+        <select aria-label="Filtrar por categoría" className="input h-10 w-auto rounded-full py-0 pr-8" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">Categoría: todas</option>
+          {TASK_CATEGORIES.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <input type="date" aria-label="Filtrar por fecha" title="Filtrar por fecha" className="input h-10 w-auto rounded-full py-0" value={day} onChange={(e) => setDay(e.target.value)} />
+        <select aria-label="Ordenar" className="input h-10 w-auto rounded-full py-0 pr-8" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+          <option value="date">Ordenar: fecha</option>
+          <option value="priority">Ordenar: prioridad</option>
+          <option value="title">Ordenar: título</option>
+          <option value="created">Ordenar: más recientes</option>
+        </select>
+        {filtersOn && (
+          <Button size="sm" variant="ghost" className="h-10" onClick={() => { setProject(''); setStatus(''); setPriority(''); setCategory(''); setDay(''); setQuery('') }}>
+            Quitar filtros
+          </Button>
+        )}
         <IconButton label="Exportar a CSV" onClick={() => exportCsv('pendientes', list)} disabled={!list.length} className="disabled:opacity-30">
           <Download size={17} />
         </IconButton>

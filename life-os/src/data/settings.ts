@@ -8,6 +8,7 @@ export const HOME_WIDGETS = [
   { key: 'agenda', label: 'Próximas citas' },
   { key: 'tasks', label: 'Pendientes' },
   { key: 'habits', label: 'Hábitos de hoy' },
+  { key: 'wins', label: 'Pequeñas victorias' },
   { key: 'goals', label: 'Objetivos en progreso' },
   { key: 'nextEvent', label: 'Próximo evento importante' },
   { key: 'universes', label: 'Mis seis universos' },

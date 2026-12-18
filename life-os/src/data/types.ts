@@ -4,10 +4,19 @@ export type BaseRecord = {
   id: string
   createdAt: string
   updatedAt: string
+  /** Estado del registro (cada colección define sus valores; por defecto «activo»). */
+  status?: string
+  /** Categoría, cuando la colección la usa. */
+  category?: string
   favorite?: boolean
   tags?: string[]
   photoId?: string
 }
+
+/** Elemento ordenable con texto: pasos de rutina, elementos de lista, hitos de meta. */
+export type Item = { id: string; text: string; done?: boolean; date?: string }
+
+export type Repeat = 'ninguna' | 'diaria' | 'semanal' | 'mensual' | 'anual'
 
 export type AnyRecord = BaseRecord & { [key: string]: unknown }
 
@@ -25,22 +34,31 @@ export const COLLECTION_KEYS = [
   // 06 Espacio creativo
   'notes', 'ideas', 'lists', 'collections', 'archive',
   // Transversales
-  'reviews',
+  'reviews', 'wins',
 ] as const
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number]
 
 export type Priority = 'alta' | 'media' | 'baja'
 
+export type TaskStatus = 'pendiente' | 'en curso' | 'completada'
+
 export type Task = BaseRecord & {
   title: string
+  /** Descripción */
   notes?: string
+  /** Fecha límite */
   date?: string
+  status?: TaskStatus
+  /** Derivado de status === 'completada' (se mantiene por compatibilidad). */
   done?: boolean
   doneAt?: string
   priority?: Priority
   projectId?: string
-  context?: string
+  goalId?: string
+  repeat?: Repeat
+  /** Fechas de las ocurrencias ya completadas de una tarea recurrente. */
+  history?: string[]
 }
 
 export type CalendarEvent = BaseRecord & {
@@ -50,7 +68,10 @@ export type CalendarEvent = BaseRecord & {
   endTime?: string
   place?: string
   important?: boolean
+  /** Descripción */
   notes?: string
+  repeat?: Repeat
+  repeatUntil?: string
 }
 
 export type DailyPriority = { text: string; done: boolean }
@@ -64,20 +85,67 @@ export type DailyPage = BaseRecord & {
 
 export type Habit = BaseRecord & {
   title: string
-  frequency?: 'diario' | 'semanal'
-  target?: number
+  /** «diario» o «dias» (solo determinados días de la semana) */
+  frequency?: 'diario' | 'dias'
+  /** Días programados, 0 = lunes … 6 = domingo (solo con frequency «dias») */
+  days?: number[]
   why?: string
+  /** Fechas (AAAA-MM-DD) en que se cumplió */
   log: string[]
   archived?: boolean
 }
 
+export type Routine = BaseRecord & {
+  title: string
+  moment?: string
+  duration?: number
+  steps: Item[]
+  /** Pasos cumplidos por fecha: { '2026-12-18': [idPaso, …] } */
+  completions?: Record<string, string[]>
+}
+
+export type Win = BaseRecord & {
+  title: string
+  date: string
+}
+
+export type Note = BaseRecord & {
+  title: string
+  body?: string
+  projectId?: string
+  goalId?: string
+}
+
+export type Idea = BaseRecord & {
+  title: string
+  body?: string
+  projectId?: string
+  goalId?: string
+}
+
+export type ListRecord = BaseRecord & {
+  title: string
+  items: Item[]
+  /** Lista reutilizable: se puede reiniciar o duplicar */
+  template?: boolean
+}
+
+export type GoalStatus = 'pendiente' | 'en curso' | 'pausada' | 'alcanzada'
+
 export type Goal = BaseRecord & {
   title: string
+  description?: string
+  horizon?: 'anual' | 'trimestral' | 'mensual'
   area?: string
   why?: string
+  start?: string
+  /** Fecha objetivo */
   deadline?: string
+  priority?: Priority
+  /** Avance manual (se usa solo si la meta no tiene hitos) */
   progress?: number
-  status?: string
+  milestones?: Item[]
+  status?: GoalStatus
 }
 
 export type Project = BaseRecord & {
@@ -85,8 +153,11 @@ export type Project = BaseRecord & {
   status?: string
   goalId?: string
   start?: string
+  /** Fecha de finalización */
   deadline?: string
   description?: string
+  objectives?: string[]
+  budget?: number
 }
 
 export type Transaction = BaseRecord & {
@@ -166,6 +237,11 @@ export type FutureLetter = BaseRecord & {
 
 /** Tipos concretos para colecciones con lógica cruzada; el resto usa AnyRecord. */
 export type CollectionTypeMap = {
+  routines: Routine
+  wins: Win
+  notes: Note
+  ideas: Idea
+  lists: ListRecord
   tasks: Task
   events: CalendarEvent
   dailyPages: DailyPage
@@ -193,7 +269,7 @@ export type NewRecord<K extends CollectionKey> = Omit<RecordOf<K>, 'id' | 'creat
 /** Campos de formulario */
 export type FieldType =
   | 'text' | 'textarea' | 'date' | 'time' | 'number' | 'money' | 'select'
-  | 'tags' | 'checkbox' | 'rating' | 'photo' | 'relation' | 'url' | 'range' | 'lines'
+  | 'tags' | 'checkbox' | 'rating' | 'photo' | 'relation' | 'url' | 'range' | 'lines' | 'items' | 'weekdays'
 
 export type FieldDef = {
   key: string
@@ -211,6 +287,10 @@ export type FieldDef = {
   defaultValue?: unknown
   /** Opciones que dependen del valor de otro campo (p. ej. categorías según gasto o ingreso). */
   optionsWhen?: { field: string; map: Record<string, string[]> }
+  /** Solo se muestra cuando otro campo tiene alguno de estos valores. */
+  showWhen?: { field: string; values: unknown[] }
+  /** Para 'items': permite marcar elementos como cumplidos (hitos). */
+  checkable?: boolean
 }
 
 export type CollectionView = 'list' | 'gallery' | 'journal'
@@ -231,4 +311,8 @@ export type CollectionDef = {
   empty: { title: string; text: string }
   /** Campos mostrados como metadatos en la lista */
   meta?: string[]
+  /** Estado inicial de los registros nuevos (por defecto «activo»). */
+  defaultStatus?: string
+  /** Estado que oculta el registro de la vista normal (p. ej. notas archivadas). */
+  archivedStatus?: string
 }

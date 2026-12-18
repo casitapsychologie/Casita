@@ -1,7 +1,8 @@
 const { chromium } = require('playwright')
 const base = (process.env.QA_URL || 'http://localhost:4173/') + '#'
+// Mis metas tiene página propia (el título despliega los hitos): se prueba en phase3.cjs
 const generic = {
- 'dia-a-dia/rutinas':'Nueva rutina','metas/metas':'Nueva meta','metas/aprendizaje':'Nuevo aprendizaje','metas/experiencias':'Nueva experiencia',
+ 'dia-a-dia/rutinas':'Nueva rutina','metas/aprendizaje':'Nuevo aprendizaje','metas/experiencias':'Nueva experiencia',
  'bienestar/diario':'Nueva entrada','bienestar/emociones':'Nuevo registro emocional','bienestar/salud':'Nuevo registro de salud','bienestar/movimiento':'Nueva sesión',
  'bienestar/alimentacion':'Nuevo menú','bienestar/autocuidado':'Nuevo momento de autocuidado','bienestar/gratitud':'Nueva gratitud',
  'mi-vida/ahorros':'Nueva meta de ahorro','mi-vida/compras':'Nuevo artículo','mi-vida/deseos':'Nuevo deseo','mi-vida/hogar':'Nueva tarea del hogar','mi-vida/familia':'Nueva persona',

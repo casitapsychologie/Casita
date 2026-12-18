@@ -19,33 +19,61 @@ export const EXPENSE_CATEGORIES = [
 
 export const INCOME_CATEGORIES = ['Salario', 'Honorarios', 'Ventas', 'Inversiones', 'Regalos', 'Otros ingresos']
 
+export const TASK_CATEGORIES = ['Personal', 'Trabajo', 'Hogar', 'Familia', 'Salud', 'Finanzas', 'Estudio', 'Diligencias', 'Otros']
+
+export const EVENT_CATEGORIES = ['Personal', 'Trabajo', 'Familia', 'Salud', 'Social', 'Viaje', 'Estudio', 'Otros']
+
+export const PROJECT_CATEGORIES = ['Personal', 'Familiar', 'Profesional', 'Empresarial']
+
+export const IDEA_CATEGORIES = ['Negocio', 'Creatividad', 'Hogar', 'Viaje', 'Regalo', 'Aprendizaje', 'Personal', 'Otra']
+
+export const REPEAT_OPTIONS = ['ninguna', 'diaria', 'semanal', 'mensual', 'anual']
+
+export const ROUTINE_MOMENTS = ['Mañana', 'Noche', 'Trabajo', 'Fin de semana', 'Mediodía', 'Tarde']
+
+export const TASK_STATUSES = ['pendiente', 'en curso', 'completada']
+export const GOAL_STATUSES = ['pendiente', 'en curso', 'pausada', 'alcanzada']
+export const PROJECT_STATUSES = ['Idea', 'En curso', 'En pausa', 'Terminado']
+export const IDEA_STATUSES = ['nueva', 'en desarrollo', 'realizada']
+export const NOTE_STATUSES = ['activa', 'archivada']
+
 export const EMOTIONS = ['Alegría', 'Calma', 'Gratitud', 'Ilusión', 'Cansancio', 'Ansiedad', 'Tristeza', 'Enojo', 'Miedo', 'Confusión']
 
 export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   /* ───────────── 01 · Mi día a día ───────────── */
   tasks: {
     key: 'tasks', singular: 'pendiente', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', doneField: 'done',
-    sort: { field: 'date', dir: 'asc' }, filterField: 'priority', meta: ['date', 'priority', 'projectId'],
+    sort: { field: 'date', dir: 'asc' }, filterField: 'priority', meta: ['date', 'priority', 'category', 'repeat', 'projectId'],
+    defaultStatus: 'pendiente',
     fields: [
       title('Pendiente', '¿Qué tienes que hacer?'),
-      date('Para el día'),
+      { key: 'notes', label: 'Descripción', type: 'textarea' },
+      date('Fecha límite'),
       { key: 'priority', label: 'Prioridad', type: 'select', options: ['alta', 'media', 'baja'], half: true, defaultValue: 'media' },
-      { key: 'projectId', label: 'Proyecto', type: 'relation', relation: 'projects' },
-      notes(), tags,
+      { key: 'category', label: 'Categoría', type: 'select', options: TASK_CATEGORIES, half: true },
+      { key: 'status', label: 'Estado', type: 'select', options: TASK_STATUSES, half: true, defaultValue: 'pendiente', required: true },
+      { key: 'repeat', label: 'Se repite', type: 'select', options: REPEAT_OPTIONS, half: true, defaultValue: 'ninguna', help: 'Al completarla, pasa a la siguiente fecha.' },
+      { key: 'projectId', label: 'Proyecto', type: 'relation', relation: 'projects', half: true },
+      { key: 'goalId', label: 'Meta', type: 'relation', relation: 'goals', half: true },
+      tags,
     ],
     empty: { title: 'Tu lista está despejada', text: 'Anota lo que tienes en mente: liberar la cabeza también es autocuidado.' },
   },
   events: {
-    key: 'events', singular: 'evento', gender: 'm', view: 'list', titleField: 'title', dateField: 'date',
-    sort: { field: 'date', dir: 'asc' }, meta: ['date', 'time', 'place'],
+    key: 'events', singular: 'evento', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', filterField: 'category',
+    sort: { field: 'date', dir: 'asc' }, meta: ['date', 'time', 'place', 'category', 'repeat'],
     fields: [
       title('Evento o cita', 'Cita médica, cumpleaños de mamá…'),
       date('Fecha', 'date', true),
       { key: 'time', label: 'Hora de inicio', type: 'time', half: true },
       { key: 'endTime', label: 'Hora de fin', type: 'time', half: true },
+      { key: 'category', label: 'Categoría', type: 'select', options: EVENT_CATEGORIES, half: true },
       { key: 'place', label: 'Lugar', type: 'text', half: true },
+      { key: 'repeat', label: 'Se repite', type: 'select', options: REPEAT_OPTIONS, half: true, defaultValue: 'ninguna' },
+      { key: 'repeatUntil', label: 'Hasta', type: 'date', half: true, showWhen: { field: 'repeat', values: ['diaria', 'semanal', 'mensual', 'anual'] }, help: 'Déjalo vacío para que se repita siempre.' },
       { key: 'important', label: 'Marcar como importante', type: 'checkbox' },
-      notes(), tags,
+      { key: 'notes', label: 'Descripción', type: 'textarea' },
+      tags,
     ],
     empty: { title: 'Sin citas por ahora', text: 'Cuando agendes un evento aparecerá aquí, en el calendario y en tu centro de control.' },
   },
@@ -57,70 +85,80 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   },
   habits: {
     key: 'habits', singular: 'hábito', gender: 'm', view: 'list', titleField: 'title',
-    sort: { field: 'createdAt', dir: 'asc' },
+    sort: { field: 'createdAt', dir: 'asc' }, meta: ['frequency'],
     fields: [
       title('Hábito', 'Tomar agua, leer 10 páginas…'),
-      { key: 'frequency', label: 'Frecuencia', type: 'select', options: ['diario', 'semanal'], half: true, defaultValue: 'diario' },
-      { key: 'target', label: 'Veces por semana', type: 'number', min: 1, max: 7, half: true, defaultValue: 7, help: 'Tu meta semanal.' },
+      { key: 'frequency', label: 'Frecuencia', type: 'select', options: ['diario', 'dias'], half: true, defaultValue: 'diario', required: true },
+      { key: 'days', label: 'Días de la semana', type: 'weekdays', showWhen: { field: 'frequency', values: ['dias'] }, help: 'Elige los días en que quieres cumplirlo.' },
       { key: 'why', label: '¿Para qué lo quiero?', type: 'textarea' },
+      { key: 'archived', label: 'Archivar (deja de aparecer en el día)', type: 'checkbox' },
       tags,
     ],
     empty: { title: 'Empieza con un hábito pequeño', text: 'Los cambios que duran nacen de gestos sencillos repetidos con cariño.' },
   },
   routines: {
     key: 'routines', singular: 'rutina', gender: 'f', view: 'list', titleField: 'title', filterField: 'moment',
-    sort: { field: 'createdAt', dir: 'asc' }, meta: ['moment', 'duration'],
+    sort: { field: 'createdAt', dir: 'asc' }, meta: ['moment', 'duration', 'steps'],
     fields: [
       title('Nombre de la rutina', 'Rutina de mañana'),
-      { key: 'moment', label: 'Momento del día', type: 'select', options: ['Mañana', 'Mediodía', 'Tarde', 'Noche', 'Fin de semana'], half: true },
+      { key: 'moment', label: 'Momento', type: 'select', options: ROUTINE_MOMENTS, half: true, required: true },
       { key: 'duration', label: 'Duración (min)', type: 'number', half: true, min: 0 },
-      { key: 'steps', label: 'Pasos', type: 'lines', help: 'Un paso por línea.' },
+      { key: 'steps', label: 'Pasos', type: 'items', help: 'Ordénalos con las flechas.' },
       tags,
     ],
-    empty: { title: 'Diseña tus rituales', text: 'Una rutina es una forma amable de cuidar tus mañanas y tus noches.' },
+    empty: { title: 'Diseña tus rituales', text: 'Una rutina es una forma amable de cuidar tus mañanas, tus noches y tus días de trabajo.' },
   },
 
   /* ───────────── 02 · Metas y proyectos ───────────── */
   goals: {
-    key: 'goals', singular: 'meta', gender: 'f', view: 'list', titleField: 'title', dateField: 'deadline', filterField: 'area',
-    sort: { field: 'deadline', dir: 'asc' }, meta: ['area', 'deadline', 'status'],
+    key: 'goals', singular: 'meta', gender: 'f', view: 'list', titleField: 'title', dateField: 'deadline', filterField: 'horizon',
+    sort: { field: 'deadline', dir: 'asc' }, meta: ['horizon', 'area', 'deadline', 'status'], defaultStatus: 'pendiente',
     fields: [
       title('Meta', '¿Qué quieres lograr?'),
+      { key: 'description', label: 'Descripción', type: 'textarea' },
+      { key: 'horizon', label: 'Horizonte', type: 'select', options: ['anual', 'trimestral', 'mensual'], half: true, defaultValue: 'anual', required: true },
       { key: 'area', label: 'Área de vida', type: 'select', options: LIFE_AREAS, half: true },
-      date('Fecha límite', 'deadline'),
-      { key: 'status', label: 'Estado', type: 'select', options: ['En curso', 'En pausa', 'Lograda'], half: true, defaultValue: 'En curso' },
-      { key: 'progress', label: 'Avance', type: 'range', min: 0, max: 100, defaultValue: 0 },
+      date('Fecha de inicio', 'start'),
+      date('Fecha objetivo', 'deadline'),
+      { key: 'priority', label: 'Prioridad', type: 'select', options: ['alta', 'media', 'baja'], half: true, defaultValue: 'media' },
+      { key: 'status', label: 'Estado', type: 'select', options: GOAL_STATUSES, half: true, defaultValue: 'pendiente', required: true },
+      { key: 'milestones', label: 'Hitos', type: 'items', checkable: true, help: 'Si la meta tiene hitos, su avance se calcula con los hitos alcanzados.' },
+      { key: 'progress', label: 'Avance manual (sin hitos)', type: 'range', min: 0, max: 100, defaultValue: 0 },
       { key: 'why', label: '¿Por qué es importante para mí?', type: 'textarea' },
       tags,
     ],
-    empty: { title: 'Tus metas te esperan', text: 'Escribe una meta que te ilusione. Luego podrás dividirla en proyectos y pendientes.' },
+    empty: { title: 'Tus metas te esperan', text: 'Escribe una meta que te ilusione, divídela en hitos y conecta proyectos y pendientes.' },
   },
   projects: {
-    key: 'projects', singular: 'proyecto', gender: 'm', view: 'list', titleField: 'title', dateField: 'deadline', filterField: 'status',
-    sort: { field: 'deadline', dir: 'asc' }, meta: ['status', 'deadline', 'goalId'],
+    key: 'projects', singular: 'proyecto', gender: 'm', view: 'list', titleField: 'title', dateField: 'deadline', filterField: 'category',
+    sort: { field: 'deadline', dir: 'asc' }, meta: ['category', 'status', 'deadline', 'goalId'], defaultStatus: 'En curso',
     fields: [
       title('Proyecto'),
-      { key: 'status', label: 'Estado', type: 'select', options: ['Idea', 'En curso', 'En pausa', 'Terminado'], half: true, defaultValue: 'En curso' },
-      { key: 'goalId', label: 'Meta relacionada', type: 'relation', relation: 'goals', half: true },
-      date('Inicio', 'start'), date('Fecha límite', 'deadline'),
       { key: 'description', label: 'Descripción', type: 'textarea' },
+      { key: 'category', label: 'Tipo', type: 'select', options: PROJECT_CATEGORIES, half: true, defaultValue: 'Personal' },
+      { key: 'status', label: 'Estado', type: 'select', options: PROJECT_STATUSES, half: true, defaultValue: 'En curso', required: true },
+      date('Inicio', 'start'), date('Finalización', 'deadline'),
+      { key: 'goalId', label: 'Meta relacionada', type: 'relation', relation: 'goals', half: true },
+      { key: 'budget', label: 'Presupuesto (COP, opcional)', type: 'money', half: true, min: 0 },
+      { key: 'objectives', label: 'Objetivos', type: 'lines', help: 'Uno por línea.' },
       tags,
     ],
-    empty: { title: 'Ningún proyecto todavía', text: 'Un proyecto agrupa pendientes. Sus tareas aparecerán también en Mis pendientes y en Mi día.' },
+    empty: { title: 'Ningún proyecto todavía', text: 'Un proyecto agrupa pendientes. Su avance se calcula solo con las tareas completadas.' },
   },
   learning: {
-    key: 'learning', singular: 'aprendizaje', gender: 'm', view: 'list', titleField: 'title', filterField: 'kind',
-    sort: { field: 'createdAt', dir: 'desc' }, meta: ['kind', 'source', 'status'],
+    key: 'learning', singular: 'aprendizaje', gender: 'm', view: 'list', titleField: 'title', filterField: 'category',
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['category', 'source', 'status', 'progress'], defaultStatus: 'En curso',
     fields: [
       title('¿Qué estás aprendiendo?', 'Francés, cerámica, Excel…'),
-      { key: 'kind', label: 'Tipo', type: 'select', options: ['Curso', 'Idioma', 'Habilidad', 'Taller', 'Lectura'], half: true },
-      { key: 'source', label: 'Plataforma o lugar', type: 'text', half: true },
-      { key: 'status', label: 'Estado', type: 'select', options: ['Por empezar', 'En curso', 'Terminado'], half: true, defaultValue: 'En curso' },
+      { key: 'category', label: 'Tipo', type: 'select', options: ['Curso', 'Libro de formación', 'Idioma', 'Habilidad', 'Taller'], half: true, required: true },
+      { key: 'source', label: 'Plataforma, autor o lugar', type: 'text', half: true },
+      { key: 'status', label: 'Estado', type: 'select', options: ['Por empezar', 'En curso', 'Terminado'], half: true, defaultValue: 'En curso', required: true },
+      date('Fecha objetivo', 'deadline'),
       { key: 'progress', label: 'Avance', type: 'range', min: 0, max: 100, defaultValue: 0 },
       { key: 'url', label: 'Enlace', type: 'url' },
       notes('Aprendizajes clave'), tags,
     ],
-    empty: { title: 'Nunca es tarde para aprender', text: 'Registra cursos, idiomas y habilidades para ver cuánto avanzas.' },
+    empty: { title: 'Nunca es tarde para aprender', text: 'Registra cursos, libros de formación, idiomas y habilidades para ver cuánto avanzas.' },
   },
   experiences: {
     key: 'experiences', singular: 'experiencia', gender: 'f', view: 'gallery', titleField: 'title', doneField: 'done', filterField: 'category',
@@ -402,30 +440,40 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   /* ───────────── 06 · Espacio creativo ───────────── */
   notes: {
     key: 'notes', singular: 'nota', gender: 'f', view: 'journal', titleField: 'title', bodyField: 'body',
-    sort: { field: 'updatedAt', dir: 'desc' },
-    fields: [title(), { key: 'body', label: 'Contenido', type: 'textarea' }, tags],
-    empty: { title: 'Una página en blanco', text: 'Anota lo que quieras recordar. Puedes etiquetar y marcar como favorito.' },
+    sort: { field: 'updatedAt', dir: 'desc' }, defaultStatus: 'activa', archivedStatus: 'archivada',
+    fields: [
+      title(),
+      { key: 'body', label: 'Contenido', type: 'textarea' },
+      { key: 'projectId', label: 'Proyecto', type: 'relation', relation: 'projects', half: true },
+      { key: 'goalId', label: 'Meta', type: 'relation', relation: 'goals', half: true },
+      tags,
+    ],
+    empty: { title: 'Una página en blanco', text: 'Anota lo que quieras recordar. Puedes etiquetarla, archivarla o vincularla a un proyecto.' },
   },
   ideas: {
-    key: 'ideas', singular: 'idea', gender: 'f', view: 'gallery', titleField: 'title', bodyField: 'body', filterField: 'stage',
-    sort: { field: 'createdAt', dir: 'desc' }, meta: ['stage'],
+    key: 'ideas', singular: 'idea', gender: 'f', view: 'gallery', titleField: 'title', bodyField: 'body', filterField: 'status',
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['status', 'category'], defaultStatus: 'nueva',
     fields: [
       title('Idea'),
-      { key: 'stage', label: 'Etapa', type: 'select', options: ['Semilla', 'Explorando', 'Lista para empezar', 'Hecha realidad'], half: true, defaultValue: 'Semilla' },
+      { key: 'status', label: 'Estado', type: 'select', options: IDEA_STATUSES, half: true, defaultValue: 'nueva', required: true },
+      { key: 'category', label: 'Categoría', type: 'select', options: IDEA_CATEGORIES, half: true },
       { key: 'body', label: 'Desarróllala', type: 'textarea' },
+      { key: 'projectId', label: 'Proyecto', type: 'relation', relation: 'projects', half: true },
+      { key: 'goalId', label: 'Meta', type: 'relation', relation: 'goals', half: true },
       photo, tags,
     ],
-    empty: { title: 'Atrapa tus ideas', text: 'Las ideas llegan de repente. Guárdalas aquí antes de que se escapen.' },
+    empty: { title: 'Atrapa tus ideas', text: 'Las ideas llegan de repente. Guárdalas aquí y conviértelas en proyecto o meta cuando estén listas.' },
   },
   lists: {
     key: 'lists', singular: 'lista', gender: 'f', view: 'list', titleField: 'title',
-    sort: { field: 'updatedAt', dir: 'desc' },
+    sort: { field: 'updatedAt', dir: 'desc' }, meta: ['items'],
     fields: [
       title('Nombre de la lista', 'Películas por ver'),
-      { key: 'items', label: 'Elementos', type: 'lines', help: 'Uno por línea. Podrás marcarlos al verla.' },
+      { key: 'items', label: 'Elementos', type: 'items', checkable: true },
+      { key: 'template', label: 'Lista reutilizable (por ejemplo, la maleta de viaje)', type: 'checkbox' },
       tags,
     ],
-    empty: { title: 'Listas para todo', text: 'Películas, regalos, restaurantes, canciones… lo que quieras listar.' },
+    empty: { title: 'Listas para todo', text: 'Películas, regalos, mercado, maleta… crea listas y reutilízalas cuando quieras.' },
   },
   collections: {
     key: 'collections', singular: 'colección', gender: 'f', view: 'gallery', titleField: 'title',
@@ -458,6 +506,12 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     sort: { field: 'period', dir: 'desc' },
     fields: [],
     empty: { title: 'Sin revisiones', text: 'Tus reinicios y balances aparecerán aquí.' },
+  },
+  wins: {
+    key: 'wins', singular: 'pequeña victoria', gender: 'f', view: 'list', titleField: 'title', dateField: 'date',
+    sort: { field: 'date', dir: 'desc' }, meta: ['date'],
+    fields: [title('Pequeña victoria', 'Hoy logré…'), date('Fecha', 'date', true), tags],
+    empty: { title: 'Celebra lo pequeño', text: 'Anota lo que salió bien hoy, por pequeño que sea.' },
   },
 }
 

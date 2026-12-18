@@ -25,7 +25,7 @@ Otros comandos:
 | `npm run build` | Revisa los tipos (TypeScript) y genera `dist/` |
 | `npm run preview` | Sirve la versión de producción |
 | `npm run typecheck` | Solo revisa los tipos |
-| `npm run qa` | Pruebas en navegador: rutas, CRUD de cada sección, flujos cruzados, regresiones y foco (necesita `npm run preview` en el puerto 4173 y Playwright) |
+| `npm run qa` | Pruebas en navegador: rutas, CRUD de cada sección, flujos cruzados, regresiones, foco y funcionalidad central de la fase 3 (necesita `npm run preview` en el puerto 4173 y Playwright) |
 | `npm run icons` | Regenera los íconos PWA desde `public/favicon.svg` (requiere Playwright) |
 
 Para publicar en una subcarpeta (por ejemplo `https://tu-dominio.com/life-os/`):
@@ -37,6 +37,8 @@ BASE_PATH=/life-os/ npm run build
 La app usa rutas con `#` (HashRouter), así que funciona en cualquier hosting estático sin configurar redirecciones.
 
 ## Dónde se guarda la información
+
+Todo el acceso a datos pasa por `src/data/store.ts` y un `DataAdapter`; los componentes nunca leen `localStorage` ni Supabase directamente. Cambiar de modo no obliga a reescribir componentes.
 
 **Modo local (por defecto).** Sin configuración, todo se guarda en el navegador: los registros en `localStorage` y las fotos en IndexedDB. Persiste entre sesiones en ese navegador y dispositivo. La app lo indica en el menú y en Configuración. Desde Configuración se puede exportar una copia (JSON) y restaurarla; cada sección exporta sus registros a CSV.
 
@@ -67,7 +69,12 @@ En resumen:
 
 ### Relaciones entre módulos
 
-- Un pendiente con proyecto aparece en *Mis proyectos*, *Mis pendientes*, *Mi día* (si tiene fecha), el calendario y el centro de control. Completarlo en cualquier lugar actualiza el avance del proyecto.
+- Un pendiente con proyecto aparece en *Mis proyectos*, *Mis pendientes*, *Mi día* (si tiene fecha), el calendario y el centro de control. Completarlo en cualquier lugar actualiza el avance del proyecto. Es siempre el mismo registro.
+- Un pendiente o evento que se repite no crea copias: las repeticiones se calculan al mostrar el calendario. Al completar un pendiente recurrente pasa a la siguiente fecha y la ocurrencia cumplida queda en su historial.
+- Los hitos alcanzados calculan el avance de la meta; con todos cumplidos, la meta pasa a «alcanzada».
+- Notas e ideas pueden vincularse a un proyecto o a una meta, y se ven dentro de ellos. Una idea puede convertirse en proyecto o en meta.
+- Los hábitos con días específicos solo aparecen en *Mi día* esos días; los días libres no rompen la racha.
+- Las pequeñas victorias e intenciones del día aparecen en *Mi día*, el inicio, el centro de control y el reinicio semanal.
 - Un gasto actualiza el presupuesto de su categoría, el balance de *Mis finanzas*, el *Balance mensual*, el *Reinicio semanal* y el *Cierre de año*.
 - Una cita aparece en el calendario, en *Mi día*, en el inicio y en el centro de control. Si es importante, puede ser el «Próximo evento importante».
 - El calendario también reúne fechas especiales (anuales), cumpleaños de *Mi familia*, viajes, tareas del hogar, entregas de proyectos, fechas límite de metas, cartas de *Mi futuro yo* y vencimientos del archivo.
@@ -93,10 +100,11 @@ No hace falta tocar rutas ni menús.
 Marcado como tal dentro de la app:
 
 - Recordatorios y notificaciones.
-- Eventos y pendientes recurrentes.
 - Integraciones (Google Calendar, extractos bancarios).
 - Listas compartidas con la familia.
 - Sincronizar preferencias (nombre, widgets, portada) en la nube: hoy se guardan por dispositivo.
 - Pasar `scripts/qa` a una suite de Playwright con integración continua.
+- Mover una sola ocurrencia de una serie (hoy se edita la serie completa).
+- Aprendizaje: sesiones de estudio con horas registradas (hoy hay avance en % y estado).
 
-El informe de la auditoría de la fase 2 está en [`docs/AUDITORIA.md`](docs/AUDITORIA.md).
+El informe de la auditoría de la fase 2 está en [`docs/AUDITORIA.md`](docs/AUDITORIA.md). El modelo de datos, los estados, las relaciones y la migración de datos antiguos (fase 3) están en [`docs/DATOS.md`](docs/DATOS.md).

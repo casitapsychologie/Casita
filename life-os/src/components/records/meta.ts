@@ -12,7 +12,7 @@ export function formatMeta(def: CollectionDef, key: string, record: AnyRecord, d
   if (!field) return String(v)
   switch (field.type) {
     case 'date':
-      return `${field.label === 'Fecha' || field.label === 'Para el día' ? '' : field.label + ': '}${formatShortDate(String(v))}`
+      return `${field.label === 'Fecha' || field.label === 'Fecha límite' ? '' : field.label + ': '}${formatShortDate(String(v))}`
     case 'time':
       return formatTime(String(v))
     case 'money':
@@ -24,7 +24,16 @@ export function formatMeta(def: CollectionDef, key: string, record: AnyRecord, d
     case 'rating':
       return '★'.repeat(Number(v))
     case 'select':
+      if (key === 'repeat') return v === 'ninguna' ? null : `↻ ${optionLabel(String(v))}`
+      if (key === 'horizon') return `Meta ${String(v)}`
       return key === 'priority' ? `Prioridad ${optionLabel(String(v)).toLowerCase()}` : optionLabel(String(v))
+    case 'items': {
+      const items = v as { done?: boolean }[]
+      if (field.checkable) return `${items.filter((i) => i.done).length}/${items.length} ${key === 'milestones' ? 'hitos' : 'marcados'}`
+      return `${items.length} ${items.length === 1 ? 'paso' : 'pasos'}`
+    }
+    case 'weekdays':
+      return null
     case 'relation': {
       const target = (data[field.relation!] as AnyRecord[]).find((r) => r.id === v)
       return target ? `${COLLECTIONS[field.relation!].singular.replace(/^./, (c) => c.toUpperCase())}: ${target.title}` : null
