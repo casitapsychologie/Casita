@@ -11,6 +11,7 @@ import { toast } from '@/lib/toast'
 import { requestLocation } from '../home/weather'
 import { BackupTools, DataSyncStatus, PrivacyInfo, SyncAccount } from './DataSyncSection'
 import { InstallGuide } from './InstallGuide'
+import { PinSettings } from '../lock/PinSettings'
 
 function Block({ id, title, description, children }: { id?: string; title: string; description?: string; children: ReactNode }) {
   return (
@@ -122,6 +123,10 @@ export function SettingsPage() {
             <InstallGuide />
           </div>
         </div>
+      </Block>
+
+      <Block id="pin" title="Bloqueo con PIN" description="Pide un código para abrir Casita en este dispositivo.">
+        <PinSettings />
       </Block>
 
       <Block title="Próximamente" description="Funciones previstas en la hoja de ruta.">

@@ -9,6 +9,7 @@ import { IndexedDBAdapter } from './data/adapters/indexeddb'
 import { store, useStoreSnapshot } from './data/store'
 import { useSyncController } from './data/sync/controller'
 import { PasswordRecoveryDialog } from './features/auth/PasswordRecoveryDialog'
+import { LockGate } from './features/lock/LockGate'
 import { HomePage } from './features/home/HomePage'
 import { NotFoundPage } from './features/NotFoundPage'
 import { UniversePage } from './features/universe/UniversePage'
@@ -73,24 +74,26 @@ function DataGate({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <HashRouter>
-      <DataGate>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route index element={<HomePage />} />
-            <Route path="centro-de-control" element={<ControlCenterPage />} />
-            <Route path="reinicio-semanal" element={<WeeklyResetPage />} />
-            <Route path="balance-mensual" element={<MonthlyBalancePage />} />
-            <Route path="cierre-de-ano" element={<YearClosePage />} />
-            <Route path="favoritos" element={<FavoritesPage />} />
-            <Route path="ajustes" element={<SettingsPage />} />
-            <Route path="no-encontrado" element={<NotFoundPage />} />
-            <Route path=":universe" element={<UniversePage />} />
-            <Route path=":universe/:section" element={<SectionPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </DataGate>
-    </HashRouter>
+    <LockGate>
+      <HashRouter>
+        <DataGate>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route index element={<HomePage />} />
+              <Route path="centro-de-control" element={<ControlCenterPage />} />
+              <Route path="reinicio-semanal" element={<WeeklyResetPage />} />
+              <Route path="balance-mensual" element={<MonthlyBalancePage />} />
+              <Route path="cierre-de-ano" element={<YearClosePage />} />
+              <Route path="favoritos" element={<FavoritesPage />} />
+              <Route path="ajustes" element={<SettingsPage />} />
+              <Route path="no-encontrado" element={<NotFoundPage />} />
+              <Route path=":universe" element={<UniversePage />} />
+              <Route path=":universe/:section" element={<SectionPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </DataGate>
+      </HashRouter>
+    </LockGate>
   )
 }
