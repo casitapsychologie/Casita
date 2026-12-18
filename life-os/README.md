@@ -8,6 +8,17 @@ Funciona **sin cuenta y sin internet**: los datos viven en el dispositivo (Index
 
 ---
 
+## Usar Casita solo en tu computador (sin publicarla)
+
+1. Instala **Node.js** (versión LTS) desde https://nodejs.org. Solo se hace una vez.
+2. Haz doble clic en **`Abrir Casita.command`** (Mac) o **`Abrir Casita.bat`** (Windows), dentro de la carpeta `life-os`.
+   La primera vez tarda uno o dos minutos; luego se abre el navegador en `http://localhost:4173`.
+3. Deja abierta la ventana negra mientras usas Casita. Para terminar, ciérrala.
+
+Tus datos se guardan solo en este computador, dentro del navegador, ligados a la dirección `http://localhost:4173`:
+usa siempre el mismo navegador y esa misma dirección. La app no queda accesible desde otros equipos de tu red.
+Haz copias desde *Configuración → Mis datos → Exportar copia*.
+
 ## Puesta en marcha
 
 Requisitos: Node.js 20 o superior.
