@@ -5,12 +5,15 @@ import type { Section, Universe } from '@/config/universes'
 import { SectionLayout } from '@/components/layout/SectionLayout'
 import { openEditor } from '@/components/records/editor'
 import { Button, IconButton } from '@/components/ui/Button'
-import { agenda, overdueTasks, tasksForDay } from '@/data/selectors'
+import { agenda, homeDue, overdueTasks, tasksForDay, upcomingCelebrations } from '@/data/selectors'
 import { useData } from '@/data/store'
 import { addDays, formatLongDate, relativeDay, todayISO } from '@/lib/dates'
 import { saveDaily, useDailyPage } from './daily'
 import { AgendaList, HabitCheckins, IntentionEditor, PrioritiesEditor, QuickTaskInput, TaskLine, WinsWidget } from './widgets'
 import { RoutinesToday } from './RoutinesPage'
+import { HomeDueList } from '../life/HomeFamilyPages'
+import { formatShortDate } from '@/lib/dates'
+import { plural } from '@/lib/format'
 
 function Block({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -37,6 +40,9 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
   const repeats = fullDay.filter((i) => i.kind === 'pendiente' && i.recurring && !dayTasks.some((t) => t.id === i.id))
   const moodToday = data.moods.find((m) => m.date === date)
   const gratitudeToday = data.gratitude.find((g) => g.date === date)
+  // Tareas del hogar: hoy incluye las atrasadas; otro día, solo las de ese día
+  const homeTasks = isToday ? homeDue(data, today) : data.home.filter((h) => h.next === date)
+  const reminders = isToday ? upcomingCelebrations(data, today).filter((r) => r.inDays > 0) : []
 
   return (
     <SectionLayout universe={universe} section={section}>
@@ -85,7 +91,27 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
           )}
           <QuickTaskInput date={date} />
           {!dayTasks.length && !overdue.length && !repeats.length && <p className="text-xs text-ink-mute">Nada pendiente para este día.</p>}
+          {homeTasks.length > 0 && (
+            <div className="mt-3">
+              <p className="eyebrow">Del hogar</p>
+              <HomeDueList tasks={homeTasks} />
+            </div>
+          )}
         </Block>
+
+        {reminders.length > 0 && (
+          <Block title="Se acercan" action={<Link to="/mi-vida/fechas-especiales" className="text-xs text-ink-soft hover:text-ink">Fechas especiales</Link>}>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {reminders.map((r) => (
+                <li key={r.collection + r.id}>
+                  <button type="button" className="text-left" onClick={() => openEditor({ collection: r.collection, id: r.id })}>
+                    {r.title} <span className="text-xs text-ink-mute">· en {plural(r.inDays, 'día', 'días')} ({formatShortDate(r.date)})</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Block>
+        )}
 
         <Block title="Hábitos" action={<Link to="/dia-a-dia/habitos" className="text-xs text-ink-soft hover:text-ink">Ver estadísticas</Link>}>
           <HabitCheckins date={date} />
@@ -103,7 +129,7 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
           {moodToday ? (
             <button type="button" className="text-left" onClick={() => openEditor({ collection: 'moods', id: moodToday.id })}>
               <p className="font-serif text-2xl italic">{moodToday.emotion}</p>
-              <p className="text-sm text-ink-soft">Intensidad {moodToday.intensity}/5{moodToday.note ? ` · ${moodToday.note}` : ''}</p>
+              <p className="text-sm text-ink-soft">Intensidad {moodToday.intensity}/10{moodToday.note ? ` · ${moodToday.note}` : ''}</p>
             </button>
           ) : (
             <Button variant="secondary" size="sm" icon={<HeartPulse size={14} />} onClick={() => openEditor({ collection: 'moods', initial: { date } })}>

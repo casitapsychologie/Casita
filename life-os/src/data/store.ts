@@ -65,6 +65,18 @@ async function persist(run: () => Promise<void>, previous: DataState) {
   }
 }
 
+/**
+ * Conexiones automáticas entre módulos. Cada dato vive en un solo registro:
+ * aquí solo se actualiza el registro relacionado, nunca se copia.
+ */
+async function linkAfterSave(key: CollectionKey, r: AnyRecord) {
+  // Una sesión de ejercicio vinculada a un hábito lo marca como cumplido ese día
+  if (key === 'workouts' && typeof r.habitId === 'string' && typeof r.date === 'string') {
+    const habit = store.get('habits', r.habitId)
+    if (habit && !habit.log.includes(r.date)) await store.update('habits', habit.id, { log: [...habit.log, r.date].sort() })
+  }
+}
+
 export const store = {
   getSnapshot: () => snapshot,
   subscribe,
@@ -103,6 +115,7 @@ export const store = {
     const previous = snapshot.data
     setData({ ...previous, [key]: [...list(key), record] })
     await persist(() => adapter!.upsert(key, record as AnyRecord), previous)
+    await linkAfterSave(key, record as AnyRecord)
     return record
   },
 
@@ -113,6 +126,7 @@ export const store = {
     const previous = snapshot.data
     setData({ ...previous, [key]: list(key).map((r) => (r.id === id ? record : r)) })
     await persist(() => adapter!.upsert(key, record as AnyRecord), previous)
+    await linkAfterSave(key, record as AnyRecord)
     const before = (current as AnyRecord).history as string[] | undefined
     const after = (record as AnyRecord).history as string[] | undefined
     if (key === 'tasks' && (after?.length ?? 0) > (before?.length ?? 0)) {
@@ -124,6 +138,12 @@ export const store = {
     const previous = snapshot.data
     setData({ ...previous, [key]: list(key).filter((r) => r.id !== id) })
     await persist(() => adapter!.remove(key, id), previous)
+    // Lo que solo existe dentro de otro registro se elimina con él
+    const owned: Partial<Record<CollectionKey, [CollectionKey, string]>> = { collections: ['collectionItems', 'collectionId'], trips: ['bookings', 'tripId'] }
+    const child = owned[key]
+    if (child) for (const r of snapshot.data[child[0]] as AnyRecord[]) if (r[child[1]] === id) await this.remove(child[0], r.id)
+    // Una compra eliminada de la lista de deseos deja su gasto intacto, sin vínculo
+    if (key === 'wishlist') for (const t of snapshot.data.transactions) if (t.wishlistId === id) await this.update('transactions', t.id, { wishlistId: undefined })
     // Desvincula los registros que apuntaban al eliminado (p. ej. pendientes de un proyecto)
     for (const def of Object.values(COLLECTIONS)) {
       for (const field of def.fields) {

@@ -71,38 +71,38 @@ export const UNIVERSES: Universe[] = [
     tagline: 'Cuerpo, mente y emociones en equilibrio.',
     sections: [
       { slug: 'diario', title: 'Mi diario', description: 'Tu espacio de escritura personal.', icon: NotebookPen, collection: 'journal' },
-      { slug: 'emociones', title: 'Mis emociones', description: 'Registro emocional con tendencias en el tiempo.', icon: HeartPulse, collection: 'moods', custom: true },
-      { slug: 'salud', title: 'Mi salud', description: 'Citas médicas, exámenes y medicamentos.', icon: Stethoscope, collection: 'health' },
-      { slug: 'movimiento', title: 'Movimiento y ejercicio', description: 'Tus sesiones y minutos activos por semana.', icon: Footprints, collection: 'workouts', custom: true },
-      { slug: 'alimentacion', title: 'Alimentación y menús', description: 'Menús de la semana, recetas e ingredientes.', icon: Soup, collection: 'meals' },
+      { slug: 'emociones', title: 'Mis emociones', description: 'Tu estado emocional día a día, con calendario y evolución.', icon: HeartPulse, collection: 'moods', custom: true },
+      { slug: 'salud', title: 'Mi salud', description: 'Citas, controles, exámenes e información personal de salud.', icon: Stethoscope, collection: 'health' },
+      { slug: 'movimiento', title: 'Movimiento y ejercicio', description: 'Tus actividades, con estadísticas por semana y por mes.', icon: Footprints, collection: 'workouts', custom: true },
+      { slug: 'alimentacion', title: 'Alimentación y menús', description: 'Plan semanal de comidas, recetario y lista de mercado.', icon: Soup, collection: 'meals' },
       { slug: 'autocuidado', title: 'Mi autocuidado', description: 'Los gestos con los que te cuidas.', icon: Bath, collection: 'selfcare' },
-      { slug: 'gratitud', title: 'Mi gratitud', description: 'Lo bueno de cada día, por escrito.', icon: Flower2, collection: 'gratitude' },
+      { slug: 'gratitud', title: 'Mi gratitud', description: 'Lo que agradeces y los pequeños momentos positivos.', icon: Flower2, collection: 'gratitude' },
     ],
   },
   {
     slug: 'mi-vida', number: '04', title: 'Mi vida', short: 'Mi vida', casita: 'fray', icon: House,
     tagline: 'Dinero, hogar y las personas que quiero.',
     sections: [
-      { slug: 'finanzas', title: 'Mis finanzas', description: 'Ingresos, gastos y presupuesto del mes.', icon: Wallet, collection: 'transactions', custom: true },
-      { slug: 'ahorros', title: 'Mis ahorros', description: 'Metas de ahorro con propósito.', icon: PiggyBank, collection: 'savings', custom: true },
-      { slug: 'compras', title: 'Mis compras', description: 'La lista de lo que falta en casa.', icon: ShoppingBasket, collection: 'shopping' },
-      { slug: 'deseos', title: 'Mi lista de deseos', description: 'Lo que te gustaría tener, sin afán.', icon: Gift, collection: 'wishlist' },
-      { slug: 'hogar', title: 'Mi hogar', description: 'Limpieza, mantenimiento y proyectos de casa.', icon: House, collection: 'home' },
-      { slug: 'familia', title: 'Mi familia', description: 'Tu gente: cumpleaños, gustos y detalles.', icon: Users, collection: 'family' },
-      { slug: 'viajes', title: 'Mis viajes', description: 'Viajes soñados, planeados y vividos.', icon: Plane, collection: 'trips' },
-      { slug: 'fechas-especiales', title: 'Fechas especiales', description: 'Cumpleaños, aniversarios y celebraciones.', icon: CakeSlice, collection: 'specialDates' },
+      { slug: 'finanzas', title: 'Mis finanzas', description: 'Ingresos, gastos, presupuestos y balance por mes o por año.', icon: Wallet, collection: 'transactions', custom: true },
+      { slug: 'ahorros', title: 'Mis ahorros', description: 'Metas de ahorro con aportes, retiros y avance.', icon: PiggyBank, collection: 'savings', custom: true },
+      { slug: 'compras', title: 'Mi lista de mercado', description: 'Lo que falta en casa, también desde tu plan de comidas.', icon: ShoppingBasket, collection: 'shopping' },
+      { slug: 'deseos', title: 'Mis deseos y compras', description: 'Lo que te gustaría tener y el historial de lo que compraste.', icon: Gift, collection: 'wishlist' },
+      { slug: 'hogar', title: 'Mi hogar', description: 'Tareas por espacio, limpieza recurrente y mantenimiento.', icon: House, collection: 'home' },
+      { slug: 'familia', title: 'Mi familia', description: 'Tu gente, planes familiares, cumpleaños y regalos.', icon: Users, collection: 'family' },
+      { slug: 'viajes', title: 'Mis viajes', description: 'Itinerarios, reservas, presupuesto, equipaje y recuerdos.', icon: Plane, collection: 'trips' },
+      { slug: 'fechas-especiales', title: 'Fechas especiales', description: 'Aniversarios y celebraciones con aviso anticipado e ideas de regalo.', icon: CakeSlice, collection: 'specialDates' },
     ],
   },
   {
     slug: 'mundo-interior', number: '05', title: 'Mi mundo interior', short: 'Mundo interior', casita: 'nor', icon: Sparkles,
     tagline: 'Sueños, memoria y propósito.',
     sections: [
-      { slug: 'tablero-de-suenos', title: 'Mi tablero de sueños', description: 'Imágenes y frases que te inspiran.', icon: Sparkles, collection: 'dreams' },
-      { slug: 'rueda-de-la-vida', title: 'Mi rueda de la vida', description: 'Evalúa tu equilibrio en ocho áreas.', icon: CircleDot, collection: 'lifeWheel', custom: true },
-      { slug: 'biblioteca', title: 'Mi biblioteca', description: 'Libros leídos, por leer y tus citas favoritas.', icon: BookOpen, collection: 'books' },
-      { slug: 'recuerdos', title: 'Mis recuerdos', description: 'Tu álbum de momentos con su historia.', icon: Images, collection: 'memories' },
-      { slug: 'balance-del-ano', title: 'Mi balance del año', description: 'Reflexiones profundas sobre cada año vivido.', icon: Hourglass, collection: 'yearReviews' },
-      { slug: 'futuro-yo', title: 'Mi futuro yo', description: 'Cartas que se abren en la fecha que elijas.', icon: Mail, collection: 'futureLetters', custom: true },
+      { slug: 'tablero-de-suenos', title: 'Mi tablero de sueños', description: 'Tableros con imágenes, frases y sueños vinculados a tus metas.', icon: Sparkles, collection: 'dreams' },
+      { slug: 'rueda-de-la-vida', title: 'Mi rueda de la vida', description: 'Evalúa tu equilibrio en ocho áreas y mira tu evolución.', icon: CircleDot, collection: 'lifeWheel', custom: true },
+      { slug: 'biblioteca', title: 'Mi biblioteca', description: 'Lo que lees, lo que quieres leer, tus citas y reflexiones.', icon: BookOpen, collection: 'books' },
+      { slug: 'recuerdos', title: 'Mis recuerdos', description: 'Tu álbum de momentos personales y familiares, en orden.', icon: Images, collection: 'memories' },
+      { slug: 'balance-del-ano', title: 'Mi balance del año', description: 'Lo que lograste y viviste en el año, con tus reflexiones.', icon: Hourglass, collection: 'yearReviews' },
+      { slug: 'futuro-yo', title: 'Mi futuro yo', description: 'Cartas que se abren en la fecha que elijas y reflexiones privadas.', icon: Mail, collection: 'futureLetters', custom: true },
     ],
   },
   {
@@ -112,7 +112,7 @@ export const UNIVERSES: Universe[] = [
       { slug: 'notas', title: 'Mis notas', description: 'Notas libres, con etiquetas y favoritos.', icon: StickyNote, collection: 'notes' },
       { slug: 'ideas', title: 'Mis ideas', description: 'Ideas desde la semilla hasta hacerse realidad.', icon: Lightbulb, collection: 'ideas' },
       { slug: 'listas', title: 'Mis listas', description: 'Listas para todo, con elementos para marcar.', icon: List, collection: 'lists', custom: true },
-      { slug: 'colecciones', title: 'Mis colecciones', description: 'Lo que coleccionas, con fotos e historia.', icon: Shapes, collection: 'collections' },
+      { slug: 'colecciones', title: 'Mis colecciones', description: 'Colecciones a tu medida: recetas, películas, lugares, frases…', icon: Shapes, collection: 'collections' },
       { slug: 'archivo', title: 'Mi archivo personal', description: 'Documentos importantes y sus vencimientos.', icon: Archive, collection: 'archive' },
     ],
   },
@@ -148,7 +148,11 @@ export function pathForCollection(key: CollectionKey): string | undefined {
   }
   if (key === 'dailyPages' || key === 'wins') return '/dia-a-dia/mi-dia'
   if (key === 'budgets') return '/mi-vida/finanzas'
-  return undefined
+  const extra: Partial<Record<CollectionKey, string>> = {
+    recipes: '/bienestar/alimentacion', familyEvents: '/mi-vida/familia', gifts: '/mi-vida/familia',
+    bookings: '/mi-vida/viajes', boards: '/mundo-interior/tablero-de-suenos', collectionItems: '/espacio-creativo/colecciones',
+  }
+  return extra[key]
 }
 
 export function universeForCollection(key: CollectionKey): Universe | undefined {

@@ -14,13 +14,13 @@ const listeners = new Set<() => void>()
 export function isSealedLetter(collection: CollectionKey, id?: string): boolean {
   if (collection !== 'futureLetters' || !id) return false
   const letter = store.get('futureLetters', id)
-  return Boolean(letter && letter.openOn > todayISO())
+  return Boolean(letter && letter.kind !== 'Reflexión' && letter.openOn && letter.openOn > todayISO())
 }
 
 export function openEditor(req: EditorRequest) {
   if (isSealedLetter(req.collection, req.id)) {
     const letter = store.get('futureLetters', req.id!)!
-    toast(`Esta carta sigue sellada hasta el ${formatLongDate(letter.openOn).toLowerCase()}.`)
+    toast(`Esta carta sigue sellada hasta el ${formatLongDate(letter.openOn!).toLowerCase()}.`)
     return
   }
   current = req

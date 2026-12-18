@@ -13,6 +13,7 @@ import { Button, IconButton } from '../ui/Button'
 import { optionLabel } from '../ui/Fields'
 import { CheckCircle, EmptyState, Tag } from '../ui/Primitives'
 import { openEditor } from './editor'
+import { usedOptions } from './RecordForm'
 import { formatMeta, recordTitle } from './meta'
 
 /* ───────── Ordenar y filtrar ───────── */
@@ -162,7 +163,8 @@ export function CollectionBrowser({ collection, items, renderItem, newInitial, t
   const [hideDone, setHideDone] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
 
-  const filterField = def.filterField ? def.fields.find((f) => f.key === def.filterField) : undefined
+  const filterBase = def.filterField ? def.fields.find((f) => f.key === def.filterField) : undefined
+  const filterField = useMemo(() => (filterBase?.allowCustom && filterBase.options ? { ...filterBase, options: usedOptions(filterBase, filterBase.options, all) } : filterBase), [filterBase, all])
   const allTags = useMemo(() => Array.from(new Set(all.flatMap((r) => r.tags ?? []))).sort(), [all])
 
   const visible = useMemo(() => {

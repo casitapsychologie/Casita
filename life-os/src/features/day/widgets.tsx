@@ -71,6 +71,7 @@ export function IntentionEditor({ date, large }: { date: string; large?: boolean
 const KIND_LABEL: Record<AgendaItem['kind'], string> = {
   evento: 'Evento', pendiente: 'Pendiente', 'fecha especial': 'Fecha especial', cumpleaños: 'Cumpleaños', viaje: 'Viaje',
   hogar: 'Hogar', meta: 'Meta', proyecto: 'Proyecto', carta: 'Futuro yo', vencimiento: 'Archivo',
+  salud: 'Salud', familia: 'Familia', reserva: 'Reserva',
 }
 
 export function AgendaList({ items, showDate = true, emptyText }: { items: AgendaItem[]; showDate?: boolean; emptyText?: string }) {

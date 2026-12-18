@@ -1,14 +1,16 @@
 const { chromium } = require('playwright')
 const base = (process.env.QA_URL || 'http://localhost:4173/') + '#'
-// Mis metas tiene página propia (el título despliega los hitos): se prueba en phase3.cjs
+// Mis metas tiene página propia (el título despliega los hitos): se prueba en phase3.cjs.
+// Alimentación (plan semanal), viajes y colecciones (vista de detalle), tablero de sueños (lienzo)
+// y balance del año (resumen) tienen páginas propias: su CRUD se prueba en phase5.cjs.
 const generic = {
  'dia-a-dia/rutinas':'Nueva rutina','metas/aprendizaje':'Nuevo aprendizaje','metas/experiencias':'Nueva experiencia',
  'bienestar/diario':'Nueva entrada','bienestar/emociones':'Nuevo registro emocional','bienestar/salud':'Nuevo registro de salud','bienestar/movimiento':'Nueva sesión',
- 'bienestar/alimentacion':'Nuevo menú','bienestar/autocuidado':'Nuevo momento de autocuidado','bienestar/gratitud':'Nueva gratitud',
- 'mi-vida/ahorros':'Nueva meta de ahorro','mi-vida/compras':'Nuevo artículo','mi-vida/deseos':'Nuevo deseo','mi-vida/hogar':'Nueva tarea del hogar','mi-vida/familia':'Nueva persona',
- 'mi-vida/viajes':'Nuevo viaje','mi-vida/fechas-especiales':'Nueva fecha especial','mundo-interior/tablero-de-suenos':'Nuevo sueño','mundo-interior/biblioteca':'Nuevo libro',
- 'mundo-interior/recuerdos':'Nuevo recuerdo','mundo-interior/balance-del-ano':'Nuevo balance','espacio-creativo/notas':'Nueva nota','espacio-creativo/ideas':'Nueva idea',
- 'espacio-creativo/listas':'Nueva lista','espacio-creativo/colecciones':'Nueva colección','espacio-creativo/archivo':'Nuevo documento',
+ 'bienestar/autocuidado':'Nuevo momento de autocuidado','bienestar/gratitud':'Nueva gratitud',
+ 'mi-vida/ahorros':'Nueva meta de ahorro','mi-vida/compras':'Nuevo artículo','mi-vida/deseos':'Nuevo deseo','mi-vida/hogar':'Tarea del hogar','mi-vida/familia':'Nueva persona',
+ 'mi-vida/fechas-especiales':'Nueva fecha especial','mundo-interior/biblioteca':'Nuevo libro',
+ 'mundo-interior/recuerdos':'Nuevo recuerdo','espacio-creativo/notas':'Nueva nota','espacio-creativo/ideas':'Nueva idea',
+ 'espacio-creativo/listas':'Nueva lista','espacio-creativo/archivo':'Nuevo documento',
 }
 ;(async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1280, height: 900 } })
@@ -32,7 +34,7 @@ const generic = {
       const stillOpen = await p.getByRole('dialog').count()
       const visible = await p.locator('main').getByText(/Prueba|Alegría|Calma|Gratitud|Ilusión/).filter({ visible: true }).first().isVisible().catch(() => false)
       // editar: abrir el registro
-      await p.locator('main').locator('li, article').getByText(/Prueba|Alegría/).filter({ visible: true }).first().click(); await p.waitForTimeout(150)
+      await p.locator('main').locator('ul.border-y li, ul.divide-y li, article').getByText(/Prueba|Alegría/).filter({ visible: true }).first().click(); await p.waitForTimeout(150)
       const editOpen = await p.getByRole('dialog').getByText(/^Editar/).isVisible().catch(() => false)
       // eliminar
       await p.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click()

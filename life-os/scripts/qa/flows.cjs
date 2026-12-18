@@ -72,7 +72,7 @@ const check = (cond, msg) => { if (!cond) process.exitCode = 1; console.log((con
   await page.getByRole('button', { name: 'Categoría' }).click()
   await page.getByRole('dialog').getByLabel(new RegExp('^'+'Categoría'.replace(/[()]/g,'\\$&')+'( \\*)?$')).selectOption('Mercado')
   await page.getByRole('dialog').getByLabel(new RegExp('^'+'Tope mensual (COP)'.replace(/[()]/g,'\\$&')+'( \\*)?$')).fill('800000')
-  await page.getByRole('dialog').getByLabel(new RegExp('^'+'Nombre'.replace(/[()]/g,'\\$&')+'( \\*)?$')).fill('Mercado del mes')
+  await page.getByRole('dialog').getByLabel(new RegExp('^'+'Nombre (opcional)'.replace(/[()]/g,'\\$&')+'( \\*)?$')).fill('Mercado del mes')
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
   await page.waitForTimeout(200)
   await page.getByRole('button', { name: 'Gasto', exact: true }).click()

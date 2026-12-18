@@ -67,6 +67,9 @@ export function normalizeRecord(key: CollectionKey, input: AnyRecord, patch?: Pa
         else if (r.status === 'alcanzada' && ms.length) r.status = 'en curso'
         else if (r.status === 'pendiente' && ms.some((m) => m.done)) r.status = 'en curso'
       }
+      // Fecha en que se alcanzó (alimenta los balances mensual y anual)
+      if (r.status === 'alcanzada' && !r.achievedAt) r.achievedAt = typeof r.updatedAt === 'string' && !patch ? r.updatedAt : new Date().toISOString()
+      if (r.status !== 'alcanzada') delete r.achievedAt
       break
     case 'ideas':
       if (!r.status && typeof r.stage === 'string') r.status = IDEA_STAGE[r.stage] ?? 'nueva'
@@ -87,6 +90,51 @@ export function normalizeRecord(key: CollectionKey, input: AnyRecord, patch?: Pa
       if (r.frequency === 'dias' && (!Array.isArray(r.days) || !(r.days as number[]).length)) r.frequency = 'diario'
       delete r.target
       if (!Array.isArray(r.log)) r.log = []
+      break
+    case 'moods':
+      // La intensidad pasó de 1–5 a 1–10
+      if (r.scale !== 10) {
+        if (!input.__new && typeof r.intensity === 'number') r.intensity = Math.min(10, Math.max(1, Math.round(r.intensity * 2)))
+        r.scale = 10
+      }
+      if (typeof r.intensity !== 'number' || !Number.isFinite(r.intensity)) r.intensity = 5
+      if (!Array.isArray(r.emotions)) r.emotions = []
+      break
+    case 'meals':
+      if (r.meal === 'Comida') r.meal = 'Cena'
+      if (r.meal === 'Onces') r.meal = 'Merienda'
+      break
+    case 'books':
+      if (r.status === 'Leído') r.status = 'Terminado'
+      if (r.status === 'Terminado' && !r.finishedOn) r.finishedOn = (typeof r.updatedAt === 'string' ? r.updatedAt : new Date().toISOString()).slice(0, 10)
+      if (r.status === 'Leyendo' && !r.startedOn) r.startedOn = (typeof r.updatedAt === 'string' ? r.updatedAt : new Date().toISOString()).slice(0, 10)
+      break
+    case 'wishlist':
+      if (!r.status) r.status = 'pendiente'
+      if (r.status === 'comprado' && !r.purchasedOn) r.purchasedOn = new Date().toISOString().slice(0, 10)
+      if (r.status !== 'comprado') delete r.purchasedOn
+      break
+    case 'gratitude':
+      if (!r.kind) r.kind = 'Gratitud'
+      break
+    case 'futureLetters':
+      if (!r.kind) r.kind = 'Carta'
+      break
+    case 'dreams':
+      if (!r.kind) r.kind = r.photoId ? 'Imagen' : 'Frase'
+      break
+    case 'home':
+      if (!Array.isArray(r.doneDates)) r.doneDates = []
+      break
+    case 'trips':
+      // El campo «Itinerario e ideas» pasó a ser la descripción del viaje
+      if (!r.description && typeof r.notes === 'string' && r.notes) r.description = r.notes
+      delete r.notes
+      for (const k of ['itinerary', 'places', 'packing', 'documents']) r[k] = toItems(r[k], r.id)
+      break
+    case 'projects':
+      if (r.status === 'Terminado' && !r.finishedAt) r.finishedAt = typeof r.updatedAt === 'string' ? r.updatedAt : new Date().toISOString()
+      if (r.status !== 'Terminado') delete r.finishedAt
       break
     case 'learning':
       if (!r.category && typeof r.kind === 'string') r.category = r.kind === 'Lectura' ? 'Libro de formación' : r.kind

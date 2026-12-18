@@ -18,11 +18,15 @@ export function formatMeta(def: CollectionDef, key: string, record: AnyRecord, d
     case 'money':
       return formatMoney(Number(v))
     case 'number':
-      return key === 'minutes' || key === 'duration' ? `${v} min` : `${field.label}: ${v}`
+      return key === 'minutes' || key === 'duration' ? `${v} min` : key === 'servings' ? `${v} porciones` : key === 'pages' ? `${v} págs.` : `${field.label}: ${v}`
     case 'checkbox':
       return v ? field.label : null
     case 'rating':
       return '★'.repeat(Number(v))
+    case 'range':
+      return field.unit ? `${field.label} ${v}${field.unit}` : `${v}%`
+    case 'multiselect':
+      return (v as string[]).map((x) => optionLabel(x)).join(', ')
     case 'select':
       if (key === 'repeat') return v === 'ninguna' ? null : `↻ ${optionLabel(String(v))}`
       if (key === 'horizon') return `Meta ${String(v)}`
@@ -46,5 +50,5 @@ export function formatMeta(def: CollectionDef, key: string, record: AnyRecord, d
 export function recordTitle(def: CollectionDef, r: AnyRecord): string {
   const v = r[def.titleField] ?? r.title
   if (def.titleField === 'date' && typeof v === 'string') return formatShortDate(v)
-  return String(v ?? 'Sin título')
+  return String(v || r.meal || 'Sin título')
 }

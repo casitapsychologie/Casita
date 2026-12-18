@@ -1,9 +1,9 @@
-import { COLLECTIONS } from '@/config/collections'
+import { COLLECTIONS, HEALTH_APPOINTMENTS, TOTAL_BUDGET } from '@/config/collections'
 import { pathForCollection } from '@/config/universes'
-import { addDays, diffDays, monthKey, nextYearlyOccurrence, startOfWeek, todayISO, weekdayIndex } from '@/lib/dates'
+import { addDays, addMonths, diffDays, monthKey, nextYearlyOccurrence, startOfWeek, todayISO, weekdayIndex } from '@/lib/dates'
 import { isRecurring, occurrencesBetween } from '@/lib/recurrence'
 import { normalize } from '@/lib/text'
-import { COLLECTION_KEYS, type AnyRecord, type CollectionKey, type DataState, type Goal, type Habit, type Item, type Task } from './types'
+import { COLLECTION_KEYS, type AnyRecord, type CollectionKey, type DataState, type Goal, type Habit, type HomeTask, type Item, type Saving, type Task } from './types'
 
 /* ───────── Pendientes ───────── */
 
@@ -55,7 +55,7 @@ export function projectProgress(data: DataState, projectId: string) {
 
 /* ───────── Agenda unificada ───────── */
 
-export type AgendaKind = 'evento' | 'pendiente' | 'fecha especial' | 'cumpleaños' | 'viaje' | 'hogar' | 'meta' | 'proyecto' | 'carta' | 'vencimiento'
+export type AgendaKind = 'evento' | 'pendiente' | 'fecha especial' | 'cumpleaños' | 'viaje' | 'hogar' | 'meta' | 'proyecto' | 'carta' | 'vencimiento' | 'salud' | 'familia' | 'reserva'
 
 export type AgendaItem = {
   key: string
@@ -133,8 +133,16 @@ export function agenda(data: DataState, from: string, to: string): AgendaItem[] 
   for (const h of data.home) if (inRange(h.next as string)) push(h, 'home', h.next as string, 'hogar')
   for (const g of data.goals) if (inRange(g.deadline) && g.status !== 'alcanzada') push(g, 'goals', g.deadline!, 'meta', { title: `Meta: ${g.title}` })
   for (const p of data.projects) if (inRange(p.deadline) && p.status !== 'Terminado') push(p, 'projects', p.deadline!, 'proyecto', { title: `Entrega: ${p.title}` })
-  for (const l of data.futureLetters) if (inRange(l.openOn)) push(l, 'futureLetters', l.openOn, 'carta', { title: `Abrir carta: ${l.title}` })
-  for (const a of data.archive) if (inRange(a.expires as string)) push(a, 'archive', a.expires as string, 'vencimiento', { title: `Vence: ${a.title}` })
+  for (const l of data.futureLetters) if (inRange(l.openOn)) push(l, 'futureLetters', l.openOn!, 'carta', { title: `Abrir carta: ${l.title}` })
+  for (const a of data.archive) if (inRange(a.expires as string) && a.status !== 'archivada') push(a, 'archive', a.expires as string, 'vencimiento', { title: `Vence: ${a.title}` })
+  // Salud: citas y controles programados, y el próximo control indicado
+  for (const h of data.health) {
+    const appt = HEALTH_APPOINTMENTS.includes(String(h.kind)) && h.status !== 'Cancelada'
+    if (appt && inRange(h.date as string)) push(h, 'health', h.date as string, 'salud', { time: h.time as string | undefined, done: h.status === 'Realizada', important: true })
+    if (inRange(h.nextDate as string)) push(h, 'health', h.nextDate as string, 'salud', { title: `Próximo control: ${h.title}` })
+  }
+  for (const f of data.familyEvents) if (inRange(f.date as string)) push(f, 'familyEvents', f.date as string, 'familia', { time: f.time as string | undefined, done: f.status === 'Realizado', important: f.kind === 'Celebración' || f.kind === 'Acontecimiento' })
+  for (const b of data.bookings) if (inRange(b.start as string)) push(b, 'bookings', b.start as string, 'reserva', { time: b.time as string | undefined, title: `${b.kind}: ${b.title}` })
 
   return items.sort((a, b) => (a.date + (a.time ?? '99')).localeCompare(b.date + (b.time ?? '99')))
 }
@@ -238,18 +246,92 @@ export function winsForDay(data: DataState, date: string) {
 
 /* ───────── Finanzas ───────── */
 
+/**
+ * Balance de un período (mes «AAAA-MM» o año «AAAA»). Todo sale de los
+ * movimientos: gastos de viajes, compras y aportes de ahorro son movimientos,
+ * así que alimentan el balance y los presupuestos sin duplicarse.
+ */
 export function monthFinance(data: DataState, month = monthKey(todayISO())) {
   const tx = data.transactions.filter((t) => t.date?.startsWith(month))
   const income = tx.filter((t) => t.kind === 'ingreso').reduce((s, t) => s + Number(t.amount || 0), 0)
   const expense = tx.filter((t) => t.kind === 'gasto').reduce((s, t) => s + Number(t.amount || 0), 0)
+  const fixed = tx.filter((t) => t.kind === 'gasto' && t.nature === 'Fijo').reduce((s, t) => s + Number(t.amount || 0), 0)
   const byCategory = new Map<string, number>()
   for (const t of tx) if (t.kind === 'gasto') byCategory.set(t.category || 'Otros', (byCategory.get(t.category || 'Otros') ?? 0) + Number(t.amount || 0))
-  const budgets = data.budgets.map((b) => {
-    const spent = byCategory.get(b.category) ?? 0
-    return { ...b, spent, remaining: Number(b.amount) - spent, pct: b.amount ? Math.round((spent / Number(b.amount)) * 100) : 0 }
-  })
-  const budgetTotal = data.budgets.reduce((s, b) => s + Number(b.amount || 0), 0)
-  return { month, tx, income, expense, balance: income - expense, byCategory, budgets, budgetTotal }
+  // Los presupuestos son mensuales: en vista anual se multiplican por 12
+  const factor = month.length === 4 ? 12 : 1
+  const status = (spent: number, amount: number) => {
+    const pct = amount ? Math.round((spent / amount) * 100) : 0
+    return { spent, remaining: amount - spent, pct, level: pct > 100 ? ('over' as const) : pct >= 80 ? ('near' as const) : ('ok' as const) }
+  }
+  const budgets = data.budgets
+    .filter((b) => b.category !== TOTAL_BUDGET)
+    .map((b) => ({ ...b, amount: Number(b.amount || 0) * factor, ...status(byCategory.get(b.category) ?? 0, Number(b.amount || 0) * factor) }))
+  const totalRecord = data.budgets.find((b) => b.category === TOTAL_BUDGET)
+  const global = totalRecord ? { ...totalRecord, amount: Number(totalRecord.amount || 0) * factor, ...status(expense, Number(totalRecord.amount || 0) * factor) } : undefined
+  const budgetTotal = global ? global.amount : budgets.reduce((s, b) => s + Number(b.amount || 0), 0)
+  const budgetSpent = global ? expense : budgets.reduce((s, b) => s + b.spent, 0)
+  return { month, tx, income, expense, fixed, variable: expense - fixed, balance: income - expense, byCategory, budgets, global, budgetTotal, budgetSpent }
+}
+
+/** Ahorro de una meta: ahorro inicial + aportes − retiros (los aportes son movimientos con la meta vinculada). */
+export function savingProgress(data: DataState, s: Saving) {
+  const moves = data.transactions.filter((t) => t.savingId === s.id).sort((a, b) => b.date.localeCompare(a.date))
+  const deposits = moves.filter((t) => t.kind === 'gasto').reduce((x, t) => x + Number(t.amount || 0), 0)
+  const withdrawals = moves.filter((t) => t.kind === 'ingreso').reduce((x, t) => x + Number(t.amount || 0), 0)
+  const saved = Number(s.current || 0) + deposits - withdrawals
+  const target = Number(s.target || 0)
+  return { moves, deposits, withdrawals, saved, target, pct: target ? Math.min(100, (saved / target) * 100) : 0, missing: Math.max(0, target - saved) }
+}
+
+/** Gastos reales de un viaje: los movimientos vinculados a él. */
+export function tripSpending(data: DataState, tripId: string) {
+  const tx = data.transactions.filter((t) => t.tripId === tripId).sort((a, b) => a.date.localeCompare(b.date))
+  const spent = tx.filter((t) => t.kind === 'gasto').reduce((s, t) => s + Number(t.amount || 0), 0)
+  return { tx, spent }
+}
+
+/* ───────── Hogar ───────── */
+
+const HOME_STEP: Record<string, (iso: string) => string> = {
+  Diaria: (d) => addDays(d, 1),
+  Semanal: (d) => addDays(d, 7),
+  Quincenal: (d) => addDays(d, 14),
+  Mensual: (d) => addMonths(d, 1),
+  Trimestral: (d) => addMonths(d, 3),
+  Anual: (d) => addMonths(d, 12),
+}
+
+/** Próxima fecha de una tarea del hogar después de hacerla (undefined si era de una sola vez). */
+export function nextHomeDate(h: HomeTask, doneOn: string): string | undefined {
+  const step = HOME_STEP[h.frequency ?? '']
+  return step ? step(doneOn) : undefined
+}
+
+/** Tareas del hogar que tocan hoy o están atrasadas (aparecen también en pendientes y en Mi día). */
+export function homeDue(data: DataState, date = todayISO()): HomeTask[] {
+  return data.home.filter((h) => h.next && h.next <= date).sort((a, b) => String(a.next).localeCompare(String(b.next)))
+}
+
+/* ───────── Fechas especiales ───────── */
+
+/** Fechas especiales y cumpleaños cuyo aviso anticipado ya empezó. */
+export function upcomingCelebrations(data: DataState, from = todayISO()) {
+  const out: { id: string; collection: CollectionKey; title: string; date: string; inDays: number }[] = []
+  for (const s of data.specialDates) {
+    if (!s.date) continue
+    const date = s.yearly ? nextYearlyOccurrence(s.date, from) : s.date
+    const inDays = diffDays(from, date)
+    const window = Number((s as AnyRecord).remindDays ?? 7)
+    if (inDays >= 0 && inDays <= window) out.push({ id: s.id, collection: 'specialDates', title: s.title, date, inDays })
+  }
+  for (const p of data.family) {
+    const b = p.birthday as string | undefined
+    if (!b) continue
+    const { date, inDays } = nextBirthday(b, from)
+    if (inDays <= 7) out.push({ id: p.id, collection: 'family', title: `Cumpleaños de ${p.title}`, date, inDays })
+  }
+  return out.sort((a, b) => a.inDays - b.inDays)
 }
 
 /** Ingresos y gastos de los últimos n meses (para gráficos). */

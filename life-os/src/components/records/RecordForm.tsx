@@ -3,7 +3,7 @@ import { Star, Trash2 } from 'lucide-react'
 import { COLLECTIONS, newLabel } from '@/config/collections'
 import { CASITAS, universeForCollection } from '@/config/universes'
 import { deletePhoto } from '@/data/photos'
-import { store } from '@/data/store'
+import { store, useData } from '@/data/store'
 import type { AnyRecord, CollectionKey, FieldDef } from '@/data/types'
 import { todayISO } from '@/lib/dates'
 import { toast } from '@/lib/toast'
@@ -12,7 +12,8 @@ import { confirmAction } from '../ui/Confirm'
 import { Dialog } from '../ui/Dialog'
 import { FieldInput } from '../ui/Fields'
 import { closeEditor, openEditor, useEditorRequest } from './editor'
-import { Archive, ArchiveRestore, FolderKanban, Target } from 'lucide-react'
+import { Archive, ArchiveRestore, Check, FolderKanban, ShoppingBag, Target } from 'lucide-react'
+import { completeHomeTask, openWishPurchase } from './flows'
 
 type Values = Record<string, unknown>
 
@@ -37,6 +38,7 @@ export function validate(fields: FieldDef[], values: Values): Record<string, str
     const v = values[f.key]
     const empty = v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length)
     if (f.required && empty) errors[f.key] = 'Este campo es obligatorio.'
+    else if (f.requiredUnless && empty && !values[f.requiredUnless]) errors[f.key] = 'Escribe el plato o elige una receta.'
     else if ((f.type === 'number' || f.type === 'money') && v !== undefined && v !== null) {
       const n = Number(v)
       if (Number.isNaN(n)) errors[f.key] = 'Escribe un número válido.'
@@ -69,6 +71,16 @@ export function EditorHost() {
   return req ? <RecordFormDialog key={`${req.collection}:${req.id ?? 'new'}`} collection={req.collection} id={req.id} initial={req.initial} onClose={closeEditor} /> : null
 }
 
+/** Opciones de un campo personalizable: las predefinidas más las que ya se usaron. */
+export function usedOptions(f: FieldDef, base: string[], records: AnyRecord[], where?: (r: AnyRecord) => boolean): string[] {
+  const extra = new Set<string>()
+  for (const r of records) {
+    const v = r[f.key]
+    if (typeof v === 'string' && v && !base.includes(v) && (!where || where(r))) extra.add(v)
+  }
+  return [...base, ...[...extra].sort((a, b) => a.localeCompare(b, 'es'))]
+}
+
 export function RecordFormDialog({ collection, id, initial, onClose }: { collection: CollectionKey; id?: string; initial?: Values; onClose: () => void }) {
   const def = COLLECTIONS[collection]
   const existing = id ? (store.get(collection, id) as AnyRecord | undefined) : undefined
@@ -87,9 +99,16 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
   }, [id, existing, onClose])
 
   // Las opciones de algunos campos dependen de otro (categorías según gasto o ingreso)
+  // y las categorías personalizables suman las opciones que ya se usaron
+  const all = useData()[collection] as AnyRecord[]
   const fields = useMemo(
-    () => def.fields.map((f) => (f.optionsWhen ? { ...f, options: f.optionsWhen.map[String(values[f.optionsWhen.field])] ?? f.options } : f)),
-    [def, values],
+    () =>
+      def.fields.map((f) => {
+        let options = f.optionsWhen ? (f.optionsWhen.map[String(values[f.optionsWhen.field])] ?? f.options) : f.options
+        if (f.allowCustom && options) options = usedOptions(f, options, all, f.optionsWhen ? (r) => r[f.optionsWhen!.field] === values[f.optionsWhen!.field] : undefined)
+        return options === f.options ? f : { ...f, options }
+      }),
+    [def, values, all],
   )
 
   // Fotos: solo se borran al guardar (la reemplazada) o al cancelar (las subidas en vano)
@@ -133,7 +152,12 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
 
   const remove = async () => {
     if (!existing) return
-    const ok = await confirmAction({ title: '¿Eliminar este registro?', message: 'Esta acción no se puede deshacer.', confirmLabel: 'Eliminar', danger: true })
+    const extra: Partial<Record<CollectionKey, string>> = {
+      collections: ' También se eliminarán los elementos de esta colección.',
+      trips: ' También se eliminarán sus reservas. Los gastos y recuerdos del viaje se conservan, sin vínculo.',
+      savings: ' Los aportes y retiros se conservan en tus finanzas, sin vínculo.',
+    }
+    const ok = await confirmAction({ title: '¿Eliminar este registro?', message: `Esta acción no se puede deshacer.${extra[collection] ?? ''}`, confirmLabel: 'Eliminar', danger: true })
     if (!ok) return
     try {
       await store.remove(collection, existing.id)
@@ -242,6 +266,15 @@ function RecordActions({ collection, record, values, onDone }: { collection: Col
     }
     if (!record.projectId) actions.push({ label: 'Convertir en proyecto', icon: FolderKanban, run: () => convert('projects') })
     if (!record.goalId) actions.push({ label: 'Convertir en meta', icon: Target, run: () => convert('goals') })
+  }
+
+  if (collection === 'home') {
+    actions.push({ label: 'Marcar como hecha', icon: Check, run: async () => (await completeHomeTask(record), onDone()) })
+  }
+
+  if (collection === 'wishlist' && record.status !== 'descartado') {
+    const hasTx = store.getSnapshot().data.transactions.some((t) => t.wishlistId === record.id)
+    actions.push({ label: hasTx ? 'Editar gasto de la compra' : 'Lo compré: registrar gasto', icon: ShoppingBag, run: async () => { onDone(); setTimeout(() => openWishPurchase(record), 0) } })
   }
 
   if (!actions.length) return null

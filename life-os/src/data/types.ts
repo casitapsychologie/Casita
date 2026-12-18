@@ -14,7 +14,7 @@ export type BaseRecord = {
 }
 
 /** Elemento ordenable con texto: pasos de rutina, elementos de lista, hitos de meta. */
-export type Item = { id: string; text: string; done?: boolean; date?: string }
+export type Item = { id: string; text: string; done?: boolean; date?: string; /** Día asignado (itinerarios, historiales) */ day?: string }
 
 export type Repeat = 'ninguna' | 'diaria' | 'semanal' | 'mensual' | 'anual'
 
@@ -26,13 +26,13 @@ export const COLLECTION_KEYS = [
   // 02 Metas y proyectos
   'goals', 'projects', 'learning', 'experiences',
   // 03 Bienestar
-  'journal', 'moods', 'health', 'workouts', 'meals', 'selfcare', 'gratitude',
+  'journal', 'moods', 'health', 'workouts', 'meals', 'recipes', 'selfcare', 'gratitude',
   // 04 Mi vida
-  'transactions', 'budgets', 'savings', 'shopping', 'wishlist', 'home', 'family', 'trips', 'specialDates',
+  'transactions', 'budgets', 'savings', 'shopping', 'wishlist', 'home', 'family', 'familyEvents', 'gifts', 'trips', 'bookings', 'specialDates',
   // 05 Mundo interior
-  'dreams', 'lifeWheel', 'books', 'memories', 'yearReviews', 'futureLetters',
+  'boards', 'dreams', 'lifeWheel', 'books', 'memories', 'yearReviews', 'futureLetters',
   // 06 Espacio creativo
-  'notes', 'ideas', 'lists', 'collections', 'archive',
+  'notes', 'ideas', 'lists', 'collections', 'collectionItems', 'archive',
   // Transversales
   'reviews', 'wins',
 ] as const
@@ -146,6 +146,8 @@ export type Goal = BaseRecord & {
   progress?: number
   milestones?: Item[]
   status?: GoalStatus
+  /** Fecha en que se alcanzó (se guarda sola al marcarla como alcanzada) */
+  achievedAt?: string
 }
 
 export type Project = BaseRecord & {
@@ -158,6 +160,8 @@ export type Project = BaseRecord & {
   description?: string
   objectives?: string[]
   budget?: number
+  /** Fecha en que se terminó (se guarda sola) */
+  finishedAt?: string
 }
 
 export type Transaction = BaseRecord & {
@@ -168,6 +172,13 @@ export type Transaction = BaseRecord & {
   date: string
   method?: string
   notes?: string
+  nature?: 'Fijo' | 'Variable'
+  /** Gasto de un viaje (aparece en el viaje; es el mismo registro). */
+  tripId?: string
+  /** Aporte (gasto «Ahorro») o retiro («Retiro de ahorro») de una meta de ahorro. */
+  savingId?: string
+  /** Compra de un deseo de la lista. */
+  wishlistId?: string
 }
 
 export type Budget = BaseRecord & {
@@ -186,7 +197,10 @@ export type Saving = BaseRecord & {
 export type Mood = BaseRecord & {
   date: string
   emotion: string
+  /** Escala de 1 a 10 */
   intensity: number
+  emotions?: string[]
+  scale?: number
   note?: string
   title?: string
 }
@@ -197,6 +211,7 @@ export type Workout = BaseRecord & {
   type?: string
   minutes?: number
   notes?: string
+  habitId?: string
 }
 
 export type SpecialDate = BaseRecord & {
@@ -218,6 +233,10 @@ export type Trip = BaseRecord & {
 export type LifeWheelEntry = BaseRecord & {
   date: string
   scores: Record<string, number>
+  /** Áreas evaluadas (configurables); si falta, las ocho por defecto. */
+  areas?: string[]
+  /** Comentario por área */
+  comments?: Record<string, string>
   note?: string
   title?: string
 }
@@ -232,7 +251,37 @@ export type Review = BaseRecord & {
 export type FutureLetter = BaseRecord & {
   title: string
   body: string
-  openOn: string
+  /** Solo las cartas tienen fecha de apertura; las reflexiones no se sellan. */
+  openOn?: string
+  kind?: 'Carta' | 'Reflexión'
+}
+
+export type Dream = BaseRecord & {
+  title: string
+  kind?: 'Imagen' | 'Frase' | 'Texto'
+  area?: string
+  goalId?: string
+  boardId?: string
+  notes?: string
+  /** Posición y tamaño en el tablero, en % del ancho/alto */
+  x?: number
+  y?: number
+  w?: number
+  h?: number
+  z?: number
+}
+
+export type Board = BaseRecord & { title: string; color?: string; description?: string }
+
+export type HomeTask = BaseRecord & {
+  title: string
+  kind?: string
+  room?: string
+  frequency?: string
+  next?: string
+  /** Fechas en que se hizo */
+  doneDates?: string[]
+  notes?: string
 }
 
 /** Tipos concretos para colecciones con lógica cruzada; el resto usa AnyRecord. */
@@ -258,6 +307,9 @@ export type CollectionTypeMap = {
   lifeWheel: LifeWheelEntry
   reviews: Review
   futureLetters: FutureLetter
+  dreams: Dream
+  boards: Board
+  home: HomeTask
 }
 
 export type RecordOf<K extends CollectionKey> = K extends keyof CollectionTypeMap ? CollectionTypeMap[K] : AnyRecord
@@ -269,9 +321,11 @@ export type NewRecord<K extends CollectionKey> = Omit<RecordOf<K>, 'id' | 'creat
 /** Campos de formulario */
 export type FieldType =
   | 'text' | 'textarea' | 'date' | 'time' | 'number' | 'money' | 'select'
-  | 'tags' | 'checkbox' | 'rating' | 'photo' | 'relation' | 'url' | 'range' | 'lines' | 'items' | 'weekdays'
+  | 'tags' | 'checkbox' | 'rating' | 'photo' | 'relation' | 'url' | 'range' | 'lines' | 'items' | 'weekdays' | 'multiselect'
 
 export type FieldDef = {
+  /** Obligatorio salvo que otro campo tenga valor */
+  requiredUnless?: string
   key: string
   label: string
   type: FieldType
@@ -291,6 +345,13 @@ export type FieldDef = {
   showWhen?: { field: string; values: unknown[] }
   /** Para 'items': permite marcar elementos como cumplidos (hitos). */
   checkable?: boolean
+  /** Para 'select': permite escribir una opción nueva (categorías personalizables). */
+  allowCustom?: boolean
+  /** Para 'items': cada elemento lleva un día. */
+  dated?: boolean
+  /** Para 'range' y 'number': incremento y unidad mostrada. */
+  step?: number
+  unit?: string
 }
 
 export type CollectionView = 'list' | 'gallery' | 'journal'

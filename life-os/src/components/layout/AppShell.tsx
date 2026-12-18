@@ -5,6 +5,7 @@ import { ErrorBoundary } from '../ErrorBoundary'
 import { ConfirmHost } from '../ui/Confirm'
 import { Toaster } from '../ui/Toaster'
 import { EditorHost } from '../records/RecordForm'
+import { QuickFormHost } from '../records/QuickForm'
 import { MobileNav, MobileTopBar } from './MobileNav'
 import { QuickAddHost } from './QuickAdd'
 import { SearchHost } from './SearchDialog'
@@ -37,6 +38,7 @@ export function AppShell() {
       <SearchHost />
       <QuickAddHost />
       <EditorHost />
+      <QuickFormHost />
       <ConfirmHost />
       <Toaster />
       <UpdatePrompt />

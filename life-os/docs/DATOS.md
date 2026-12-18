@@ -45,6 +45,36 @@ Los elementos de `steps`, `milestones` e `items` tienen la forma `{ id, text, do
 - **Hábitos**: un día cuenta si está programado (`habitScheduled`). La racha cuenta días programados seguidos cumplidos; los días libres no la rompen. Hay porcentaje semanal, mensual, de 30 días y mejor racha.
 - **Rutinas**: avance del día = pasos marcados / pasos; «completa» con todos. Se muestran los últimos 7 días.
 
+## Módulos avanzados (fase 5)
+
+Única fuente de verdad: cada dato vive en un solo registro; los demás módulos lo **muestran** o lo **calculan**, no lo copian.
+
+| Colección | Campos nuevos o principales | Notas |
+|---|---|---|
+| `moods` | `intensity` (1–10), `emotion`, `emotions[]`, `note` | Los registros antiguos 1–5 se multiplican por 2 una sola vez (`scale: 10`). |
+| `health` | `kind` (Cita médica, Control, Revisión, Examen, Vacuna, Medicamento, Síntoma, Medida, Información personal), `status` (Programada/Realizada/Cancelada), `time`, `place`, `nextDate` | Sin diagnósticos ni recomendaciones. Las citas programadas y los próximos controles entran a la agenda. |
+| `workouts` | `type` (lista + opción propia), `minutes`, `habitId` | Al guardar con hábito, la fecha se agrega a `habit.log` (solo agrega). |
+| `meals` / `recipes` | `meals`: `date`, `meal` (Desayuno/Almuerzo/Cena/Merienda), `recipeId`, `ingredients[]`; `recipes`: `ingredients[]`, `steps`, `minutes`, `servings`, `photoId` | El plato toma el nombre de la receta si no se escribe otro. |
+| `shopping` | `source` | La lista se genera con «Generar lista de mercado»: ingredientes de la semana, sin repetir los que ya están pendientes (comparación sin tildes ni mayúsculas). |
+| `gratitude` | `kind` (Gratitud / Momento positivo) | |
+| `transactions` | `nature` (Fijo/Variable), `tripId`, `savingId`, `wishlistId` | Un movimiento vinculado aparece en el viaje, el ahorro o la compra: es el mismo registro. |
+| `budgets` | `category` (`Total del mes` = presupuesto global) | Topes mensuales; en vista anual se multiplican por 12. Alerta al 80 % y al superarlo. |
+| `savings` | `current` = ahorro inicial | Ahorrado = inicial + aportes (gasto «Ahorro») − retiros (ingreso «Retiro de ahorro»). |
+| `wishlist` | `status` (pendiente/comprado/descartado), `purchasedOn` | «Lo compré» crea o actualiza **un** gasto con `wishlistId`. |
+| `home` | `kind`, `room`, `frequency` (Una vez…Anual), `next`, `doneDates[]` | «Hecha» guarda la fecha y calcula `next`. Aparece en pendientes y en Mi día cuando toca. |
+| `familyEvents`, `gifts` | Planes con organización marcable; regalos con `personId`, `specialDateId`, estado Idea/Comprado/Entregado | |
+| `specialDates` | `remindDays`, `celebrations[]` (con día) | Aviso anticipado en la página y en Mi día. |
+| `trips`, `bookings` | `trips`: `description`, `itinerary[]` (con día), `places[]`, `packing[]`, `documents[]`; `bookings`: `tripId` (obligatorio), tipo, fechas, código, costo informativo | Gasto real = movimientos con `tripId`. Al borrar un viaje se borran sus reservas; gastos y recuerdos se conservan sin vínculo. |
+| `boards`, `dreams` | `dreams`: `kind` (Imagen/Frase/Texto), `area`, `goalId`, `boardId`, posición `x, y, w, h, z` en % | Se guarda al soltar. El avance de la meta se lee de la meta. |
+| `lifeWheel` | `areas[8]` (renombrables), `scores{}`, `comments{}` | Una evaluación nueva parte de las áreas de la anterior. |
+| `books` | `status` (Quiero leer/Leyendo/Terminado/Abandonado), `genre`, `pages`, `startedOn`, `finishedOn`, `quotes[]` | «Leído» pasa a «Terminado». Las fechas se completan solas. |
+| `memories` | `category`, `tripId` | |
+| `futureLetters` | `kind` (Carta / Reflexión) | Solo las cartas tienen `openOn` y se sellan. |
+| `collections`, `collectionItems` | elementos con `collectionId`, calificación, «ya lo vi/probé», enlace, foto | Borrar una colección borra sus elementos. |
+| `goals`, `projects` | `achievedAt`, `finishedAt` | Se guardan solas al cambiar de estado; alimentan el balance del año. |
+
+Las colecciones nuevas se sincronizan con Supabase por la tabla genérica `module_records` (sin cambios de esquema).
+
 ## Migración de datos anteriores
 
 `src/data/migrations.ts` normaliza cada registro al cargar, crear y editar. Es idempotente. Convierte, entre otros:

@@ -14,10 +14,25 @@ export const LIFE_AREAS = [
 
 export const EXPENSE_CATEGORIES = [
   'Vivienda', 'Mercado', 'Transporte', 'Servicios', 'Salud', 'Educación',
-  'Restaurantes', 'Ocio', 'Ropa', 'Regalos', 'Ahorro', 'Otros',
+  'Restaurantes', 'Ocio', 'Ropa', 'Regalos', 'Viajes', 'Hogar', 'Ahorro', 'Otros',
 ]
 
-export const INCOME_CATEGORIES = ['Salario', 'Honorarios', 'Ventas', 'Inversiones', 'Regalos', 'Otros ingresos']
+export const INCOME_CATEGORIES = ['Salario', 'Honorarios', 'Ventas', 'Inversiones', 'Regalos', 'Retiro de ahorro', 'Otros ingresos']
+
+/** Categoría de presupuesto que representa el tope global del mes. */
+export const TOTAL_BUDGET = 'Total del mes'
+
+export const COLLECTION_KINDS = ['Recetas', 'Películas', 'Series', 'Lugares', 'Frases', 'Inspiración', 'Proyectos', 'Recursos', 'Música', 'Objetos']
+
+export const MEAL_SLOTS = ['Desayuno', 'Almuerzo', 'Cena', 'Merienda']
+
+export const DREAM_AREAS = ['Familia', 'Salud', 'Viajes', 'Trabajo', 'Proyectos', 'Hogar', 'Aprendizaje', 'Sueños personales']
+
+export const HEALTH_APPOINTMENTS = ['Cita médica', 'Control', 'Revisión', 'Examen', 'Vacuna']
+
+export const BOOK_STATUSES = ['Quiero leer', 'Leyendo', 'Terminado', 'Abandonado']
+
+export const WISH_STATUSES = ['pendiente', 'comprado', 'descartado']
 
 export const TASK_CATEGORIES = ['Personal', 'Trabajo', 'Hogar', 'Familia', 'Salud', 'Finanzas', 'Estudio', 'Diligencias', 'Otros']
 
@@ -34,7 +49,7 @@ export const ROUTINE_MOMENTS = ['Mañana', 'Noche', 'Trabajo', 'Fin de semana', 
 export const TASK_STATUSES = ['pendiente', 'en curso', 'completada']
 export const GOAL_STATUSES = ['pendiente', 'en curso', 'pausada', 'alcanzada']
 export const PROJECT_STATUSES = ['Idea', 'En curso', 'En pausa', 'Terminado']
-export const IDEA_STATUSES = ['nueva', 'en desarrollo', 'realizada']
+export const IDEA_STATUSES = ['nueva', 'en desarrollo', 'realizada', 'archivada']
 export const NOTE_STATUSES = ['activa', 'archivada']
 
 export const EMOTIONS = ['Alegría', 'Calma', 'Gratitud', 'Ilusión', 'Cansancio', 'Ansiedad', 'Tristeza', 'Enojo', 'Miedo', 'Confusión']
@@ -187,51 +202,72 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   },
   moods: {
     key: 'moods', singular: 'registro emocional', gender: 'm', view: 'list', titleField: 'emotion', dateField: 'date', filterField: 'emotion', bodyField: 'note',
-    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'intensity'],
+    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'intensity', 'emotions'],
     fields: [
       date('Fecha', 'date', true),
       { key: 'emotion', label: 'Emoción principal', type: 'select', options: EMOTIONS, required: true, half: true },
-      { key: 'intensity', label: 'Intensidad', type: 'rating', max: 5, defaultValue: 3 },
-      { key: 'note', label: '¿Qué la despertó?', type: 'textarea' },
+      { key: 'intensity', label: 'Intensidad', type: 'range', min: 1, max: 10, step: 1, unit: '/10', defaultValue: 5 },
+      { key: 'emotions', label: 'También sentí', type: 'multiselect', options: EMOTIONS },
+      { key: 'note', label: 'Comentario: ¿qué la despertó?', type: 'textarea' },
       tags,
     ],
     empty: { title: '¿Cómo te sientes hoy?', text: 'Nombrar lo que sientes es el primer paso para cuidarlo.' },
   },
   health: {
     key: 'health', singular: 'registro de salud', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', filterField: 'kind',
-    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'kind', 'professional'],
+    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'time', 'kind', 'status', 'professional', 'nextDate'],
     fields: [
       title('Registro', 'Control anual, examen de sangre…'),
-      { key: 'kind', label: 'Tipo', type: 'select', options: ['Cita médica', 'Examen', 'Medicamento', 'Síntoma', 'Vacuna', 'Medida'], half: true },
-      date(),
+      { key: 'kind', label: 'Tipo', type: 'select', options: [...HEALTH_APPOINTMENTS, 'Medicamento', 'Síntoma', 'Medida', 'Información personal'], half: true, required: true, defaultValue: 'Cita médica' },
+      date('Fecha', 'date', true),
+      { key: 'time', label: 'Hora', type: 'time', half: true, showWhen: { field: 'kind', values: HEALTH_APPOINTMENTS } },
+      { key: 'status', label: 'Estado', type: 'select', options: ['Programada', 'Realizada', 'Cancelada'], half: true, defaultValue: 'Programada', showWhen: { field: 'kind', values: HEALTH_APPOINTMENTS } },
       { key: 'professional', label: 'Profesional o entidad', type: 'text', half: true },
+      { key: 'place', label: 'Lugar', type: 'text', half: true, showWhen: { field: 'kind', values: HEALTH_APPOINTMENTS } },
+      date('Próximo control', 'nextDate'),
       notes('Indicaciones y resultados'), tags,
     ],
-    empty: { title: 'Tu historial de salud', text: 'Guarda citas, exámenes y medicamentos para tenerlos siempre a mano.' },
+    empty: { title: 'Tu historial de salud', text: 'Guarda citas, controles, exámenes y medicamentos para tenerlos siempre a mano.' },
   },
   workouts: {
     key: 'workouts', singular: 'sesión', gender: 'f', view: 'list', titleField: 'title', dateField: 'date', filterField: 'type',
-    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'type', 'minutes'],
+    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'type', 'minutes', 'habitId'],
     fields: [
       title('Actividad', 'Caminata en el parque'),
       date('Fecha', 'date', true),
-      { key: 'type', label: 'Tipo', type: 'select', options: ['Caminata', 'Yoga', 'Pilates', 'Fuerza', 'Cardio', 'Baile', 'Natación', 'Bicicleta', 'Estiramiento'], half: true },
-      { key: 'minutes', label: 'Minutos', type: 'number', min: 0, half: true },
-      notes('¿Cómo te sentiste?'), tags,
+      { key: 'type', label: 'Tipo', type: 'select', options: ['Caminata', 'Yoga', 'Pilates', 'Fuerza', 'Cardio', 'Baile', 'Natación', 'Bicicleta', 'Estiramiento'], half: true, allowCustom: true },
+      { key: 'minutes', label: 'Duración (minutos)', type: 'number', min: 0, half: true, required: true },
+      { key: 'habitId', label: 'Cuenta para el hábito', type: 'relation', relation: 'habits', help: 'Al guardar, el hábito queda marcado como cumplido ese día.' },
+      notes('Observaciones: ¿cómo te sentiste?'), tags,
     ],
     empty: { title: 'Mover el cuerpo', text: 'Cada caminata cuenta. Registra tus sesiones y mira tu constancia semana a semana.' },
   },
   meals: {
-    key: 'meals', singular: 'menú', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', filterField: 'meal',
-    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'meal'],
+    key: 'meals', singular: 'comida planeada', gender: 'f', view: 'list', titleField: 'title', dateField: 'date', filterField: 'meal',
+    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'meal', 'recipeId'],
     fields: [
-      title('Plato o menú', 'Ajiaco, ensalada de quinua…'),
-      date(),
-      { key: 'meal', label: 'Comida', type: 'select', options: ['Desayuno', 'Almuerzo', 'Comida', 'Onces', 'Merienda'], half: true },
-      { key: 'ingredients', label: 'Ingredientes', type: 'lines', help: 'Uno por línea.' },
-      notes('Preparación'), photo, tags,
+      date('Fecha', 'date', true),
+      { key: 'meal', label: 'Comida', type: 'select', options: MEAL_SLOTS, half: true, required: true },
+      { key: 'recipeId', label: 'Receta', type: 'relation', relation: 'recipes', help: 'Sus ingredientes van a la lista de mercado.' },
+      { key: 'title', label: 'Plato', type: 'text', placeholder: 'Ajiaco, ensalada de quinua…', help: 'Si eliges una receta puedes dejarlo vacío.', requiredUnless: 'recipeId' },
+      { key: 'ingredients', label: 'Ingredientes adicionales', type: 'lines', help: 'Uno por línea.' },
+      notes(), tags,
     ],
-    empty: { title: 'Planea tus menús', text: 'Organiza la semana, guarda recetas y cocina con más calma.' },
+    empty: { title: 'Planea tus menús', text: 'Organiza la semana, reutiliza tus recetas y genera la lista de mercado.' },
+  },
+  recipes: {
+    key: 'recipes', singular: 'receta', gender: 'f', view: 'gallery', titleField: 'title', filterField: 'category',
+    sort: { field: 'title', dir: 'asc' }, meta: ['category', 'minutes', 'servings'],
+    fields: [
+      title('Receta', 'Arepas de la abuela'),
+      { key: 'category', label: 'Tipo', type: 'select', options: ['Desayuno', 'Plato fuerte', 'Sopa', 'Ensalada', 'Postre', 'Bebida', 'Merienda', 'Otra'], half: true, allowCustom: true },
+      { key: 'minutes', label: 'Tiempo (minutos)', type: 'number', min: 0, half: true },
+      { key: 'servings', label: 'Porciones', type: 'number', min: 1, half: true },
+      { key: 'ingredients', label: 'Ingredientes', type: 'lines', help: 'Uno por línea, por ejemplo «2 tomates».' },
+      { key: 'steps', label: 'Preparación', type: 'textarea' },
+      photo, tags,
+    ],
+    empty: { title: 'Tu recetario', text: 'Guarda las recetas que te gustan y úsalas en el plan de la semana.' },
   },
   selfcare: {
     key: 'selfcare', singular: 'momento de autocuidado', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', filterField: 'kind',
@@ -245,11 +281,12 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     empty: { title: 'Lo que te hace bien', text: 'Registra los gestos con los que te cuidas y crea tu propio menú de autocuidado.' },
   },
   gratitude: {
-    key: 'gratitude', singular: 'gratitud', gender: 'f', view: 'journal', titleField: 'title', dateField: 'date', bodyField: 'items',
+    key: 'gratitude', singular: 'gratitud', gender: 'f', view: 'journal', titleField: 'title', dateField: 'date', bodyField: 'items', filterField: 'kind',
     sort: { field: 'date', dir: 'desc' },
     fields: [
       date('Fecha', 'date', true),
-      { key: 'title', label: 'Hoy agradezco…', type: 'text', required: true },
+      { key: 'kind', label: 'Tipo', type: 'select', options: ['Gratitud', 'Momento positivo'], defaultValue: 'Gratitud', half: true, required: true },
+      { key: 'title', label: 'Hoy agradezco… / Un momento bonito', type: 'text', required: true },
       { key: 'items', label: 'Otras cosas por las que doy gracias', type: 'lines', help: 'Una por línea.' },
       tags,
     ],
@@ -259,14 +296,17 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   /* ───────────── 04 · Mi vida ───────────── */
   transactions: {
     key: 'transactions', singular: 'movimiento', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', filterField: 'category',
-    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'category', 'amount'],
+    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'category', 'amount', 'nature', 'tripId', 'savingId'],
     fields: [
       { key: 'kind', label: 'Tipo', type: 'select', options: ['gasto', 'ingreso'], required: true, half: true, defaultValue: 'gasto' },
       { key: 'amount', label: 'Valor (COP)', type: 'money', required: true, half: true, min: 0 },
       title('Concepto', 'Mercado de la semana'),
-      { key: 'category', label: 'Categoría', type: 'select', options: [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES], optionsWhen: { field: 'kind', map: { gasto: EXPENSE_CATEGORIES, ingreso: INCOME_CATEGORIES } }, half: true },
+      { key: 'category', label: 'Categoría', type: 'select', options: [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES], optionsWhen: { field: 'kind', map: { gasto: EXPENSE_CATEGORIES, ingreso: INCOME_CATEGORIES } }, half: true, allowCustom: true },
       date('Fecha', 'date', true),
-      { key: 'method', label: 'Medio de pago', type: 'select', options: ['Efectivo', 'Débito', 'Crédito', 'Transferencia', 'Nequi / Daviplata'], half: true },
+      { key: 'method', label: 'Medio de pago', type: 'select', options: ['Efectivo', 'Débito', 'Crédito', 'Transferencia', 'Nequi / Daviplata'], half: true, allowCustom: true },
+      { key: 'nature', label: 'Fijo o variable', type: 'select', options: ['Fijo', 'Variable'], half: true, defaultValue: 'Variable', showWhen: { field: 'kind', values: ['gasto'] } },
+      { key: 'savingId', label: 'Meta de ahorro', type: 'relation', relation: 'savings', half: true, showWhen: { field: 'category', values: ['Ahorro', 'Retiro de ahorro'] } },
+      { key: 'tripId', label: 'Viaje', type: 'relation', relation: 'trips', half: true },
       notes(), tags,
     ],
     empty: { title: 'Tus finanzas, en calma', text: 'Registra ingresos y gastos. El presupuesto y el balance mensual se actualizan solos.' },
@@ -275,11 +315,11 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     key: 'budgets', singular: 'presupuesto', gender: 'm', view: 'list', titleField: 'title',
     sort: { field: 'category', dir: 'asc' }, meta: ['category', 'amount'],
     fields: [
-      { key: 'category', label: 'Categoría', type: 'select', options: EXPENSE_CATEGORIES, required: true, half: true },
+      { key: 'category', label: 'Categoría', type: 'select', options: [TOTAL_BUDGET, ...EXPENSE_CATEGORIES], required: true, half: true, allowCustom: true, help: '«Total del mes» es tu tope global de gastos.' },
       { key: 'amount', label: 'Tope mensual (COP)', type: 'money', required: true, half: true, min: 0 },
-      title('Nombre', 'Mercado del mes'),
+      { key: 'title', label: 'Nombre (opcional)', type: 'text', placeholder: 'Mercado del mes' },
     ],
-    empty: { title: 'Sin presupuesto definido', text: 'Define un tope mensual por categoría para saber cómo vas.' },
+    empty: { title: 'Sin presupuesto definido', text: 'Define un tope mensual global o por categoría para saber cómo vas.' },
   },
   savings: {
     key: 'savings', singular: 'meta de ahorro', gender: 'f', view: 'list', titleField: 'title', dateField: 'deadline',
@@ -287,7 +327,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     fields: [
       title('¿Para qué ahorras?', 'Fondo de emergencia'),
       { key: 'target', label: 'Meta (COP)', type: 'money', required: true, half: true, min: 0 },
-      { key: 'current', label: 'Ahorrado hasta hoy (COP)', type: 'money', half: true, min: 0, defaultValue: 0 },
+      { key: 'current', label: 'Ahorro inicial (COP)', type: 'money', half: true, min: 0, defaultValue: 0, help: 'Lo que ya tenías antes de registrar aportes. Los aportes y retiros se suman solos.' },
       date('Fecha objetivo', 'deadline'),
       notes(), tags,
     ],
@@ -295,23 +335,27 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   },
   shopping: {
     key: 'shopping', singular: 'artículo', gender: 'm', view: 'list', titleField: 'title', doneField: 'done', filterField: 'store',
-    sort: { field: 'createdAt', dir: 'asc' }, meta: ['quantity', 'store'],
+    sort: { field: 'createdAt', dir: 'asc' }, meta: ['quantity', 'store', 'source'],
     fields: [
       title('Artículo', 'Café, aguacates…'),
       { key: 'quantity', label: 'Cantidad', type: 'text', half: true },
       { key: 'store', label: 'Dónde comprarlo', type: 'select', options: ['Supermercado', 'Plaza de mercado', 'Droguería', 'Ferretería', 'En línea', 'Otro'], half: true },
       { key: 'done', label: 'Comprado', type: 'checkbox' },
+      { key: 'source', label: 'Origen', type: 'text', help: 'Se llena solo cuando el artículo viene del plan de comidas.' },
       tags,
     ],
-    empty: { title: 'La lista de compras está vacía', text: 'Anota lo que falta en casa y táchalo cuando lo compres.' },
+    empty: { title: 'La lista de mercado está vacía', text: 'Anota lo que falta en casa y táchalo cuando lo compres.' },
   },
   wishlist: {
-    key: 'wishlist', singular: 'deseo', gender: 'm', view: 'gallery', titleField: 'title', filterField: 'priority',
-    sort: { field: 'createdAt', dir: 'desc' }, meta: ['price', 'priority'],
+    key: 'wishlist', singular: 'deseo', gender: 'm', view: 'gallery', titleField: 'title', filterField: 'status',
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['price', 'priority', 'category', 'status'], defaultStatus: 'pendiente',
     fields: [
-      title('Deseo'),
-      { key: 'price', label: 'Precio aproximado (COP)', type: 'money', half: true, min: 0 },
+      title('¿Qué te gustaría comprar?'),
+      { key: 'price', label: 'Precio estimado (COP)', type: 'money', half: true, min: 0 },
       { key: 'priority', label: 'Prioridad', type: 'select', options: ['Me encantaría', 'Algún día', 'Capricho'], half: true },
+      { key: 'category', label: 'Categoría', type: 'select', options: ['Hogar', 'Ropa', 'Tecnología', 'Libros', 'Belleza', 'Experiencias', 'Regalos', 'Otros'], half: true, allowCustom: true },
+      { key: 'status', label: 'Estado', type: 'select', options: WISH_STATUSES, half: true, defaultValue: 'pendiente', required: true },
+      date('Comprado el', 'purchasedOn'),
       { key: 'url', label: 'Enlace', type: 'url' },
       photo, notes(), tags,
     ],
@@ -319,12 +363,13 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   },
   home: {
     key: 'home', singular: 'tarea del hogar', gender: 'f', view: 'list', titleField: 'title', dateField: 'next', filterField: 'room',
-    sort: { field: 'next', dir: 'asc' }, meta: ['room', 'frequency', 'next'],
+    sort: { field: 'next', dir: 'asc' }, meta: ['kind', 'room', 'frequency', 'next'],
     fields: [
       title('Tarea o mantenimiento', 'Cambiar filtro del agua'),
-      { key: 'room', label: 'Espacio', type: 'select', options: ['Cocina', 'Sala', 'Habitación', 'Baño', 'Ropas', 'Jardín y plantas', 'Toda la casa'], half: true },
-      { key: 'frequency', label: 'Frecuencia', type: 'select', options: ['Una vez', 'Semanal', 'Quincenal', 'Mensual', 'Trimestral', 'Anual'], half: true },
-      date('Próxima vez', 'next'),
+      { key: 'kind', label: 'Tipo', type: 'select', options: ['Limpieza', 'Mantenimiento', 'Orden', 'Proyecto'], half: true, defaultValue: 'Limpieza' },
+      { key: 'room', label: 'Espacio', type: 'select', options: ['Cocina', 'Sala', 'Comedor', 'Habitación', 'Baño', 'Ropas', 'Jardín y plantas', 'Toda la casa'], half: true, allowCustom: true },
+      { key: 'frequency', label: 'Frecuencia', type: 'select', options: ['Una vez', 'Diaria', 'Semanal', 'Quincenal', 'Mensual', 'Trimestral', 'Anual'], half: true, defaultValue: 'Semanal' },
+      date('Próxima vez', 'next', true),
       notes(), tags,
     ],
     empty: { title: 'Un hogar que te abraza', text: 'Organiza limpiezas, mantenimientos y pequeños proyectos de casa.' },
@@ -342,18 +387,69 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     ],
     empty: { title: 'Tu gente', text: 'Guarda lo importante de las personas que quieres: cumpleaños, gustos y detalles.' },
   },
+  familyEvents: {
+    key: 'familyEvents', singular: 'plan familiar', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', filterField: 'kind',
+    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'time', 'kind', 'status', 'place', 'items'],
+    fields: [
+      title('Plan o acontecimiento', 'Almuerzo de domingo donde la abuela'),
+      { key: 'kind', label: 'Tipo', type: 'select', options: ['Plan', 'Actividad', 'Acontecimiento', 'Celebración', 'Reunión'], half: true, defaultValue: 'Plan' },
+      { key: 'status', label: 'Estado', type: 'select', options: ['Por organizar', 'Organizado', 'Realizado'], half: true, defaultValue: 'Por organizar' },
+      date('Fecha', 'date', true),
+      { key: 'time', label: 'Hora', type: 'time', half: true },
+      { key: 'place', label: 'Lugar', type: 'text', half: true },
+      { key: 'people', label: 'Quiénes', type: 'text', half: true },
+      { key: 'items', label: 'Organización', type: 'items', checkable: true },
+      photo, notes('Cómo fue / detalles'), tags,
+    ],
+    empty: { title: 'Planes en familia', text: 'Organiza actividades, reuniones y acontecimientos. Aparecen en tu calendario.' },
+  },
+  gifts: {
+    key: 'gifts', singular: 'idea de regalo', gender: 'f', view: 'list', titleField: 'title', filterField: 'status',
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['personId', 'specialDateId', 'price', 'status'], defaultStatus: 'Idea',
+    fields: [
+      title('Regalo', 'Libro de cocina tailandesa'),
+      { key: 'personId', label: 'Para', type: 'relation', relation: 'family', half: true },
+      { key: 'specialDateId', label: 'Ocasión', type: 'relation', relation: 'specialDates', half: true },
+      { key: 'price', label: 'Precio aproximado (COP)', type: 'money', half: true, min: 0 },
+      { key: 'status', label: 'Estado', type: 'select', options: ['Idea', 'Comprado', 'Entregado'], half: true, defaultValue: 'Idea', required: true },
+      { key: 'url', label: 'Enlace', type: 'url' },
+      notes(), tags,
+    ],
+    empty: { title: 'Ideas de regalo', text: 'Anota ideas cuando se te ocurran y llega a cada fecha con el detalle listo.' },
+  },
   trips: {
     key: 'trips', singular: 'viaje', gender: 'm', view: 'gallery', titleField: 'title', dateField: 'start', filterField: 'status',
     sort: { field: 'start', dir: 'asc' }, meta: ['start', 'end', 'status', 'budget'],
     fields: [
       title('Destino', 'Salento, Quindío'),
-      { key: 'status', label: 'Estado', type: 'select', options: ['Soñado', 'Planeando', 'Reservado', 'Vivido'], half: true, defaultValue: 'Soñado' },
-      { key: 'budget', label: 'Presupuesto (COP)', type: 'money', half: true, min: 0 },
+      { key: 'status', label: 'Estado', type: 'select', options: ['Soñado', 'Planeando', 'Reservado', 'Vivido'], half: true, defaultValue: 'Planeando' },
+      { key: 'budget', label: 'Presupuesto previsto (COP)', type: 'money', half: true, min: 0 },
       date('Salida', 'start'), date('Regreso', 'end'),
-      { key: 'packing', label: 'Qué empacar', type: 'lines' },
-      photo, notes('Itinerario e ideas'), tags,
+      { key: 'description', label: 'Descripción', type: 'textarea' },
+      { key: 'itinerary', label: 'Itinerario día a día', type: 'items', dated: true, placeholder: 'Actividad del día y pulsa Enter' },
+      { key: 'places', label: 'Lugares y actividades por visitar', type: 'items', checkable: true },
+      { key: 'packing', label: 'Lista de equipaje', type: 'items', checkable: true },
+      { key: 'documents', label: 'Documentos y enlaces importantes', type: 'items', placeholder: 'Pasaporte vigente, https://…' },
+      photo, tags,
     ],
-    empty: { title: '¿A dónde quieres ir?', text: 'Planea viajes, guarda itinerarios y vuelve a ellos como recuerdos.' },
+    empty: { title: '¿A dónde quieres ir?', text: 'Planea viajes con itinerario, reservas, maleta y gastos, y vuelve a ellos como recuerdos.' },
+  },
+  bookings: {
+    key: 'bookings', singular: 'reserva', gender: 'f', view: 'list', titleField: 'title', dateField: 'start', filterField: 'kind',
+    sort: { field: 'start', dir: 'asc' }, meta: ['kind', 'start', 'time', 'code', 'cost'],
+    fields: [
+      { key: 'tripId', label: 'Viaje', type: 'relation', relation: 'trips', required: true },
+      { key: 'kind', label: 'Tipo', type: 'select', options: ['Alojamiento', 'Vuelo', 'Bus', 'Tren', 'Carro', 'Tour', 'Restaurante', 'Otro'], half: true, required: true, defaultValue: 'Alojamiento' },
+      title('Nombre', 'Hotel Boutique La Candelaria'),
+      date('Desde / salida', 'start'), date('Hasta / llegada', 'end'),
+      { key: 'time', label: 'Hora', type: 'time', half: true },
+      { key: 'code', label: 'Código de reserva', type: 'text', half: true },
+      { key: 'place', label: 'Dirección o terminal', type: 'text' },
+      { key: 'cost', label: 'Costo (COP)', type: 'money', half: true, min: 0, help: 'Informativo. Para que cuente en tus finanzas, regístralo como gasto del viaje.' },
+      { key: 'url', label: 'Enlace o confirmación', type: 'url' },
+      notes(),
+    ],
+    empty: { title: 'Sin reservas', text: 'Guarda alojamientos, vuelos y transporte con sus códigos.' },
   },
   specialDates: {
     key: 'specialDates', singular: 'fecha especial', gender: 'f', view: 'list', titleField: 'title', dateField: 'date', filterField: 'kind',
@@ -364,19 +460,35 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       { key: 'kind', label: 'Tipo', type: 'select', options: ['Cumpleaños', 'Aniversario', 'Celebración', 'Conmemoración'], half: true },
       { key: 'person', label: 'Persona', type: 'text', half: true },
       { key: 'yearly', label: 'Se repite cada año', type: 'checkbox', defaultValue: true },
+      { key: 'remindDays', label: 'Avisarme con anticipación (días)', type: 'number', min: 0, max: 60, half: true, defaultValue: 7 },
+      { key: 'celebrations', label: 'Historial de celebraciones', type: 'items', dated: true, help: 'Cómo lo celebraron cada año.' },
       notes('Ideas para celebrar'), tags,
     ],
     empty: { title: 'Fechas que importan', text: 'Cumpleaños y aniversarios aparecerán en tu calendario y en tu página de inicio.' },
   },
 
   /* ───────────── 05 · Mundo interior ───────────── */
+  boards: {
+    key: 'boards', singular: 'tablero', gender: 'm', view: 'list', titleField: 'title',
+    sort: { field: 'createdAt', dir: 'asc' },
+    fields: [
+      title('Nombre del tablero', 'Mi 2027'),
+      { key: 'color', label: 'Fondo', type: 'select', options: ['Ango', 'Soï', 'Valö', 'Fräy', 'Nör', 'Lië', 'Papel'], half: true, defaultValue: 'Nör' },
+      { key: 'description', label: 'Intención', type: 'textarea' },
+    ],
+    empty: { title: 'Sin tableros', text: 'Crea un tablero para reunir tus sueños.' },
+  },
   dreams: {
     key: 'dreams', singular: 'sueño', gender: 'm', view: 'gallery', titleField: 'title', filterField: 'area',
-    sort: { field: 'createdAt', dir: 'desc' }, meta: ['area'],
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['area', 'goalId'],
     fields: [
+      { key: 'kind', label: 'Elemento', type: 'select', options: ['Imagen', 'Frase', 'Texto'], half: true, required: true, defaultValue: 'Imagen' },
+      { key: 'area', label: 'Categoría', type: 'select', options: DREAM_AREAS, half: true },
       title('Frase o sueño', 'Una casa con jardín y luz'),
-      { key: 'area', label: 'Área de vida', type: 'select', options: LIFE_AREAS, half: true },
-      photo, notes('¿Cómo se siente cuando se cumpla?'), tags,
+      photo,
+      { key: 'goalId', label: 'Meta vinculada', type: 'relation', relation: 'goals', help: 'El elemento mostrará el avance de la meta.' },
+      { key: 'boardId', label: 'Tablero', type: 'relation', relation: 'boards' },
+      notes('¿Cómo se siente cuando se cumpla?'), tags,
     ],
     empty: { title: 'Tu tablero de sueños', text: 'Sube imágenes y frases que te inspiren. Este es tu mural personal.' },
   },
@@ -388,26 +500,32 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   },
   books: {
     key: 'books', singular: 'libro', gender: 'm', view: 'gallery', titleField: 'title', filterField: 'status',
-    sort: { field: 'createdAt', dir: 'desc' }, meta: ['author', 'status', 'rating'],
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['author', 'status', 'genre', 'rating'], defaultStatus: 'Quiero leer',
     fields: [
       title('Título'),
       { key: 'author', label: 'Autor/a', type: 'text', half: true },
-      { key: 'status', label: 'Estado', type: 'select', options: ['Quiero leer', 'Leyendo', 'Leído', 'Abandonado'], half: true, defaultValue: 'Quiero leer' },
-      { key: 'rating', label: 'Calificación', type: 'rating', max: 5 },
-      date('Terminado el', 'finishedOn'),
+      { key: 'status', label: 'Estado', type: 'select', options: BOOK_STATUSES, half: true, defaultValue: 'Quiero leer', required: true },
+      { key: 'genre', label: 'Género', type: 'select', options: ['Novela', 'Cuento', 'Poesía', 'Ensayo', 'Biografía', 'Desarrollo personal', 'Historia', 'Ciencia', 'Infantil', 'Otro'], half: true, allowCustom: true },
+      { key: 'pages', label: 'Páginas', type: 'number', min: 0, half: true },
+      date('Empecé el', 'startedOn'),
+      date('Terminé el', 'finishedOn'),
+      { key: 'rating', label: 'Mi calificación', type: 'rating', max: 5 },
       { key: 'quotes', label: 'Citas favoritas', type: 'lines' },
-      photo, notes('Reseña'), tags,
+      { key: 'photoId', label: 'Portada', type: 'photo' },
+      notes('Notas y reflexiones'), tags,
     ],
     empty: { title: 'Tu biblioteca', text: 'Lleva registro de lo que lees, lo que quieres leer y las frases que te marcaron.' },
   },
   memories: {
-    key: 'memories', singular: 'recuerdo', gender: 'm', view: 'gallery', titleField: 'title', dateField: 'date',
-    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'place'],
+    key: 'memories', singular: 'recuerdo', gender: 'm', view: 'gallery', titleField: 'title', dateField: 'date', filterField: 'category',
+    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'category', 'place'],
     fields: [
       title('Recuerdo'),
-      date(),
+      date('Fecha', 'date', true),
+      { key: 'category', label: 'Categoría', type: 'select', options: ['Personal', 'Familiar', 'Pareja', 'Amistades', 'Viaje', 'Logro', 'Otro'], half: true, allowCustom: true },
       { key: 'place', label: 'Lugar', type: 'text', half: true },
       { key: 'people', label: 'Con quién', type: 'text', half: true },
+      { key: 'tripId', label: 'Viaje', type: 'relation', relation: 'trips', half: true },
       photo, notes('La historia'), tags,
     ],
     empty: { title: 'Guarda lo que no quieres olvidar', text: 'Fotos, lugares y momentos. Tu álbum personal, con contexto.' },
@@ -428,11 +546,12 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   },
   futureLetters: {
     key: 'futureLetters', singular: 'carta', gender: 'f', view: 'list', titleField: 'title', dateField: 'openOn',
-    sort: { field: 'openOn', dir: 'asc' }, meta: ['openOn'],
+    sort: { field: 'openOn', dir: 'asc' }, meta: ['kind', 'openOn'],
     fields: [
-      title('Título de la carta', 'Para mí, dentro de un año'),
-      date('Abrir el', 'openOn', true),
-      { key: 'body', label: 'Querida yo del futuro…', type: 'textarea', required: true },
+      { key: 'kind', label: 'Tipo', type: 'select', options: ['Carta', 'Reflexión'], half: true, required: true, defaultValue: 'Carta' },
+      title('Título', 'Para mí, dentro de un año'),
+      { ...date('Abrir el', 'openOn', true), showWhen: { field: 'kind', values: ['Carta'] } },
+      { key: 'body', label: 'Querida yo del futuro… / La vida que quiero construir', type: 'textarea', required: true },
     ],
     empty: { title: 'Escríbele a tu futuro yo', text: 'La carta quedará cerrada hasta la fecha que elijas.' },
   },
@@ -452,7 +571,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   },
   ideas: {
     key: 'ideas', singular: 'idea', gender: 'f', view: 'gallery', titleField: 'title', bodyField: 'body', filterField: 'status',
-    sort: { field: 'createdAt', dir: 'desc' }, meta: ['status', 'category'], defaultStatus: 'nueva',
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['status', 'category'], defaultStatus: 'nueva', archivedStatus: 'archivada',
     fields: [
       title('Idea'),
       { key: 'status', label: 'Estado', type: 'select', options: IDEA_STATUSES, half: true, defaultValue: 'nueva', required: true },
@@ -466,7 +585,7 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   },
   lists: {
     key: 'lists', singular: 'lista', gender: 'f', view: 'list', titleField: 'title',
-    sort: { field: 'updatedAt', dir: 'desc' }, meta: ['items'],
+    sort: { field: 'updatedAt', dir: 'desc' }, meta: ['items'], defaultStatus: 'activa', archivedStatus: 'archivada',
     fields: [
       title('Nombre de la lista', 'Películas por ver'),
       { key: 'items', label: 'Elementos', type: 'items', checkable: true },
@@ -476,19 +595,33 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     empty: { title: 'Listas para todo', text: 'Películas, regalos, mercado, maleta… crea listas y reutilízalas cuando quieras.' },
   },
   collections: {
-    key: 'collections', singular: 'colección', gender: 'f', view: 'gallery', titleField: 'title',
-    sort: { field: 'createdAt', dir: 'desc' }, meta: ['count'],
+    key: 'collections', singular: 'colección', gender: 'f', view: 'gallery', titleField: 'title', filterField: 'kind',
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['kind'], defaultStatus: 'activa', archivedStatus: 'archivada',
     fields: [
-      title('Colección', 'Tazas de viaje, recetas de la abuela…'),
-      { key: 'count', label: 'Piezas', type: 'number', min: 0, half: true },
-      { key: 'items', label: 'Piezas destacadas', type: 'lines' },
+      title('Colección', 'Películas por ver, recetas de la abuela…'),
+      { key: 'kind', label: 'Qué guarda', type: 'select', options: COLLECTION_KINDS, half: true, allowCustom: true, defaultValue: 'Inspiración' },
+      { key: 'items', label: 'Notas rápidas (opcional)', type: 'lines' },
       photo, notes('Historia de la colección'), tags,
     ],
-    empty: { title: 'Lo que coleccionas', text: 'Recetas, objetos, frases, canciones: dales un hogar.' },
+    empty: { title: 'Lo que coleccionas', text: 'Recetas, películas, lugares, frases, inspiración: dales un hogar.' },
+  },
+  collectionItems: {
+    key: 'collectionItems', singular: 'elemento', gender: 'm', view: 'gallery', titleField: 'title',
+    sort: { field: 'createdAt', dir: 'desc' }, meta: ['subtitle', 'rating', 'done'],
+    fields: [
+      { key: 'collectionId', label: 'Colección', type: 'relation', relation: 'collections', required: true },
+      title('Nombre'),
+      { key: 'subtitle', label: 'Detalle', type: 'text', placeholder: 'Autor, director, dirección…' },
+      { key: 'rating', label: 'Calificación', type: 'rating', max: 5 },
+      { key: 'done', label: 'Ya lo vi / probé / visité', type: 'checkbox' },
+      { key: 'url', label: 'Enlace', type: 'url' },
+      photo, notes(), tags,
+    ],
+    empty: { title: 'Colección vacía', text: 'Añade el primer elemento.' },
   },
   archive: {
     key: 'archive', singular: 'documento', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', filterField: 'category',
-    sort: { field: 'date', dir: 'desc' }, meta: ['category', 'date', 'expires'],
+    sort: { field: 'date', dir: 'desc' }, meta: ['category', 'date', 'expires'], defaultStatus: 'activa', archivedStatus: 'archivada',
     fields: [
       title('Documento', 'Pasaporte, póliza del carro…'),
       { key: 'category', label: 'Categoría', type: 'select', options: ['Identidad', 'Salud', 'Hogar', 'Finanzas', 'Estudios', 'Trabajo', 'Vehículo', 'Otros'], half: true },

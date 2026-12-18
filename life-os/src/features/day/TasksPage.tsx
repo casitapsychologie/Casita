@@ -5,7 +5,8 @@ import { SectionLayout } from '@/components/layout/SectionLayout'
 import { openEditor } from '@/components/records/editor'
 import { Button, IconButton } from '@/components/ui/Button'
 import { EmptyState } from '@/components/ui/Primitives'
-import { byPriority } from '@/data/selectors'
+import { byPriority, homeDue } from '@/data/selectors'
+import { HomeDueList } from '../life/HomeFamilyPages'
 import { TASK_CATEGORIES, TASK_STATUSES } from '@/config/collections'
 import { optionLabel } from '@/components/ui/Fields'
 import { useData } from '@/data/store'
@@ -149,6 +150,12 @@ export function TasksPage({ universe, section }: { universe: Universe; section: 
           />
         )}
       </section>
+      {tab !== 'hechos' && homeDue(data).length > 0 && (
+        <section className="card mt-5 px-5 py-4 sm:px-6">
+          <p className="eyebrow mb-1">Del hogar · para hoy o atrasadas</p>
+          <HomeDueList tasks={homeDue(data)} />
+        </section>
+      )}
     </SectionLayout>
   )
 }

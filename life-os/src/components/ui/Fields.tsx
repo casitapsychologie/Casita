@@ -73,12 +73,34 @@ export function FieldInput({ field, value, onChange, error }: InputProps) {
     case 'url':
       return shell(<input id={id} type="url" inputMode="url" className="input" placeholder="https://" value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} {...invalid} />)
     case 'select':
+      if (field.allowCustom) return shell(<CustomSelect id={id} options={field.options ?? []} value={value as string | undefined} onChange={onChange} invalid={invalid} />)
       return shell(
         <select id={id} className="input appearance-none" value={String(value ?? '')} onChange={(e) => onChange(e.target.value || undefined)} {...invalid}>
           <option value="">Sin seleccionar</option>
           {field.options?.map((o) => <option key={o} value={o}>{optionLabel(o)}</option>)}
         </select>,
       )
+    case 'multiselect': {
+      const selected = Array.isArray(value) ? (value as string[]) : []
+      return shell(
+        <div id={id} role="group" aria-label={field.label} className="flex flex-wrap gap-1.5">
+          {field.options?.map((o) => {
+            const on = selected.includes(o)
+            return (
+              <button
+                key={o}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onChange(on ? selected.filter((x) => x !== o) : [...selected, o])}
+                className={cn('rounded-full border px-3 py-1.5 text-sm transition', on ? 'border-[var(--u-ink)] bg-[var(--u-bg)] text-ink' : 'border-line text-ink-soft hover:border-line-strong')}
+              >
+                {optionLabel(o)}
+              </button>
+            )
+          })}
+        </div>,
+      )
+    }
     case 'checkbox':
       return (
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-3.5 py-3 text-sm sm:col-span-2">
@@ -89,8 +111,8 @@ export function FieldInput({ field, value, onChange, error }: InputProps) {
     case 'range':
       return shell(
         <div className="flex items-center gap-3">
-          <input id={id} type="range" min={field.min ?? 0} max={field.max ?? 100} step={5} className="flex-1 accent-[var(--u-ink)]" value={Number(value ?? 0)} onChange={(e) => onChange(Number(e.target.value))} />
-          <span className="w-12 text-right font-serif text-xl">{Number(value ?? 0)}%</span>
+          <input id={id} type="range" min={field.min ?? 0} max={field.max ?? 100} step={field.step ?? 5} className="flex-1 accent-[var(--u-ink)]" value={Number(value ?? field.min ?? 0)} onChange={(e) => onChange(Number(e.target.value))} />
+          <span className="w-14 text-right font-serif text-xl">{Number(value ?? field.min ?? 0)}{field.unit ?? '%'}</span>
         </div>,
       )
     case 'rating':
@@ -108,7 +130,7 @@ export function FieldInput({ field, value, onChange, error }: InputProps) {
         />,
       )
     case 'items':
-      return shell(<ItemsEditor id={id} value={(value as Item[]) ?? []} onChange={onChange} checkable={field.checkable} placeholder={field.placeholder ?? 'Escribe y pulsa Enter'} />)
+      return shell(<ItemsEditor id={id} value={(value as Item[]) ?? []} onChange={onChange} checkable={field.checkable} dated={field.dated} placeholder={field.placeholder ?? 'Escribe y pulsa Enter'} />)
     case 'weekdays':
       return shell(<WeekdaysInput value={(value as number[]) ?? []} onChange={onChange} />)
     case 'relation':
@@ -118,6 +140,42 @@ export function FieldInput({ field, value, onChange, error }: InputProps) {
     default:
       return shell(<input id={id} type="text" className="input" placeholder={field.placeholder} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} {...invalid} />)
   }
+}
+
+const OTHER = '__otra__'
+
+/** Lista de opciones que también acepta una opción nueva escrita por la persona. */
+function CustomSelect({ id, options, value, onChange, invalid }: { id: string; options: string[]; value?: string; onChange: (v: unknown) => void; invalid: Record<string, boolean> }) {
+  const known = !value || options.includes(value)
+  const [writing, setWriting] = useState(!known)
+  if (writing) {
+    return (
+      <div className="flex gap-2">
+        <input id={id} className="input" autoFocus={known} placeholder="Escribe la nueva opción" value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)} {...invalid} />
+        <button type="button" className="shrink-0 rounded-full px-3 text-sm text-ink-soft hover:bg-ink/5" onClick={() => (setWriting(false), onChange(undefined))}>
+          Elegir de la lista
+        </button>
+      </div>
+    )
+  }
+  return (
+    <select
+      id={id}
+      className="input appearance-none"
+      value={value ?? ''}
+      onChange={(e) => {
+        if (e.target.value === OTHER) {
+          setWriting(true)
+          onChange(undefined)
+        } else onChange(e.target.value || undefined)
+      }}
+      {...invalid}
+    >
+      <option value="">Sin seleccionar</option>
+      {options.map((o) => <option key={o} value={o}>{optionLabel(o)}</option>)}
+      <option value={OTHER}>＋ Otra…</option>
+    </select>
+  )
 }
 
 export function RatingInput({ value, max = 5, onChange }: { value: number; max?: number; onChange: (v: number) => void }) {

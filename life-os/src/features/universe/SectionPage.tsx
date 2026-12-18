@@ -8,11 +8,16 @@ import { DayPage } from '../day/DayPage'
 import { HabitsPage } from '../day/HabitsPage'
 import { RoutinesPage } from '../day/RoutinesPage'
 import { TasksPage } from '../day/TasksPage'
-import { FinancePage, SavingsPage } from '../finance/FinancePage'
+import { FinancePage, SavingsPage, WishlistPage } from '../finance/FinancePage'
 import { ListsPage, ProjectsPage, TrackingPage } from '../goals/GoalsPages'
 import { GoalsPage } from '../goals/GoalsPage'
 import { FutureSelfPage, LifeWheelPage } from '../interior/InteriorPages'
-import { MoodsPage, MovementPage } from '../wellbeing/WellbeingPages'
+import { LibraryPage, MemoriesPage, YearBalancePage } from '../interior/LibraryMemoriesPages'
+import { VisionBoardPage } from '../interior/VisionBoardPage'
+import { FamilyPage, HomeTasksPage, SpecialDatesPage } from '../life/HomeFamilyPages'
+import { TripsPage } from '../life/TripsPage'
+import { CollectionsPage } from '../creative/CollectionsPage'
+import { GratitudePage, HealthPage, MealsPage, MoodsPage, MovementPage, SelfcarePage } from '../wellbeing/WellbeingPages'
 
 type PageProps = { universe: Universe; section: Section }
 
@@ -28,11 +33,25 @@ const CUSTOM: Record<string, ComponentType<PageProps>> = {
   'metas/seguimiento': TrackingPage,
   'bienestar/emociones': MoodsPage,
   'bienestar/movimiento': MovementPage,
+  'bienestar/salud': HealthPage,
+  'bienestar/alimentacion': MealsPage,
+  'bienestar/autocuidado': SelfcarePage,
+  'bienestar/gratitud': GratitudePage,
   'mi-vida/finanzas': FinancePage,
   'mi-vida/ahorros': SavingsPage,
+  'mi-vida/deseos': WishlistPage,
+  'mi-vida/hogar': HomeTasksPage,
+  'mi-vida/familia': FamilyPage,
+  'mi-vida/viajes': TripsPage,
+  'mi-vida/fechas-especiales': SpecialDatesPage,
+  'mundo-interior/tablero-de-suenos': VisionBoardPage,
   'mundo-interior/rueda-de-la-vida': LifeWheelPage,
+  'mundo-interior/biblioteca': LibraryPage,
+  'mundo-interior/recuerdos': MemoriesPage,
+  'mundo-interior/balance-del-ano': YearBalancePage,
   'mundo-interior/futuro-yo': FutureSelfPage,
   'espacio-creativo/listas': ListsPage,
+  'espacio-creativo/colecciones': CollectionsPage,
 }
 
 export function SectionPage() {

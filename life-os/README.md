@@ -25,7 +25,7 @@ Otros comandos:
 | `npm run build` | Revisa los tipos (TypeScript) y genera `dist/` |
 | `npm run preview` | Sirve la versión de producción |
 | `npm run typecheck` | Solo revisa los tipos |
-| `npm run qa` | Pruebas en navegador: rutas, CRUD de cada sección, flujos cruzados, regresiones, foco, fase 3 y fase 4 en modo local (necesita `npm run preview` en el puerto 4173 y Playwright) |
+| `npm run qa` | Pruebas en navegador: rutas, CRUD de cada sección, flujos cruzados, regresiones, foco, fases 3, 4 y 5 en modo local (necesita `npm run preview` en el puerto 4173 y Playwright) |
 | `npm run qa:sync` | Sincronización y seguridad contra un Supabase local (ver `docs/SINCRONIZACION.md`) |
 | `npm run icons` | Regenera los íconos PWA desde `public/favicon.svg` (requiere Playwright) |
 
@@ -73,7 +73,13 @@ En resumen:
 - Las pequeñas victorias e intenciones del día aparecen en *Mi día*, el inicio, el centro de control y el reinicio semanal.
 - Un gasto actualiza el presupuesto de su categoría, el balance de *Mis finanzas*, el *Balance mensual*, el *Reinicio semanal* y el *Cierre de año*.
 - Una cita aparece en el calendario, en *Mi día*, en el inicio y en el centro de control. Si es importante, puede ser el «Próximo evento importante».
-- El calendario también reúne fechas especiales (anuales), cumpleaños de *Mi familia*, viajes, tareas del hogar, entregas de proyectos, fechas límite de metas, cartas de *Mi futuro yo* y vencimientos del archivo.
+- Una actividad de *Movimiento* vinculada a un hábito lo marca como cumplido ese día.
+- Las comidas planeadas generan la lista de mercado (sin duplicar artículos pendientes).
+- Los gastos de viajes, las compras de la lista de deseos y los aportes y retiros de ahorro son movimientos de *Mis finanzas*: alimentan el balance y los presupuestos una sola vez.
+- Una tarea del hogar que toca hoy aparece en *Mis pendientes* y en *Mi día*; al marcarla como hecha se reprograma según su frecuencia.
+- Un sueño del tablero vinculado a una meta muestra su avance real. Los libros terminados alimentan las estadísticas de lectura.
+- *Mi balance del año* reúne metas alcanzadas, proyectos terminados, libros, viajes, experiencias, hábitos, recuerdos, emociones y finanzas del año, más tus reflexiones.
+- El calendario también reúne citas y controles de salud, planes familiares, reservas de viaje, fechas especiales (anuales), cumpleaños de *Mi familia*, viajes, tareas del hogar, entregas de proyectos, fechas límite de metas, cartas de *Mi futuro yo* y vencimientos del archivo.
 
 ## Cómo seguir desarrollando
 
@@ -95,7 +101,7 @@ No hace falta tocar rutas ni menús.
 
 Marcado como tal dentro de la app:
 
-- Recordatorios y notificaciones.
+- Notificaciones del sistema (hoy los avisos se ven dentro de la app: Mi día, fechas especiales, citas de salud).
 - Integraciones (Google Calendar, extractos bancarios).
 - Listas compartidas con la familia.
 - Sincronización en tiempo real (hoy: cada 60 s, al volver a la app o al recuperar conexión).
@@ -104,4 +110,4 @@ Marcado como tal dentro de la app:
 - Mover una sola ocurrencia de una serie (hoy se edita la serie completa).
 - Aprendizaje: sesiones de estudio con horas registradas (hoy hay avance en % y estado).
 
-El informe de la auditoría de la fase 2 está en [`docs/AUDITORIA.md`](docs/AUDITORIA.md). El modelo de datos, los estados, las relaciones y la migración de datos antiguos (fase 3) están en [`docs/DATOS.md`](docs/DATOS.md). La arquitectura local-first, el esquema de Supabase, la sincronización y las copias (fase 4) están en [`docs/SINCRONIZACION.md`](docs/SINCRONIZACION.md).
+El informe de la auditoría de la fase 2 está en [`docs/AUDITORIA.md`](docs/AUDITORIA.md). El modelo de datos, los estados, las relaciones y la migración de datos antiguos (fase 3) están en [`docs/DATOS.md`](docs/DATOS.md). La arquitectura local-first, el esquema de Supabase, la sincronización y las copias (fase 4) están en [`docs/SINCRONIZACION.md`](docs/SINCRONIZACION.md). Los módulos avanzados (fase 5) y sus relaciones están en la sección «Módulos avanzados» de [`docs/DATOS.md`](docs/DATOS.md).

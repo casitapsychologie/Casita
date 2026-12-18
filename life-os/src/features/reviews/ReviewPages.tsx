@@ -324,7 +324,7 @@ export function YearClosePage() {
   const trend = financeTrend(data, 12, `${y}-12-01`)
   const income = trend.reduce((s, t) => s + t.ingresos, 0)
   const expense = trend.reduce((s, t) => s + t.gastos, 0)
-  const booksRead = data.books.filter((b) => b.status === 'Leído' && (inYear(b.finishedOn as string) || (!b.finishedOn && inYear(b.updatedAt)))).length
+  const booksRead = data.books.filter((b) => b.status === 'Terminado' && inYear((b.finishedOn as string) ?? b.updatedAt)).length
 
   return (
     <Shell index={3} casita="nor">
@@ -336,7 +336,7 @@ export function YearClosePage() {
 
       <section className="card mb-6 grid grid-cols-2 gap-6 p-6 md:grid-cols-4">
         <Stat label="Pendientes completados" value={data.tasks.filter((t) => t.done && inYear(t.doneAt)).length} />
-        <Stat label="Metas logradas" value={data.goals.filter((g) => g.status === 'alcanzada' && inYear(g.updatedAt)).length} />
+        <Stat label="Metas logradas" value={data.goals.filter((g) => g.status === 'alcanzada' && inYear(g.achievedAt ?? g.updatedAt)).length} />
         <Stat label="Libros leídos" value={booksRead} />
         <Stat label="Viajes vividos" value={data.trips.filter((t) => t.status === 'Vivido' && inYear(t.start)).length} />
         <Stat label="Experiencias vividas" value={data.experiences.filter((e) => e.done && inYear((e.doneOn as string) ?? e.updatedAt)).length} />

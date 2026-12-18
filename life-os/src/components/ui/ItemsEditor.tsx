@@ -10,11 +10,13 @@ import { CheckCircle } from './Primitives'
  * Editor de elementos ordenables: pasos de rutina, hitos de una meta,
  * elementos de una lista. Permite añadir, editar, quitar, reordenar y marcar.
  */
-export function ItemsEditor({ id, value, onChange, checkable, placeholder = 'Escribe y pulsa Enter', addLabel = 'Añadir' }: {
+export function ItemsEditor({ id, value, onChange, checkable, dated, placeholder = 'Escribe y pulsa Enter', addLabel = 'Añadir' }: {
   id?: string
   value: Item[]
   onChange: (items: Item[]) => void
   checkable?: boolean
+  /** Cada elemento lleva un día (itinerario, historial de celebraciones). */
+  dated?: boolean
   placeholder?: string
   addLabel?: string
 }) {
@@ -23,7 +25,7 @@ export function ItemsEditor({ id, value, onChange, checkable, placeholder = 'Esc
   const add = () => {
     const text = draft.trim()
     if (!text) return
-    onChange([...items, { id: newId(), text, done: false }])
+    onChange([...items, { id: newId(), text, done: false, ...(dated ? { day: items[items.length - 1]?.day ?? '' } : {}) }])
     setDraft('')
   }
   const patch = (i: number, p: Partial<Item>) => onChange(items.map((it, j) => (j === i ? { ...it, ...p } : it)))
@@ -45,6 +47,9 @@ export function ItemsEditor({ id, value, onChange, checkable, placeholder = 'Esc
                 <CheckCircle checked={Boolean(it.done)} onChange={() => patch(i, { done: !it.done, date: !it.done ? new Date().toISOString().slice(0, 10) : undefined })} label={`Marcar «${it.text}»`} />
               ) : (
                 <span className="w-6 text-center font-serif text-sm text-ink-mute">{i + 1}</span>
+              )}
+              {dated && (
+                <input type="date" aria-label={`Día de «${it.text}»`} className="w-[8.6rem] shrink-0 rounded-lg bg-ink/[0.04] px-1.5 py-1 text-xs" value={it.day ?? ''} onChange={(e) => patch(i, { day: e.target.value || undefined })} />
               )}
               <input
                 className={cn('min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none', it.done && 'text-ink-mute line-through')}
