@@ -1,0 +1,41 @@
+import { COLLECTIONS } from '@/config/collections'
+import type { AnyRecord, CollectionDef, DataState } from '@/data/types'
+import { formatShortDate, formatTime } from '@/lib/dates'
+import { formatMoney } from '@/lib/format'
+import { optionLabel } from '../ui/Fields'
+
+/** Texto legible de un campo para mostrar en listas y tarjetas. */
+export function formatMeta(def: CollectionDef, key: string, record: AnyRecord, data: DataState): string | null {
+  const field = def.fields.find((f) => f.key === key)
+  const v = record[key]
+  if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) return null
+  if (!field) return String(v)
+  switch (field.type) {
+    case 'date':
+      return `${field.label === 'Fecha' || field.label === 'Para el día' ? '' : field.label + ': '}${formatShortDate(String(v))}`
+    case 'time':
+      return formatTime(String(v))
+    case 'money':
+      return formatMoney(Number(v))
+    case 'number':
+      return key === 'minutes' || key === 'duration' ? `${v} min` : `${field.label}: ${v}`
+    case 'checkbox':
+      return v ? field.label : null
+    case 'rating':
+      return '★'.repeat(Number(v))
+    case 'select':
+      return key === 'priority' ? `Prioridad ${optionLabel(String(v)).toLowerCase()}` : optionLabel(String(v))
+    case 'relation': {
+      const target = (data[field.relation!] as AnyRecord[]).find((r) => r.id === v)
+      return target ? `${COLLECTIONS[field.relation!].singular.replace(/^./, (c) => c.toUpperCase())}: ${target.title}` : null
+    }
+    default:
+      return String(v)
+  }
+}
+
+export function recordTitle(def: CollectionDef, r: AnyRecord): string {
+  const v = r[def.titleField] ?? r.title
+  if (def.titleField === 'date' && typeof v === 'string') return formatShortDate(v)
+  return String(v ?? 'Sin título')
+}

@@ -1,0 +1,156 @@
+import type { LucideIcon } from 'lucide-react'
+import {
+  Sun, CalendarDays, ListChecks, Repeat, Clock, Target, FolderKanban, GraduationCap, LineChart, Compass,
+  NotebookPen, HeartPulse, Stethoscope, Footprints, Soup, Bath, Flower2, Wallet, PiggyBank, ShoppingBasket,
+  Gift, House, Users, Plane, CakeSlice, Sparkles, CircleDot, BookOpen, Images, Hourglass, Mail, StickyNote,
+  Lightbulb, List, Shapes, Archive, Gauge, RotateCcw, CalendarRange, Flag,
+} from 'lucide-react'
+import type { CollectionKey } from '@/data/types'
+
+export type CasitaKey = 'ango' | 'soi' | 'valo' | 'fray' | 'nor' | 'lie'
+
+export type Casita = { key: CasitaKey; name: string; color: string; ink: string }
+
+/** Identidad cromática exacta de las seis casitas. */
+export const CASITAS: Record<CasitaKey, Casita> = {
+  ango: { key: 'ango', name: 'Ango', color: '#F5E8E8', ink: '#9B5C5C' },
+  soi: { key: 'soi', name: 'Soï', color: '#E8EAF5', ink: '#5A67B5' },
+  valo: { key: 'valo', name: 'Valö', color: '#E5F0E7', ink: '#446B4A' },
+  fray: { key: 'fray', name: 'Fräy', color: '#F5E8E5', ink: '#8A5040' },
+  nor: { key: 'nor', name: 'Nör', color: '#F5EDE5', ink: '#8A6440' },
+  lie: { key: 'lie', name: 'Lië', color: '#E8EEF3', ink: '#3F5C77' },
+}
+
+export type Section = {
+  slug: string
+  title: string
+  description: string
+  icon: LucideIcon
+  /** Colección que alimenta la sección (si aplica). */
+  collection?: CollectionKey
+  /** Página especializada en lugar del motor genérico. */
+  custom?: boolean
+}
+
+export type Universe = {
+  slug: string
+  number: string
+  title: string
+  short: string
+  tagline: string
+  casita: CasitaKey
+  icon: LucideIcon
+  sections: Section[]
+}
+
+export const UNIVERSES: Universe[] = [
+  {
+    slug: 'dia-a-dia', number: '01', title: 'Mi día a día', short: 'Día a día', casita: 'ango', icon: Sun,
+    tagline: 'Lo cotidiano, ordenado con calma.',
+    sections: [
+      { slug: 'mi-dia', title: 'Mi día', description: 'Tus prioridades, citas y pendientes de hoy en una sola página.', icon: Sun, custom: true },
+      { slug: 'calendario', title: 'Calendario', description: 'Citas, pendientes, viajes y fechas especiales en una vista mensual.', icon: CalendarDays, collection: 'events', custom: true },
+      { slug: 'pendientes', title: 'Mis pendientes', description: 'Todo lo que tienes por hacer, organizado por fecha y prioridad.', icon: ListChecks, collection: 'tasks', custom: true },
+      { slug: 'habitos', title: 'Mis hábitos', description: 'Pequeños gestos diarios y tu constancia semana a semana.', icon: Repeat, collection: 'habits', custom: true },
+      { slug: 'rutinas', title: 'Mis rutinas', description: 'Rituales de mañana, tarde y noche paso a paso.', icon: Clock, collection: 'routines' },
+    ],
+  },
+  {
+    slug: 'metas', number: '02', title: 'Mis metas y proyectos', short: 'Metas', casita: 'soi', icon: Target,
+    tagline: 'Hacia dónde voy y cómo llego.',
+    sections: [
+      { slug: 'metas', title: 'Mis metas', description: 'Lo que quieres lograr, por área de vida y con su avance.', icon: Target, collection: 'goals' },
+      { slug: 'proyectos', title: 'Mis proyectos', description: 'Proyectos con sus pendientes vinculados.', icon: FolderKanban, collection: 'projects', custom: true },
+      { slug: 'aprendizaje', title: 'Mi aprendizaje', description: 'Cursos, idiomas y habilidades en marcha.', icon: GraduationCap, collection: 'learning' },
+      { slug: 'seguimiento', title: 'Mi seguimiento', description: 'El avance de metas, proyectos, hábitos y aprendizajes en un vistazo.', icon: LineChart, custom: true },
+      { slug: 'experiencias', title: 'Mi lista de experiencias', description: 'Todo lo que quieres vivir al menos una vez.', icon: Compass, collection: 'experiences' },
+    ],
+  },
+  {
+    slug: 'bienestar', number: '03', title: 'Mi bienestar', short: 'Bienestar', casita: 'valo', icon: Flower2,
+    tagline: 'Cuerpo, mente y emociones en equilibrio.',
+    sections: [
+      { slug: 'diario', title: 'Mi diario', description: 'Tu espacio de escritura personal.', icon: NotebookPen, collection: 'journal' },
+      { slug: 'emociones', title: 'Mis emociones', description: 'Registro emocional con tendencias en el tiempo.', icon: HeartPulse, collection: 'moods', custom: true },
+      { slug: 'salud', title: 'Mi salud', description: 'Citas médicas, exámenes y medicamentos.', icon: Stethoscope, collection: 'health' },
+      { slug: 'movimiento', title: 'Movimiento y ejercicio', description: 'Tus sesiones y minutos activos por semana.', icon: Footprints, collection: 'workouts', custom: true },
+      { slug: 'alimentacion', title: 'Alimentación y menús', description: 'Menús de la semana, recetas e ingredientes.', icon: Soup, collection: 'meals' },
+      { slug: 'autocuidado', title: 'Mi autocuidado', description: 'Los gestos con los que te cuidas.', icon: Bath, collection: 'selfcare' },
+      { slug: 'gratitud', title: 'Mi gratitud', description: 'Lo bueno de cada día, por escrito.', icon: Flower2, collection: 'gratitude' },
+    ],
+  },
+  {
+    slug: 'mi-vida', number: '04', title: 'Mi vida', short: 'Mi vida', casita: 'fray', icon: House,
+    tagline: 'Dinero, hogar y las personas que quiero.',
+    sections: [
+      { slug: 'finanzas', title: 'Mis finanzas', description: 'Ingresos, gastos y presupuesto del mes.', icon: Wallet, collection: 'transactions', custom: true },
+      { slug: 'ahorros', title: 'Mis ahorros', description: 'Metas de ahorro con propósito.', icon: PiggyBank, collection: 'savings', custom: true },
+      { slug: 'compras', title: 'Mis compras', description: 'La lista de lo que falta en casa.', icon: ShoppingBasket, collection: 'shopping' },
+      { slug: 'deseos', title: 'Mi lista de deseos', description: 'Lo que te gustaría tener, sin afán.', icon: Gift, collection: 'wishlist' },
+      { slug: 'hogar', title: 'Mi hogar', description: 'Limpieza, mantenimiento y proyectos de casa.', icon: House, collection: 'home' },
+      { slug: 'familia', title: 'Mi familia', description: 'Tu gente: cumpleaños, gustos y detalles.', icon: Users, collection: 'family' },
+      { slug: 'viajes', title: 'Mis viajes', description: 'Viajes soñados, planeados y vividos.', icon: Plane, collection: 'trips' },
+      { slug: 'fechas-especiales', title: 'Fechas especiales', description: 'Cumpleaños, aniversarios y celebraciones.', icon: CakeSlice, collection: 'specialDates' },
+    ],
+  },
+  {
+    slug: 'mundo-interior', number: '05', title: 'Mi mundo interior', short: 'Mundo interior', casita: 'nor', icon: Sparkles,
+    tagline: 'Sueños, memoria y propósito.',
+    sections: [
+      { slug: 'tablero-de-suenos', title: 'Mi tablero de sueños', description: 'Imágenes y frases que te inspiran.', icon: Sparkles, collection: 'dreams' },
+      { slug: 'rueda-de-la-vida', title: 'Mi rueda de la vida', description: 'Evalúa tu equilibrio en ocho áreas.', icon: CircleDot, collection: 'lifeWheel', custom: true },
+      { slug: 'biblioteca', title: 'Mi biblioteca', description: 'Libros leídos, por leer y tus citas favoritas.', icon: BookOpen, collection: 'books' },
+      { slug: 'recuerdos', title: 'Mis recuerdos', description: 'Tu álbum de momentos con su historia.', icon: Images, collection: 'memories' },
+      { slug: 'balance-del-ano', title: 'Mi balance del año', description: 'Reflexiones profundas sobre cada año vivido.', icon: Hourglass, collection: 'yearReviews' },
+      { slug: 'futuro-yo', title: 'Mi futuro yo', description: 'Cartas que se abren en la fecha que elijas.', icon: Mail, collection: 'futureLetters', custom: true },
+    ],
+  },
+  {
+    slug: 'espacio-creativo', number: '06', title: 'Mi espacio creativo', short: 'Creativo', casita: 'lie', icon: Lightbulb,
+    tagline: 'Ideas, notas y todo lo que coleccionas.',
+    sections: [
+      { slug: 'notas', title: 'Mis notas', description: 'Notas libres, con etiquetas y favoritos.', icon: StickyNote, collection: 'notes' },
+      { slug: 'ideas', title: 'Mis ideas', description: 'Ideas desde la semilla hasta hacerse realidad.', icon: Lightbulb, collection: 'ideas' },
+      { slug: 'listas', title: 'Mis listas', description: 'Listas para todo, con elementos para marcar.', icon: List, collection: 'lists', custom: true },
+      { slug: 'colecciones', title: 'Mis colecciones', description: 'Lo que coleccionas, con fotos e historia.', icon: Shapes, collection: 'collections' },
+      { slug: 'archivo', title: 'Mi archivo personal', description: 'Documentos importantes y sus vencimientos.', icon: Archive, collection: 'archive' },
+    ],
+  },
+]
+
+export type TransversalPage = { path: string; title: string; description: string; icon: LucideIcon }
+
+export const TRANSVERSAL: TransversalPage[] = [
+  { path: '/centro-de-control', title: 'Mi centro de control', description: 'Todo lo importante de todos tus universos.', icon: Gauge },
+  { path: '/reinicio-semanal', title: 'Mi reinicio semanal', description: 'Cierra la semana y prepara la siguiente.', icon: RotateCcw },
+  { path: '/balance-mensual', title: 'Mi balance mensual', description: 'Dinero, hábitos y emociones del mes.', icon: CalendarRange },
+  { path: '/cierre-de-ano', title: 'Mi cierre de año', description: 'Las cifras y aprendizajes de tu año.', icon: Flag },
+]
+
+export function sectionPath(u: Universe, s: Section): string {
+  return `/${u.slug}/${s.slug}`
+}
+
+export function findUniverse(slug?: string): Universe | undefined {
+  return UNIVERSES.find((u) => u.slug === slug)
+}
+
+export function findSection(universeSlug?: string, sectionSlug?: string) {
+  const universe = findUniverse(universeSlug)
+  const section = universe?.sections.find((s) => s.slug === sectionSlug)
+  return { universe, section }
+}
+
+/** Ruta de la sección que muestra una colección. */
+export function pathForCollection(key: CollectionKey): string | undefined {
+  for (const u of UNIVERSES) {
+    for (const s of u.sections) if (s.collection === key) return sectionPath(u, s)
+  }
+  if (key === 'dailyPages') return '/dia-a-dia/mi-dia'
+  if (key === 'budgets') return '/mi-vida/finanzas'
+  return undefined
+}
+
+export function universeForCollection(key: CollectionKey): Universe | undefined {
+  return UNIVERSES.find((u) => u.sections.some((s) => s.collection === key))
+}

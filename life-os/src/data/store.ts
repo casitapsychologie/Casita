@@ -1,0 +1,153 @@
+import { useSyncExternalStore } from 'react'
+import { toast } from '@/lib/toast'
+import { newId } from '@/lib/id'
+import type { DataAdapter, PersistenceMode } from './adapters/types'
+import { COLLECTION_KEYS, type AnyRecord, type CollectionKey, type DataState, type NewRecord, type RecordOf } from './types'
+
+export type StoreStatus = 'idle' | 'loading' | 'ready' | 'error'
+
+type Snapshot = {
+  data: DataState
+  status: StoreStatus
+  error?: string
+  mode?: PersistenceMode
+}
+
+export function emptyState(): DataState {
+  return Object.fromEntries(COLLECTION_KEYS.map((k) => [k, []])) as unknown as DataState
+}
+
+let snapshot: Snapshot = { data: emptyState(), status: 'idle' }
+let adapter: DataAdapter | null = null
+const listeners = new Set<() => void>()
+
+function set(next: Partial<Snapshot>) {
+  snapshot = { ...snapshot, ...next }
+  listeners.forEach((l) => l())
+}
+
+function setData(data: DataState) {
+  set({ data })
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+
+function list<K extends CollectionKey>(key: K): RecordOf<K>[] {
+  return snapshot.data[key] as RecordOf<K>[]
+}
+
+async function persist(run: () => Promise<void>, previous: DataState) {
+  if (!adapter) return
+  try {
+    await run()
+  } catch (err) {
+    setData(previous)
+    toast(err instanceof Error ? err.message : 'No se pudo guardar el cambio.', 'error')
+    throw err
+  }
+}
+
+export const store = {
+  getSnapshot: () => snapshot,
+  subscribe,
+
+  /** Conecta un adaptador y carga los datos. */
+  async connect(next: DataAdapter) {
+    adapter = next
+    set({ status: 'loading', error: undefined, mode: next.mode })
+    try {
+      const loaded = await next.loadAll()
+      const data = emptyState()
+      for (const k of COLLECTION_KEYS) {
+        const arr = loaded[k]
+        if (Array.isArray(arr)) (data as Record<string, AnyRecord[]>)[k] = arr as AnyRecord[]
+      }
+      set({ data, status: 'ready' })
+    } catch (err) {
+      set({ status: 'error', error: err instanceof Error ? err.message : 'Error desconocido al cargar los datos.' })
+    }
+  },
+
+  disconnect() {
+    adapter = null
+    set({ data: emptyState(), status: 'idle', mode: undefined })
+  },
+
+  get<K extends CollectionKey>(key: K, id: string): RecordOf<K> | undefined {
+    return list(key).find((r) => r.id === id)
+  },
+
+  async create<K extends CollectionKey>(key: K, input: NewRecord<K>): Promise<RecordOf<K>> {
+    const now = new Date().toISOString()
+    const record = { ...input, id: input.id ?? newId(), createdAt: now, updatedAt: now } as unknown as RecordOf<K>
+    const previous = snapshot.data
+    setData({ ...previous, [key]: [...list(key), record] })
+    await persist(() => adapter!.upsert(key, record as AnyRecord), previous)
+    return record
+  },
+
+  async update<K extends CollectionKey>(key: K, id: string, patch: Partial<RecordOf<K>>): Promise<void> {
+    const current = this.get(key, id)
+    if (!current) return
+    const record = { ...current, ...patch, id, updatedAt: new Date().toISOString() } as RecordOf<K>
+    const previous = snapshot.data
+    setData({ ...previous, [key]: list(key).map((r) => (r.id === id ? record : r)) })
+    await persist(() => adapter!.upsert(key, record as AnyRecord), previous)
+  },
+
+  async remove<K extends CollectionKey>(key: K, id: string): Promise<void> {
+    const previous = snapshot.data
+    setData({ ...previous, [key]: list(key).filter((r) => r.id !== id) })
+    await persist(() => adapter!.remove(key, id), previous)
+  },
+
+  async toggleFavorite<K extends CollectionKey>(key: K, id: string): Promise<void> {
+    const current = this.get(key, id)
+    if (current) await this.update(key, id, { favorite: !current.favorite } as Partial<RecordOf<K>>)
+  },
+
+  /** Añade los registros que aún no existen (por ejemplo, al subir datos locales a la nube). */
+  async mergeAll(incoming: DataState): Promise<number> {
+    if (!adapter) return 0
+    let added = 0
+    const data = { ...snapshot.data } as Record<string, AnyRecord[]>
+    for (const k of COLLECTION_KEYS) {
+      const existing = new Set(data[k].map((r) => r.id))
+      const fresh = (incoming[k] as AnyRecord[]).filter((r) => !existing.has(r.id))
+      for (const r of fresh) await adapter.upsert(k, r)
+      if (fresh.length) data[k] = [...data[k], ...fresh]
+      added += fresh.length
+    }
+    setData(data as unknown as DataState)
+    return added
+  },
+
+  /** Reemplaza todo (importación de copia de seguridad). */
+  async replaceAll(data: DataState): Promise<void> {
+    const previous = snapshot.data
+    setData(data)
+    await persist(() => adapter!.replaceAll(data), previous)
+  },
+}
+
+export function useStoreSnapshot(): Snapshot {
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
+}
+
+export function useData(): DataState {
+  return useStoreSnapshot().data
+}
+
+export function useCollection<K extends CollectionKey>(key: K): RecordOf<K>[] {
+  return useData()[key] as RecordOf<K>[]
+}
+
+export function useRecord<K extends CollectionKey>(key: K, id?: string): RecordOf<K> | undefined {
+  const items = useCollection(key)
+  return id ? items.find((r) => r.id === id) : undefined
+}
