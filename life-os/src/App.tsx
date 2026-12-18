@@ -5,12 +5,10 @@ import { CasitaMark } from './components/illustrations/CasitaLogo'
 import { Button } from './components/ui/Button'
 import { Spinner } from './components/ui/Primitives'
 import { LocalAdapter } from './data/adapters/local'
-import { SupabaseAdapter } from './data/adapters/supabase'
-import { configurePhotos } from './data/photos'
+import { IndexedDBAdapter } from './data/adapters/indexeddb'
 import { store, useStoreSnapshot } from './data/store'
-import { isSupabaseConfigured, supabase } from './data/supabase'
-import { LoginPage } from './features/auth/LoginPage'
-import { useSession, useSessionReady } from './features/auth/session'
+import { useSyncController } from './data/sync/controller'
+import { PasswordRecoveryDialog } from './features/auth/PasswordRecoveryDialog'
 import { HomePage } from './features/home/HomePage'
 import { NotFoundPage } from './features/NotFoundPage'
 import { UniversePage } from './features/universe/UniversePage'
@@ -34,29 +32,28 @@ function Splash({ children }: { children?: ReactNode }) {
   )
 }
 
-/** Conecta la persistencia adecuada: Supabase con sesión, o este dispositivo. */
+/**
+ * Modo local por defecto: los datos viven en IndexedDB de este dispositivo,
+ * sin cuenta ni conexión. Si IndexedDB no está disponible (p. ej. algunos
+ * modos privados), se usa localStorage como respaldo.
+ */
+async function openLocalAdapter() {
+  try {
+    return await IndexedDBAdapter.open()
+  } catch (err) {
+    console.warn('IndexedDB no disponible; se usa almacenamiento básico.', err)
+    return new LocalAdapter()
+  }
+}
+
 function DataGate({ children }: { children: ReactNode }) {
-  const session = useSession()
-  const ready = useSessionReady()
   const { status, error } = useStoreSnapshot()
-  const userId = session?.user.id
+  useSyncController()
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      configurePhotos({ kind: 'local' })
-      void store.connect(new LocalAdapter())
-      return
-    }
-    if (!ready) return
-    if (userId && supabase) {
-      configurePhotos({ kind: 'cloud', client: supabase, userId })
-      void store.connect(new SupabaseAdapter(supabase, userId))
-    } else {
-      store.disconnect()
-    }
-  }, [ready, userId])
+    void openLocalAdapter().then((adapter) => store.connect(adapter))
+  }, [])
 
-  if (isSupabaseConfigured && ready && !userId) return <LoginPage />
   if (status === 'error') {
     return (
       <Splash>
@@ -66,7 +63,12 @@ function DataGate({ children }: { children: ReactNode }) {
     )
   }
   if (status !== 'ready') return <Splash />
-  return <>{children}</>
+  return (
+    <>
+      {children}
+      <PasswordRecoveryDialog />
+    </>
+  )
 }
 
 export default function App() {

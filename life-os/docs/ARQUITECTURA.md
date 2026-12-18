@@ -25,8 +25,10 @@ life-os/
     ├── data/
     │   ├── types.ts          Tipos del dominio
     │   ├── store.ts          Almacén reactivo (useSyncExternalStore)
-    │   ├── adapters/         local (localStorage + IndexedDB) y supabase
-    │   ├── photos.ts         Fotos: IndexedDB local o Supabase Storage
+    │   ├── adapters/         indexeddb (principal) y local (respaldo localStorage)
+    │   ├── local/db.ts       Base IndexedDB (Dexie): records, outbox, meta, conflicts
+    │   ├── sync/             Sincronización opcional: mappers, remote, engine, controller
+    │   ├── photos.ts         Fotos: siempre en IndexedDB; copia en Supabase Storage si se sincroniza
     │   ├── selectors.ts      Consultas cruzadas entre módulos
     │   └── settings.ts       Preferencias (nombre, widgets, meteorología)
     ├── lib/                  Fechas en es-CO, dinero COP, exportación, utilidades
@@ -86,8 +88,8 @@ Colecciones principales y relaciones:
 
 **Persistencia**
 
-- *Modo local* (por defecto): los datos se guardan de verdad en este navegador (`localStorage`) y las fotos en IndexedDB. La app lo dice claramente.
-- *Modo nube* (Supabase): si existen `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`, se habilita el inicio de sesión por enlace mágico y los datos se guardan en la tabla `entries` (una fila por registro, `data jsonb`, protegida con RLS por `user_id`). Fotos en el bucket privado `photos`.
+- *Modo local* (por defecto, siempre): registros y fotos en IndexedDB de este navegador. Sin cuenta ni conexión.
+- *Sincronización opcional* (Supabase): se activa desde Configuración; tablas relacionales con RLS, cola de cambios y conflictos «gana la edición más reciente». Ver [`SINCRONIZACION.md`](SINCRONIZACION.md).
 
 ## 4. Decisiones de diseño
 

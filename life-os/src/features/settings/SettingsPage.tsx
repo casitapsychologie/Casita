@@ -1,22 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Cloud, Download, HardDrive, LogOut, Upload } from 'lucide-react'
+import { Cloud } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { UniverseTheme } from '@/components/layout/Theme'
 import { Button } from '@/components/ui/Button'
-import { confirmAction } from '@/components/ui/Confirm'
 import { PendingNote } from '@/components/ui/Primitives'
 import { CASITAS } from '@/config/universes'
-import { LocalAdapter } from '@/data/adapters/local'
-import { totalRecords } from '@/data/selectors'
 import { HOME_WIDGETS, updateSettings, useSettings } from '@/data/settings'
-import { emptyState, store, useStoreSnapshot } from '@/data/store'
-import { isSupabaseConfigured, supabase } from '@/data/supabase'
-import { COLLECTION_KEYS, type DataState } from '@/data/types'
-import { exportBackup, parseBackup } from '@/lib/export'
 import { toast } from '@/lib/toast'
 import { requestLocation } from '../home/weather'
-import { useSession } from '../auth/session'
+import { BackupTools, DataSyncStatus, PrivacyInfo, SyncAccount } from './DataSyncSection'
+import { InstallGuide } from './InstallGuide'
 
 function Block({ id, title, description, children }: { id?: string; title: string; description?: string; children: ReactNode }) {
   return (
@@ -32,11 +26,8 @@ function Block({ id, title, description, children }: { id?: string; title: strin
 
 export function SettingsPage() {
   const settings = useSettings()
-  const { data, mode } = useStoreSnapshot()
-  const session = useSession()
   const [name, setName] = useState(settings.name)
   const [locating, setLocating] = useState(false)
-  const fileInput = useRef<HTMLInputElement>(null)
   const { hash } = useLocation()
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -53,43 +44,6 @@ export function SettingsPage() {
     } finally {
       setLocating(false)
     }
-  }
-
-  const importFile = async (file?: File) => {
-    if (!file) return
-    try {
-      const incoming = parseBackup(await file.text())
-      const n = COLLECTION_KEYS.reduce((s, k) => s + incoming[k].length, 0)
-      const ok = await confirmAction({
-        title: '¿Restaurar esta copia?',
-        message: `La copia tiene ${n} registros. Reemplazará toda la información actual (${totalRecords(data)} registros). Te recomendamos exportar antes una copia.`,
-        confirmLabel: 'Restaurar',
-        danger: true,
-      })
-      if (!ok) return
-      await store.replaceAll(incoming)
-      toast('Copia restaurada.', 'success')
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'No se pudo leer el archivo.', 'error')
-    } finally {
-      if (fileInput.current) fileInput.current.value = ''
-    }
-  }
-
-  const wipe = async () => {
-    const ok = await confirmAction({ title: '¿Borrar toda tu información?', message: 'Se eliminarán todos los registros. Esta acción no se puede deshacer.', confirmLabel: 'Borrar todo', danger: true })
-    if (!ok) return
-    await store.replaceAll(emptyState())
-    toast('Tu información fue borrada.')
-  }
-
-  const uploadLocal = async () => {
-    const local = await new LocalAdapter().loadAll()
-    const state = { ...emptyState(), ...local } as DataState
-    const n = COLLECTION_KEYS.reduce((s, k) => s + (state[k]?.length ?? 0), 0)
-    if (!n) return toast('No hay datos guardados en este dispositivo.')
-    const added = await store.mergeAll(state)
-    toast(`${added} registros subidos a tu cuenta.`, 'success')
   }
 
   return (
@@ -148,46 +102,26 @@ export function SettingsPage() {
         )}
       </Block>
 
-      <Block title="Tu información" description="Exporta una copia de seguridad cuando quieras. Las fotos no se incluyen en el archivo.">
-        <div className="mb-5 flex items-start gap-3 rounded-xl border border-line bg-paper p-4 text-sm">
-          {mode === 'cloud' ? <Cloud size={18} className="mt-0.5 shrink-0" /> : <HardDrive size={18} className="mt-0.5 shrink-0" />}
+      <Block id="mis-datos" title="Mis datos y sincronización" description="Dónde vive tu información, cómo protegerla y cómo llevarla a tus otros dispositivos.">
+        <div className="flex flex-col gap-8">
+          <DataSyncStatus />
           <div>
-            <p className="font-medium">{mode === 'cloud' ? 'Sincronizado con tu cuenta' : 'Guardado en este dispositivo'}</p>
-            <p className="mt-0.5 text-ink-soft">
-              {mode === 'cloud'
-                ? `Sesión iniciada como ${session?.user.email ?? 'usuario'}. Tus datos se guardan en Supabase, protegidos por tu cuenta.`
-                : 'Tus datos se guardan en el almacenamiento de este navegador. Si borras los datos del navegador o cambias de dispositivo, no los verás. Exporta copias con frecuencia.'}
-            </p>
-            <p className="mt-1 text-xs text-ink-mute">{totalRecords(data)} registros en total.</p>
+            <h3 className="mb-3 font-serif text-xl">Sincronización y cuenta</h3>
+            <SyncAccount />
+          </div>
+          <div>
+            <h3 className="mb-3 font-serif text-xl">Copias de seguridad</h3>
+            <BackupTools />
+          </div>
+          <div>
+            <h3 className="mb-3 font-serif text-xl">Privacidad</h3>
+            <PrivacyInfo />
+          </div>
+          <div id="instalar">
+            <h3 className="mb-3 font-serif text-xl">Instalar en tu iPad</h3>
+            <InstallGuide />
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" icon={<Download size={16} />} onClick={() => exportBackup(data)}>Exportar copia (JSON)</Button>
-          <Button variant="secondary" icon={<Upload size={16} />} onClick={() => fileInput.current?.click()}>Restaurar copia</Button>
-          <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} onChange={(e) => importFile(e.target.files?.[0])} />
-          {mode === 'cloud' && <Button variant="secondary" icon={<Upload size={16} />} onClick={uploadLocal}>Subir datos de este dispositivo</Button>}
-          <Button variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger" onClick={wipe}>Borrar toda mi información</Button>
-        </div>
-        <p className="mt-3 text-xs text-ink-mute">Cada sección también permite exportar sus registros a CSV (compatible con Excel).</p>
-      </Block>
-
-      <Block title="Cuenta y nube" description="Sincroniza entre dispositivos con una cuenta segura.">
-        {isSupabaseConfigured ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-ink-soft">{session ? `Conectada como ${session.user.email}` : 'Sin sesión'}</span>
-            {session && supabase && (
-              <Button variant="secondary" size="sm" icon={<LogOut size={14} />} onClick={() => void supabase!.auth.signOut()}>
-                Cerrar sesión
-              </Button>
-            )}
-          </div>
-        ) : (
-          <PendingNote>
-            La sincronización en la nube está preparada pero aún no conectada. Para activarla, crea un proyecto en Supabase, aplica la migración incluida y configura
-            <code className="mx-1 rounded bg-ink/5 px-1">VITE_SUPABASE_URL</code> y <code className="mx-1 rounded bg-ink/5 px-1">VITE_SUPABASE_ANON_KEY</code>
-            (ver README).
-          </PendingNote>
-        )}
       </Block>
 
       <Block title="Próximamente" description="Funciones previstas en la hoja de ruta.">

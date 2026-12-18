@@ -16,6 +16,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
+        id: './',
         name: 'Casita Life OS',
         short_name: 'Casita',
         description: 'Mi vida, a mi manera. Tu sistema personal para organizar todas las dimensiones de la vida.',
@@ -23,6 +24,8 @@ export default defineConfig({
         theme_color: '#FBF6EE',
         background_color: '#FBF6EE',
         display: 'standalone',
+        orientation: 'any',
+        categories: ['productivity', 'lifestyle'],
         start_url: '.',
         scope: '.',
         icons: [
@@ -34,6 +37,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
       },
     }),
   ],

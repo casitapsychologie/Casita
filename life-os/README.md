@@ -4,7 +4,7 @@
 
 Una aplicación web personal para organizar todas las dimensiones de la vida: tareas, metas, proyectos, finanzas, bienestar, familia, recuerdos, lecturas, viajes y sueños. Combina la lógica de un bullet journal con la estética de una revista editorial.
 
-Este es el **Master Prototype**: identidad visual, navegación completa, los seis universos con todas sus secciones, el motor de registros y la persistencia real.
+Funciona **sin cuenta y sin internet**: los datos viven en el dispositivo (IndexedDB). La sincronización entre dispositivos con Supabase es opcional y se activa desde Configuración.
 
 ---
 
@@ -25,7 +25,8 @@ Otros comandos:
 | `npm run build` | Revisa los tipos (TypeScript) y genera `dist/` |
 | `npm run preview` | Sirve la versión de producción |
 | `npm run typecheck` | Solo revisa los tipos |
-| `npm run qa` | Pruebas en navegador: rutas, CRUD de cada sección, flujos cruzados, regresiones, foco y funcionalidad central de la fase 3 (necesita `npm run preview` en el puerto 4173 y Playwright) |
+| `npm run qa` | Pruebas en navegador: rutas, CRUD de cada sección, flujos cruzados, regresiones, foco, fase 3 y fase 4 en modo local (necesita `npm run preview` en el puerto 4173 y Playwright) |
+| `npm run qa:sync` | Sincronización y seguridad contra un Supabase local (ver `docs/SINCRONIZACION.md`) |
 | `npm run icons` | Regenera los íconos PWA desde `public/favicon.svg` (requiere Playwright) |
 
 Para publicar en una subcarpeta (por ejemplo `https://tu-dominio.com/life-os/`):
@@ -38,19 +39,13 @@ La app usa rutas con `#` (HashRouter), así que funciona en cualquier hosting es
 
 ## Dónde se guarda la información
 
-Todo el acceso a datos pasa por `src/data/store.ts` y un `DataAdapter`; los componentes nunca leen `localStorage` ni Supabase directamente. Cambiar de modo no obliga a reescribir componentes.
+Todo el acceso a datos pasa por `src/data/store.ts` y un `DataAdapter`; los componentes nunca leen IndexedDB ni Supabase directamente.
 
-**Modo local (por defecto).** Sin configuración, todo se guarda en el navegador: los registros en `localStorage` y las fotos en IndexedDB. Persiste entre sesiones en ese navegador y dispositivo. La app lo indica en el menú y en Configuración. Desde Configuración se puede exportar una copia (JSON) y restaurarla; cada sección exporta sus registros a CSV.
+**Modo local (por defecto).** Al abrir, Casita funciona completa sin registrarse. Los registros se guardan en **IndexedDB** (Dexie, base `casita-life-os-data`) y las fotos también en IndexedDB. Si venías de una versión anterior (con `localStorage`), los datos se migran solos y queda un respaldo. El menú lo indica: «Modo local · Datos guardados en este dispositivo».
 
-**Modo nube (Supabase).** Para sincronizar entre dispositivos:
+**Sincronización (opcional).** Configuración → *Mis datos y sincronización* → «Activar sincronización»: crear cuenta o iniciar sesión, revisar lo que se sube, importar y verificar. Es bidireccional, incremental y funciona sin conexión (los cambios se suben al volver). Necesita que configures **tu propio** proyecto Supabase: pasos en [`docs/SINCRONIZACION.md`](docs/SINCRONIZACION.md#4-configurar-tu-proyecto-supabase). Mientras no lo hagas, la app sigue en modo local.
 
-1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. En *SQL Editor*, ejecuta `supabase/migrations/0001_init.sql` (crea la tabla `entries` con seguridad por fila y el bucket privado `photos`).
-3. En *Authentication → URL Configuration*, añade la URL de tu app a las URL de redirección.
-4. Copia `.env.example` como `.env.local` y completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (la clave **anon**, que es pública; nunca uses la `service_role`).
-5. Reinicia `npm run dev`. La app pedirá iniciar sesión con un enlace mágico por correo. Desde Configuración puedes subir a tu cuenta los datos que tenías en el dispositivo.
-
-> El adaptador de Supabase está implementado pero **todavía no se ha probado contra un proyecto real**. Hazlo con datos de prueba antes de usarlo con tu información.
+**Copias de seguridad.** Exportar e importar JSON (combinar sin duplicar o reemplazar), CSV por sección y recordatorio de copia en modo local.
 
 **Meteorología.** Es opcional: se activa en Configuración, pide permiso de ubicación y consulta Open-Meteo (servicio abierto, sin clave). La ubicación se guarda solo en el dispositivo.
 
@@ -63,7 +58,8 @@ En resumen:
 - `src/config/universes.ts`: los 6 universos, sus casitas, colores y secciones. **Toda la navegación sale de aquí.**
 - `src/config/collections.ts`: el esquema de cada colección (campos, validación, vista, estados vacíos). **Los formularios y listas se construyen desde aquí.**
 - `src/data/store.ts`: el almacén reactivo con actualizaciones optimistas; revierte y avisa si falla el guardado.
-- `src/data/adapters/`: la persistencia (`local` y `supabase`) detrás de una misma interfaz `DataAdapter`.
+- `src/data/adapters/`: la persistencia local (`indexeddb`, con respaldo `local` en localStorage) detrás de la interfaz `DataAdapter`.
+- `src/data/sync/`: sincronización opcional con Supabase (cola de cambios, mapeo a tablas relacionales, conflictos).
 - `src/data/selectors.ts`: las consultas que cruzan módulos (agenda unificada, presupuesto, hábitos, búsqueda).
 - `src/features/`: las páginas especializadas; el resto de secciones usa el motor genérico `CollectionBrowser`.
 
@@ -102,9 +98,10 @@ Marcado como tal dentro de la app:
 - Recordatorios y notificaciones.
 - Integraciones (Google Calendar, extractos bancarios).
 - Listas compartidas con la familia.
-- Sincronizar preferencias (nombre, widgets, portada) en la nube: hoy se guardan por dispositivo.
+- Sincronización en tiempo real (hoy: cada 60 s, al volver a la app o al recuperar conexión).
+- Fotos dentro de las copias JSON.
 - Pasar `scripts/qa` a una suite de Playwright con integración continua.
 - Mover una sola ocurrencia de una serie (hoy se edita la serie completa).
 - Aprendizaje: sesiones de estudio con horas registradas (hoy hay avance en % y estado).
 
-El informe de la auditoría de la fase 2 está en [`docs/AUDITORIA.md`](docs/AUDITORIA.md). El modelo de datos, los estados, las relaciones y la migración de datos antiguos (fase 3) están en [`docs/DATOS.md`](docs/DATOS.md).
+El informe de la auditoría de la fase 2 está en [`docs/AUDITORIA.md`](docs/AUDITORIA.md). El modelo de datos, los estados, las relaciones y la migración de datos antiguos (fase 3) están en [`docs/DATOS.md`](docs/DATOS.md). La arquitectura local-first, el esquema de Supabase, la sincronización y las copias (fase 4) están en [`docs/SINCRONIZACION.md`](docs/SINCRONIZACION.md).

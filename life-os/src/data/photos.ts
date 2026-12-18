@@ -4,20 +4,21 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { newId } from '@/lib/id'
 
 /**
- * Fotografías. En modo local se guardan en IndexedDB de este navegador;
- * en modo nube, en el bucket privado `photos` de Supabase Storage.
+ * Fotografías. Siempre se guardan primero en este dispositivo (IndexedDB).
+ * Si la sincronización está activa, el motor las sube al bucket privado
+ * `photos` de la cuenta (carpeta `<id de usuario>/`) y, en otro dispositivo,
+ * se descargan la primera vez que se ven y quedan guardadas localmente.
  */
 
-type PhotoBackend = { kind: 'local' } | { kind: 'cloud'; client: SupabaseClient; userId: string }
+type CloudPhotos = { client: SupabaseClient; userId: string }
 
-let backend: PhotoBackend = { kind: 'local' }
+let cloud: CloudPhotos | null = null
 const idb = typeof indexedDB !== 'undefined' ? createStore('casita-life-os', 'photos') : undefined
 const urlCache = new Map<string, string>()
 
-export function configurePhotos(next: PhotoBackend) {
-  backend = next
-  urlCache.forEach((u) => u.startsWith('blob:') && URL.revokeObjectURL(u))
-  urlCache.clear()
+/** Activa (o desactiva con `null`) la descarga de fotos desde la cuenta. */
+export function configureCloudPhotos(next: CloudPhotos | null) {
+  cloud = next
 }
 
 const MAX_SIDE = 1600
@@ -39,42 +40,44 @@ async function compress(file: File): Promise<Blob> {
   )
 }
 
+export async function getLocalPhoto(id: string): Promise<Blob | undefined> {
+  return idb ? get<Blob>(id, idb) : undefined
+}
+
+export async function putLocalPhoto(id: string, blob: Blob): Promise<void> {
+  if (!idb) throw new Error('Este navegador no permite guardar fotos.')
+  await set(id, blob, idb)
+}
+
 export async function savePhoto(file: File): Promise<string> {
   const blob = await compress(file)
   const id = newId()
-  if (backend.kind === 'local') {
-    if (!idb) throw new Error('Este navegador no permite guardar fotos.')
-    await set(id, blob, idb)
-  } else {
-    const { error } = await backend.client.storage
-      .from('photos')
-      .upload(`${backend.userId}/${id}.jpg`, blob, { contentType: 'image/jpeg', upsert: false })
-    if (error) throw new Error(`No se pudo subir la foto: ${error.message}`)
-  }
+  await putLocalPhoto(id, blob)
   return id
 }
 
 export async function deletePhoto(id: string): Promise<void> {
+  const u = urlCache.get(id)
+  if (u?.startsWith('blob:')) URL.revokeObjectURL(u)
   urlCache.delete(id)
-  if (backend.kind === 'local') {
-    if (idb) await del(id, idb)
-  } else {
-    await backend.client.storage.from('photos').remove([`${backend.userId}/${id}.jpg`])
-  }
+  if (idb) await del(id, idb)
+  if (cloud) await cloud.client.storage.from('photos').remove([`${cloud.userId}/${id}.jpg`]).catch(() => undefined)
 }
 
 async function resolveUrl(id: string): Promise<string | undefined> {
   const cached = urlCache.get(id)
   if (cached) return cached
-  let url: string | undefined
-  if (backend.kind === 'local') {
-    const blob = idb ? await get<Blob>(id, idb) : undefined
-    if (blob) url = URL.createObjectURL(blob)
-  } else {
-    const { data } = await backend.client.storage.from('photos').createSignedUrl(`${backend.userId}/${id}.jpg`, 60 * 60)
-    url = data?.signedUrl
+  let blob = await getLocalPhoto(id)
+  if (!blob && cloud && navigator.onLine) {
+    const { data } = await cloud.client.storage.from('photos').download(`${cloud.userId}/${id}.jpg`)
+    if (data) {
+      blob = data
+      await putLocalPhoto(id, data).catch(() => undefined)
+    }
   }
-  if (url) urlCache.set(id, url)
+  if (!blob) return undefined
+  const url = URL.createObjectURL(blob)
+  urlCache.set(id, url)
   return url
 }
 

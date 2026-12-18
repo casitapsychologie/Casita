@@ -1,8 +1,8 @@
 /* QA de la Fase 3: funcionalidad central y conexiones entre módulos. */
 const { chromium } = require('playwright')
+const { readData, seedLegacy, clearAll } = require('./lib.cjs')
 const ROOT = process.env.QA_URL || 'http://localhost:4173/'
 const base = ROOT + '#'
-const KEY = 'casita-life-os:data:v1'
 const shots = process.env.QA_SHOTS || require('node:os').tmpdir() + '/'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -26,7 +26,7 @@ const check = (cond, msg) => { if (!cond) { failures++; process.exitCode = 1 } c
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 
   const go = async (r) => { await page.goto(base + r); await page.locator('main h1').first().waitFor({ timeout: 8000 }).catch(() => {}); await page.waitForTimeout(250) }
-  const db = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), KEY)
+  const db = () => readData(page)
   const dlg = () => page.getByRole('dialog')
   const field = (label) => dlg().getByLabel(new RegExp('^' + label.replace(/[()?¿.]/g, '\\$&') + '( \\*)?$'))
   const save = async () => { await dlg().getByRole('button', { name: 'Guardar' }).click(); await page.waitForTimeout(250) }
@@ -37,7 +37,7 @@ const check = (cond, msg) => { if (!cond) { failures++; process.exitCode = 1 } c
   await go('/')
   const now = new Date().toISOString()
   const meta = { createdAt: now, updatedAt: now }
-  await page.evaluate(([k, data]) => localStorage.setItem(k, JSON.stringify(data)), [KEY, {
+  await seedLegacy(page, {
     lists: [{ id: 'l1', title: 'Maleta', items: ['Pasaporte', 'Cargador'], checked: ['Pasaporte'], ...meta }],
     routines: [{ id: 'r1', title: 'Mañana tranquila', moment: 'Mañana', steps: ['Agua', 'Estirar'], ...meta }],
     goals: [{ id: 'g1', title: 'Correr 10K', status: 'Lograda', progress: 100, ...meta }],
@@ -45,8 +45,7 @@ const check = (cond, msg) => { if (!cond) { failures++; process.exitCode = 1 } c
     habits: [{ id: 'h1', title: 'Leer', frequency: 'semanal', target: 3, log: [], ...meta }],
     learning: [{ id: 'a1', title: 'Francés', kind: 'Idioma', status: 'En curso', ...meta }],
     tasks: [{ id: 't1', title: 'Tarea antigua', done: true, ...meta }],
-  }])
-  await page.reload(); await page.waitForTimeout(300)
+  })
   await go('/espacio-creativo/listas')
   check((await row('Pasaporte').getByRole('checkbox').getAttribute('aria-checked')) === 'true', 'migración: elemento marcado de lista antigua')
   await row('Cargador').getByRole('checkbox').click(); await page.waitForTimeout(200)
@@ -64,7 +63,7 @@ const check = (cond, msg) => { if (!cond) { failures++; process.exitCode = 1 } c
   check(await main().getByText('Idioma').first().isVisible(), 'migración: tipo de aprendizaje pasa a categoría')
   await go('/dia-a-dia/pendientes'); await page.getByRole('tab', { name: /Completados/ }).click()
   check(await main().getByText('Tarea antigua').isVisible(), 'migración: tarea hecha tiene estado «completada»')
-  await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(300)
+  await clearAll(page)
 
   /* ── B. Pendientes: CRUD, recurrencia, atrasos, filtros y orden ── */
   await go('/dia-a-dia/pendientes')
@@ -303,7 +302,7 @@ const check = (cond, msg) => { if (!cond) { failures++; process.exitCode = 1 } c
   /* ── N. Móvil: páginas nuevas sin desbordes ── */
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })
   mobile.on('pageerror', (e) => errors.push(e.message))
-  await mobile.goto(base + '/'); await mobile.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(await db())]); await mobile.reload()
+  await mobile.goto(base + '/'); await mobile.waitForTimeout(400); await seedLegacy(mobile, await db())
   for (const r of ['/dia-a-dia/mi-dia', '/dia-a-dia/calendario', '/dia-a-dia/pendientes', '/dia-a-dia/habitos', '/dia-a-dia/rutinas', '/metas/metas', '/metas/proyectos', '/espacio-creativo/listas', '/centro-de-control']) {
     await mobile.goto(base + r); await mobile.locator('main h1').first().waitFor({ timeout: 8000 }).catch(() => {}); await mobile.waitForTimeout(300)
     const over = await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

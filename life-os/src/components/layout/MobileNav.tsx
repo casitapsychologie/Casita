@@ -5,6 +5,7 @@ import { Home, Menu, Plus, Search, Sun, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { CasitaLogo } from '../illustrations/CasitaLogo'
 import { NavContent } from './Sidebar'
+import { StorageIndicator } from './StorageIndicator'
 import { openQuickAdd } from './QuickAdd'
 import { openSearch } from './SearchDialog'
 
@@ -98,6 +99,7 @@ export function MobileNav() {
               </div>
               <div className="overflow-y-auto px-3 pb-6">
                 <NavContent onNavigate={() => setDrawer(false)} />
+                <StorageIndicator className="mt-4 px-3 text-[0.72rem] text-ink-mute" onNavigate={() => setDrawer(false)} />
               </div>
             </div>
           </div>,

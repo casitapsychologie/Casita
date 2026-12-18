@@ -140,20 +140,33 @@ export const store = {
     if (current) await this.update(key, id, { favorite: !current.favorite } as Partial<RecordOf<K>>)
   },
 
-  /** Añade los registros que aún no existen (por ejemplo, al subir datos locales a la nube). */
-  async mergeAll(incoming: DataState): Promise<number> {
-    if (!adapter) return 0
-    let added = 0
+  /**
+   * Combina una copia con lo actual sin duplicar: los registros se comparan
+   * por su identificador estable; si existen, se conserva la versión más
+   * reciente.
+   */
+  async mergeAll(incoming: DataState): Promise<{ added: number; updated: number; unchanged: number }> {
+    const result = { added: 0, updated: 0, unchanged: 0 }
+    if (!adapter) return result
     const data = { ...snapshot.data } as Record<string, AnyRecord[]>
     for (const k of COLLECTION_KEYS) {
-      const existing = new Set(data[k].map((r) => r.id))
-      const fresh = (incoming[k] as AnyRecord[] ?? []).filter((r) => !existing.has(r.id)).map((r) => normalizeRecord(k, r))
-      for (const r of fresh) await adapter.upsert(k, r)
-      if (fresh.length) data[k] = [...data[k], ...fresh]
-      added += fresh.length
+      const current = new Map(data[k].map((r) => [r.id, r]))
+      for (const raw of (incoming[k] as AnyRecord[]) ?? []) {
+        const r = normalizeRecord(k, raw)
+        const existing = current.get(r.id)
+        if (existing && String(existing.updatedAt) >= String(r.updatedAt)) {
+          result.unchanged++
+          continue
+        }
+        await adapter.upsert(k, r)
+        current.set(r.id, r)
+        if (existing) result.updated++
+        else result.added++
+      }
+      data[k] = [...current.values()]
     }
     setData(data as unknown as DataState)
-    return added
+    return result
   },
 
   /** Reemplaza todo (importación de copia de seguridad). */

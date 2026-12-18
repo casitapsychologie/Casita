@@ -3,10 +3,10 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { ChevronDown, Home, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, Star } from 'lucide-react'
 import { CASITAS, TRANSVERSAL, UNIVERSES, sectionPath } from '@/config/universes'
 import { updateSettings, useSettings } from '@/data/settings'
-import { useStoreSnapshot } from '@/data/store'
 import { cn } from '@/lib/cn'
 import { CasitaLogo } from '../illustrations/CasitaLogo'
 import { openQuickAdd } from './QuickAdd'
+import { StorageIndicator } from './StorageIndicator'
 import { openSearch } from './SearchDialog'
 
 const linkBase = 'flex items-center gap-3 rounded-xl px-3 py-2 text-[0.88rem] transition'
@@ -102,7 +102,6 @@ export function NavContent({ collapsed = false, onNavigate }: { collapsed?: bool
 
 export function Sidebar() {
   const { sidebarCollapsed: collapsed } = useSettings()
-  const { mode } = useStoreSnapshot()
   return (
     <aside
       className={cn(
@@ -159,7 +158,7 @@ export function Sidebar() {
       {!collapsed && (
         <div className="border-t border-line px-5 py-4 text-[0.72rem] text-ink-mute">
           <p className="font-serif text-sm italic text-ink-soft">Mi vida, a mi manera.</p>
-          <p className="mt-1">{mode === 'cloud' ? 'Sincronizado en la nube' : 'Guardado en este dispositivo'}</p>
+          <StorageIndicator className="mt-1" />
         </div>
       )}
     </aside>

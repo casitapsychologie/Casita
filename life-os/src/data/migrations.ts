@@ -1,6 +1,7 @@
 import { COLLECTIONS } from '@/config/collections'
 import { nextOccurrence, isRecurring } from '@/lib/recurrence'
 import type { AnyRecord, CollectionKey, Item } from './types'
+import { asUuid, isUuid } from '@/lib/uuid'
 
 /**
  * Normalización de registros. Es idempotente: se aplica al cargar (datos de
@@ -91,6 +92,21 @@ export function normalizeRecord(key: CollectionKey, input: AnyRecord, patch?: Pa
       if (!r.category && typeof r.kind === 'string') r.category = r.kind === 'Lectura' ? 'Libro de formación' : r.kind
       delete r.kind
       break
+  }
+
+  // Identificadores: todo debe ser UUID (lo exige la base de datos en la nube).
+  // Los IDs antiguos se convierten de forma determinista, así sus relaciones siguen coincidiendo.
+  if (!isUuid(r.id)) r.id = asUuid(String(r.id))
+  for (const f of def.fields) {
+    const v = r[f.key]
+    if (f.type === 'relation' && typeof v === 'string' && v && !isUuid(v)) r[f.key] = asUuid(v)
+    if (f.type === 'items' && Array.isArray(v)) r[f.key] = (v as Item[]).map((it) => (isUuid(it.id) ? it : { ...it, id: asUuid(it.id) }))
+  }
+  if (key === 'routines' && r.completions && typeof r.completions === 'object') {
+    const c = r.completions as Record<string, string[]>
+    if (Object.values(c).some((ids) => ids.some((x) => !isUuid(x)))) {
+      r.completions = Object.fromEntries(Object.entries(c).map(([d, ids]) => [d, ids.map((x) => asUuid(x))]))
+    }
   }
 
   // Todos los registros tienen estado

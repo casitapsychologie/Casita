@@ -62,17 +62,7 @@ Los IDs generados en la migración son deterministas (`<idRegistro>-<posición>`
 
 | Modo | Dónde | Cuándo |
 |---|---|---|
-| Local (por defecto) | `localStorage` (`casita-life-os:data:v1`) para registros; IndexedDB para fotos | Sin variables de Supabase |
-| Nube | Supabase: tabla `entries` (`id`, `user_id`, `collection`, `data jsonb`) con seguridad por fila; bucket privado `photos` | Con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` y sesión iniciada |
+| Local (por defecto) | IndexedDB (`casita-life-os-data`): registros, cola de cambios, metadatos. Fotos en IndexedDB. | Siempre, con o sin Supabase |
+| Sincronizado (opcional) | Además, Supabase: tablas relacionales con RLS y bucket privado `photos` | Cuando la persona activa la sincronización y su sesión coincide con la cuenta vinculada |
 
-Como cada registro se guarda entero en `data jsonb`, los campos nuevos de la fase 3 **no necesitan cambiar la base de datos**. La migración del cliente se aplica igual con datos que vengan de Supabase.
-
-### Conectar Supabase más adelante
-
-1. Crea un proyecto en supabase.com.
-2. Ejecuta `supabase/migrations/0001_init.sql` en el *SQL Editor*.
-3. Añade la URL de la app en *Authentication → URL Configuration*.
-4. Crea `.env.local` a partir de `.env.example` con la URL y la clave **anon** (nunca la `service_role`).
-5. Reinicia la app, inicia sesión con el enlace mágico y, en Configuración, sube los datos locales a tu cuenta.
-
-El adaptador de Supabase existe pero no se ha probado contra un proyecto real: la app no simula sincronización. Mientras no haya credenciales, todo se guarda solo en el dispositivo y así lo indica la interfaz.
+La interfaz siempre lee y escribe en IndexedDB; la sincronización corre aparte. Detalles del esquema, la sincronización, la migración a la cuenta y las copias en [`SINCRONIZACION.md`](SINCRONIZACION.md). La migración del cliente (`migrations.ts`) también convierte ids antiguos a UUID estables.

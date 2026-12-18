@@ -1,3 +1,4 @@
+import { BackupReminder } from './BackupReminder'
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowRight, ArrowUp, Cloud, EyeOff, ImagePlus, Plus, SlidersHorizontal } from 'lucide-react'
@@ -175,6 +176,7 @@ export function HomePage() {
   return (
     <div className="animate-rise">
       <Hero />
+      <BackupReminder />
 
       <div className="mb-4 mt-10 flex items-center justify-between">
         <p className="eyebrow">Tu tablero</p>

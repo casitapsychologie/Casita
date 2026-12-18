@@ -1,4 +1,5 @@
 const { chromium } = require('playwright')
+const { readData, putRecord } = require('./lib.cjs')
 const base = (process.env.QA_URL || 'http://localhost:4173/') + '#'
 const S = require('node:os').tmpdir() + '/'
 const ok = (c, m) => { if (!c) process.exitCode = 1; console.log((c ? 'OK  ' : 'FAIL') + ' ' + m) }
@@ -14,7 +15,7 @@ const ok = (c, m) => { if (!c) process.exitCode = 1; console.log((c ? 'OK  ' : '
   await p.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await p.waitForTimeout(400)
   ok(await p.getByText(/Evaluación del/).isVisible(), 'la rueda muestra la evaluación guardada')
   // registro antiguo sin puntajes (simula el error previo)
-  await p.evaluate(() => { const k = 'casita-life-os:data:v1'; const d = JSON.parse(localStorage.getItem(k)); d.lifeWheel.push({ id: 'roto', date: '2020-01-01', createdAt: '2020', updatedAt: '2020' }); localStorage.setItem(k, JSON.stringify(d)) })
+  await putRecord(p, 'lifeWheel', { id: 'roto', date: '2020-01-01', createdAt: '2020', updatedAt: '2020' })
   await p.reload(); await p.waitForTimeout(500)
   ok(!(await p.getByText('Algo no salió bien').isVisible()), 'registros sin puntajes ya no rompen la rueda')
   // 2. Carta sellada
@@ -38,7 +39,7 @@ const ok = (c, m) => { if (!c) process.exitCode = 1; console.log((c ? 'OK  ' : '
   await p.goto(base + '/metas/proyectos'); await p.getByRole('button', { name: 'Nuevo proyecto' }).first().click(); await p.getByRole('dialog').locator('input').first().fill('Proyecto X'); await p.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await p.waitForTimeout(200)
   await p.getByRole('button', { name: /Proyecto X/ }).click(); await p.getByPlaceholder('Añadir pendiente a este proyecto…').fill('Tarea de X'); await p.keyboard.press('Enter'); await p.waitForTimeout(200)
   await p.getByRole('button', { name: 'Editar proyecto' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click(); await p.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).last().click(); await p.waitForTimeout(300)
-  const orphan = await p.evaluate(() => JSON.parse(localStorage.getItem('casita-life-os:data:v1')).tasks.find(t => t.title === 'Tarea de X'))
+  const orphan = (await readData(p)).tasks.find(t => t.title === 'Tarea de X')
   ok(orphan && !orphan.projectId, 'al eliminar un proyecto, su pendiente queda desvinculado (no se borra)')
   // 5. Categorías según tipo
   await p.goto(base + '/mi-vida/finanzas'); await p.getByRole('button', { name: 'Ingreso', exact: true }).click()
