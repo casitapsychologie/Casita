@@ -13,6 +13,7 @@ import { AgendaList, HabitCheckins, IntentionEditor, PrioritiesEditor, QuickTask
 import { RoutinesToday } from './RoutinesPage'
 import { HomeDueList } from '../life/HomeFamilyPages'
 import { formatShortDate } from '@/lib/dates'
+import { CycleDayCard } from '../cycle/CycleWidgets'
 import { plural } from '@/lib/format'
 
 function Block({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
@@ -148,6 +149,8 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
             </Button>
           )}
         </Block>
+
+        <CycleDayCard date={date} />
 
         <DayNotes date={date} />
       </div>

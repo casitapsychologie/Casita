@@ -10,6 +10,27 @@ import { cn } from '@/lib/cn'
 import { addDays, formatDayMonth, formatLongDate, formatMonthYear, formatTime, formatWeekday, monthGrid, parseISODate, todayISO, weekDays } from '@/lib/dates'
 import { Repeat2 } from 'lucide-react'
 import { AgendaList } from './widgets'
+import { Link } from 'react-router-dom'
+import { calendarMarks, type DayMark } from '@/features/cycle/cycleMath'
+import { useCyclePrefs } from '@/features/cycle/cycleData'
+import { PHASES } from '@/features/cycle/phases'
+
+const CYCLE_LABEL: Record<DayMark, string> = { period: 'Menstruación', predicted: 'Menstruación estimada', ovulation: 'Ovulación estimada' }
+
+/** Marca discreta de Mi ciclo: una línea, distinta de las citas y eventos. */
+function CycleBar({ mark, className }: { mark?: DayMark; className?: string }) {
+  if (!mark) return null
+  const color = mark === 'ovulation' ? PHASES.ovulatoria.ink : PHASES.menstrual.ink
+  return (
+    <span
+      data-cycle={mark}
+      aria-hidden
+      title={CYCLE_LABEL[mark]}
+      className={cn('block h-1 rounded-full', className)}
+      style={mark === 'period' ? { background: color } : { backgroundImage: `repeating-linear-gradient(90deg, ${color} 0 4px, transparent 4px 7px)` }}
+    />
+  )
+}
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
@@ -37,6 +58,13 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
   const from = view === 'mes' ? weeks[0][0] : view === 'semana' ? week[0] : selected
   const to = view === 'mes' ? weeks[weeks.length - 1][6] : view === 'semana' ? week[6] : selected
   const items = useMemo(() => agenda(data, from, to), [data, from, to])
+  const cyclePrefs = useCyclePrefs()
+  const cycle = useMemo(() => {
+    if (!cyclePrefs.inCalendar) return new Map<string, DayMark>()
+    const m = calendarMarks(data.periods, data.cycleDays, from, to, today)
+    if (!cyclePrefs.predictions) for (const [d, k] of m) if (k !== 'period') m.delete(d)
+    return m
+  }, [data.periods, data.cycleDays, from, to, today, cyclePrefs.inCalendar, cyclePrefs.predictions])
   const byDay = useMemo(() => {
     const map = new Map<string, AgendaItem[]>()
     for (const it of items) map.set(it.date, [...(map.get(it.date) ?? []), it])
@@ -100,8 +128,8 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
               <IconButton label={`${unit} siguiente`} onClick={() => shift(1)}><ChevronRight size={18} /></IconButton>
             </div>
           </header>
-          {view === 'semana' && <WeekView days={week} byDay={byDay} today={today} selected={selected} onSelect={setSelected} />}
-          {view === 'dia' && <DayView items={byDay.get(selected) ?? []} date={selected} />}
+          {view === 'semana' && <WeekView days={week} byDay={byDay} today={today} selected={selected} onSelect={setSelected} cycle={cycle} />}
+          {view === 'dia' && <DayView items={byDay.get(selected) ?? []} date={selected} cycle={cycle.get(selected)} />}
           {view === 'mes' && <>
           <div className="grid grid-cols-7 border-b border-line text-center">
             {WEEKDAYS.map((d) => <div key={d} className="py-2 text-[0.68rem] uppercase tracking-[0.14em] text-ink-mute">{d}</div>)}
@@ -119,10 +147,10 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
                       role="gridcell"
                       type="button"
                       aria-selected={isSel}
-                      aria-label={`${formatLongDate(d)}${dayItems.length ? `, ${dayItems.length} elementos` : ''}`}
+                      aria-label={`${formatLongDate(d)}${dayItems.length ? `, ${dayItems.length} elementos` : ''}${cycle.get(d) ? `, ${CYCLE_LABEL[cycle.get(d)!].toLowerCase()}` : ''}`}
                       onClick={() => setSelected(d)}
                       onDoubleClick={() => openEditor({ collection: 'events', initial: { date: d } })}
-                      className={cn('flex min-h-16 flex-col items-stretch gap-1 border-r border-line p-1.5 text-left transition last:border-r-0 sm:min-h-24 sm:p-2', !inMonth && 'bg-cream/60 text-ink-mute', isSel ? 'bg-[var(--u-bg)]' : 'hover:bg-cream')}
+                      className={cn('relative flex min-h-16 flex-col items-stretch gap-1 border-r border-line p-1.5 text-left transition last:border-r-0 sm:min-h-24 sm:p-2', !inMonth && 'bg-cream/60 text-ink-mute', isSel ? 'bg-[var(--u-bg)]' : 'hover:bg-cream')}
                     >
                       <span className={cn('flex h-6 w-6 items-center justify-center self-start rounded-full text-xs', d === today && 'bg-ink text-paper')}>
                         {parseISODate(d).getDate()}
@@ -138,6 +166,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
                         ))}
                         {dayItems.length > 3 && <span className="px-1 text-[0.65rem] text-ink-mute">+{dayItems.length - 3} más</span>}
                       </span>
+                      <CycleBar mark={cycle.get(d)} className="absolute inset-x-1.5 bottom-1" />
                     </button>
                   )
                 })}
@@ -150,6 +179,12 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
         <aside className="card h-fit p-5">
           <p className="eyebrow">Día seleccionado</p>
           <h2 className="mb-3 mt-1 font-serif text-[1.45rem] leading-tight">{formatLongDate(selected)}</h2>
+          {cycle.get(selected) && (
+            <p className="mb-3 flex items-center gap-2 text-sm">
+              <CycleBar mark={cycle.get(selected)} className="w-6" />
+              <Link to="/bienestar/mi-ciclo" className="text-ink-soft hover:text-ink">{CYCLE_LABEL[cycle.get(selected)!]}</Link>
+            </p>
+          )}
           <AgendaList items={selectedItems} showDate={false} emptyText="Nada en este día." />
           <div className="mt-4 flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => openEditor({ collection: 'events', initial: { date: selected } })}>Evento</Button>
@@ -158,6 +193,13 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
           <p className="mt-5 text-xs leading-relaxed text-ink-mute">
             Doble clic en un día del mes para crear un evento. Los elementos con <Repeat2 size={11} className="inline" aria-label="se repite" /> son repeticiones: al abrirlos editas toda la serie. El calendario reúne eventos, pendientes con fecha, fechas especiales, cumpleaños de tu familia, viajes, tareas del hogar, entregas de proyectos y vencimientos de documentos.
           </p>
+          {cyclePrefs.inCalendar && (
+            <ul className="mt-3 flex flex-col gap-1.5 text-xs text-ink-mute" aria-label="Marcas de Mi ciclo">
+              <li className="flex items-center gap-2"><CycleBar mark="period" className="w-6" />Menstruación registrada</li>
+              {cyclePrefs.predictions && <li className="flex items-center gap-2"><CycleBar mark="predicted" className="w-6" />Menstruación estimada (no es una certeza)</li>}
+              {cyclePrefs.predictions && <li className="flex items-center gap-2"><CycleBar mark="ovulation" className="w-6" />Ovulación estimada</li>}
+            </ul>
+          )}
         </aside>
       </div>
     </SectionLayout>
@@ -166,7 +208,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
 
 /* ───────── Vista semanal ───────── */
 
-function WeekView({ days, byDay, today, selected, onSelect }: { days: string[]; byDay: Map<string, AgendaItem[]>; today: string; selected: string; onSelect: (d: string) => void }) {
+function WeekView({ days, byDay, today, selected, onSelect, cycle }: { days: string[]; byDay: Map<string, AgendaItem[]>; today: string; selected: string; onSelect: (d: string) => void; cycle: Map<string, DayMark> }) {
   return (
     <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-7 sm:divide-x sm:divide-y-0" data-view="semana">
       {days.map((d) => {
@@ -177,6 +219,11 @@ function WeekView({ days, byDay, today, selected, onSelect }: { days: string[]; 
               <span className="text-[0.68rem] uppercase tracking-[0.14em] text-ink-mute">{formatWeekday(d, 'short').slice(0, 3)}</span>
               <span className={cn('flex h-7 w-7 items-center justify-center rounded-full font-serif text-lg', d === today && 'bg-ink text-paper')}>{parseISODate(d).getDate()}</span>
             </button>
+            {cycle.get(d) && (
+              <p className="flex items-center gap-1.5 px-3 pb-1 text-[0.68rem] text-ink-mute">
+                <CycleBar mark={cycle.get(d)} className="w-4" />{CYCLE_LABEL[cycle.get(d)!]}
+              </p>
+            )}
             <ul className="flex flex-col gap-1 px-2 pb-2">
               {items.map((it) => (
                 <li key={it.key}>
@@ -207,12 +254,15 @@ function WeekView({ days, byDay, today, selected, onSelect }: { days: string[]; 
 
 /* ───────── Vista diaria ───────── */
 
-function DayView({ items, date }: { items: AgendaItem[]; date: string }) {
+function DayView({ items, date, cycle }: { items: AgendaItem[]; date: string; cycle?: DayMark }) {
   const allDay = items.filter((i) => !i.time)
   const timed = items.filter((i) => i.time)
   const hours = Array.from(new Set([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, ...timed.map((i) => Number(i.time!.slice(0, 2)))])).sort((a, b) => a - b)
   return (
     <div className="p-4 sm:p-6" data-view="dia">
+      {cycle && (
+        <p className="mb-4 flex items-center gap-2 text-sm text-ink-soft"><CycleBar mark={cycle} className="w-6" />{CYCLE_LABEL[cycle]}</p>
+      )}
       <p className="eyebrow mb-2">Todo el día</p>
       {allDay.length ? <AgendaList items={allDay} showDate={false} /> : <p className="mb-2 text-sm text-ink-mute">Nada sin hora.</p>}
       <p className="eyebrow mb-2 mt-5">Por horas</p>

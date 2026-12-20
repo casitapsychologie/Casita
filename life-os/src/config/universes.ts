@@ -3,7 +3,7 @@ import {
   Sun, CalendarDays, ListChecks, Repeat, Clock, Target, FolderKanban, GraduationCap, LineChart, Compass,
   NotebookPen, HeartPulse, Stethoscope, Footprints, Soup, Bath, Flower2, Wallet, PiggyBank, ShoppingBasket,
   Gift, House, Users, Plane, CakeSlice, Sparkles, CircleDot, BookOpen, Images, Hourglass, Mail, StickyNote,
-  Lightbulb, List, Shapes, Archive, Gauge, RotateCcw, CalendarRange, Flag,
+  Lightbulb, List, Shapes, Archive, Gauge, RotateCcw, CalendarRange, Flag, Moon,
 } from 'lucide-react'
 import type { CollectionKey } from '@/data/types'
 
@@ -71,6 +71,7 @@ export const UNIVERSES: Universe[] = [
     tagline: 'Cuerpo, mente y emociones en equilibrio.',
     sections: [
       { slug: 'diario', title: 'Mi diario', description: 'Tu espacio de escritura personal.', icon: NotebookPen, collection: 'journal' },
+      { slug: 'mi-ciclo', title: 'Mi ciclo', description: 'Tu ciclo menstrual, sus fases y cómo te sientes en cada una. Solo en este dispositivo.', icon: Moon, collection: 'periods', custom: true },
       { slug: 'emociones', title: 'Mis emociones', description: 'Tu estado emocional día a día, con calendario y evolución.', icon: HeartPulse, collection: 'moods', custom: true },
       { slug: 'salud', title: 'Mi salud', description: 'Citas, controles, exámenes e información personal de salud.', icon: Stethoscope, collection: 'health' },
       { slug: 'movimiento', title: 'Movimiento y ejercicio', description: 'Tus actividades, con estadísticas por semana y por mes.', icon: Footprints, collection: 'workouts', custom: true },
@@ -150,7 +151,7 @@ export function pathForCollection(key: CollectionKey): string | undefined {
   if (key === 'budgets') return '/mi-vida/finanzas'
   const extra: Partial<Record<CollectionKey, string>> = {
     recipes: '/bienestar/alimentacion', familyEvents: '/mi-vida/familia', gifts: '/mi-vida/familia',
-    bookings: '/mi-vida/viajes', boards: '/mundo-interior/tablero-de-suenos', collectionItems: '/espacio-creativo/colecciones',
+    bookings: '/mi-vida/viajes', cycleDays: '/bienestar/mi-ciclo', boards: '/mundo-interior/tablero-de-suenos', collectionItems: '/espacio-creativo/colecciones',
   }
   return extra[key]
 }

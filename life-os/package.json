@@ -10,7 +10,7 @@
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "icons": "node scripts/generate-icons.cjs",
-    "qa": "node scripts/qa/routes.cjs && node scripts/qa/crud.cjs && node scripts/qa/flows.cjs && node scripts/qa/regress.cjs && node scripts/qa/focus.cjs && node scripts/qa/phase3.cjs && node scripts/qa/phase4.cjs && node scripts/qa/phase5.cjs && node scripts/qa/pin.cjs",
+    "qa": "node scripts/qa/routes.cjs && node scripts/qa/crud.cjs && node scripts/qa/flows.cjs && node scripts/qa/regress.cjs && node scripts/qa/focus.cjs && node scripts/qa/phase3.cjs && node scripts/qa/phase4.cjs && node scripts/qa/phase5.cjs && node scripts/qa/pin.cjs && node --experimental-strip-types --no-warnings scripts/qa/cycle-math.mjs && node scripts/qa/cycle.cjs",
     "qa:sync": "node scripts/qa/sync.cjs && node scripts/qa/rls.cjs"
   },
   "dependencies": {

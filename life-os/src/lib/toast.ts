@@ -15,7 +15,7 @@ export function toast(message: string, kind: ToastKind = 'info', action?: Toast[
   const t: Toast = { id: ++seq, kind, message, action }
   toasts = [...toasts, t].slice(-3)
   emit()
-  setTimeout(() => dismissToast(t.id), kind === 'error' ? 7000 : 4000)
+  setTimeout(() => dismissToast(t.id), kind === 'error' || action ? 8000 : 4000)
 }
 
 export function dismissToast(id: number) {

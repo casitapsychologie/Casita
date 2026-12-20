@@ -58,6 +58,8 @@ Todo el acceso a datos pasa por `src/data/store.ts` y un `DataAdapter`; los comp
 
 **Copias de seguridad.** Exportar e importar JSON (combinar sin duplicar o reemplazar), CSV por sección y recordatorio de copia en modo local.
 
+**Mi ciclo.** Mi bienestar → *Mi ciclo*: menstruaciones, registro diario, fases estimadas, calendario, historial y estadísticas. Sus registros **nunca se sincronizan** aunque haya una cuenta: solo viven en el dispositivo y en las copias que exportes. Detalles y cálculos en [`docs/DATOS.md`](docs/DATOS.md#mi-ciclo-solo-en-el-dispositivo).
+
 **Bloqueo con PIN (opcional).** Configuración → *Bloqueo con PIN*. Pide un PIN de 4 a 8 números al abrir y al volver tras más de 2 minutos en segundo plano; tras 5 intentos fallidos hay que esperar 30 segundos. Solo se guarda un resumen PBKDF2-SHA256 con sal en `localStorage` de ese dispositivo (no se sincroniza). Es una cortina contra miradas curiosas, **no cifra los datos**: la protección fuerte es el código o Face ID del dispositivo. Si se olvida, no hay recuperación: «Olvidé mi PIN» permite borrar los datos de ese dispositivo (`src/features/lock/`). La página incluye `noindex` para que los buscadores no la muestren.
 
 **Meteorología.** Es opcional: se activa en Configuración, pide permiso de ubicación y consulta Open-Meteo (servicio abierto, sin clave). La ubicación se guarda solo en el dispositivo.

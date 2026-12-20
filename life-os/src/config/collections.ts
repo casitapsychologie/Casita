@@ -54,6 +54,47 @@ export const NOTE_STATUSES = ['activa', 'archivada']
 
 export const EMOTIONS = ['Alegría', 'Calma', 'Gratitud', 'Ilusión', 'Cansancio', 'Ansiedad', 'Tristeza', 'Enojo', 'Miedo', 'Confusión']
 
+/* ───────── Mi ciclo ───────── */
+export const FLOW_LEVELS = ['Ninguno', 'Manchado', 'Ligero', 'Moderado', 'Abundante']
+export const FLOW_COLORS = ['Rojo vivo', 'Rojo oscuro', 'Marrón', 'Rosado']
+export const MUCUS_TYPES = ['Seco', 'Pegajoso', 'Cremoso', 'Acuoso', 'Elástico, como clara de huevo']
+export const OVULATION_SIGNS = ['Prueba de ovulación positiva', 'Prueba de ovulación negativa', 'Dolor de ovulación']
+export const APPETITE_LEVELS = ['Menos que de costumbre', 'Como siempre', 'Más que de costumbre', 'Con antojos']
+export const DIGESTION_SIGNS = ['Bien', 'Pesada', 'Gases', 'Estreñimiento', 'Diarrea', 'Náuseas']
+/** Escala 1–5 (energía, sueño, ánimo…) */
+export const LEVEL_LABELS = ['Muy bajo', 'Bajo', 'Medio', 'Bueno', 'Muy bueno']
+/** Escala 0–3 (síntomas) */
+export const SYMPTOM_LABELS = ['No', 'Leve', 'Moderado', 'Fuerte']
+
+/** Campos del registro diario, agrupados como en el formulario. */
+export const CYCLE_GROUPS: { title: string; fields: { key: string; label: string; scale: 'level' | 'symptom' }[] }[] = [
+  {
+    title: 'Estado físico',
+    fields: [
+      { key: 'energy', label: 'Energía', scale: 'level' },
+      { key: 'sleep', label: 'Calidad del sueño', scale: 'level' },
+      { key: 'pain', label: 'Dolor', scale: 'symptom' },
+      { key: 'bloating', label: 'Hinchazón', scale: 'symptom' },
+      { key: 'headache', label: 'Dolor de cabeza', scale: 'symptom' },
+      { key: 'breasts', label: 'Sensibilidad mamaria', scale: 'symptom' },
+      { key: 'acne', label: 'Acné', scale: 'symptom' },
+      { key: 'libido', label: 'Libido', scale: 'level' },
+    ],
+  },
+  {
+    title: 'Estado emocional',
+    fields: [
+      { key: 'mood', label: 'Estado de ánimo', scale: 'level' },
+      { key: 'motivation', label: 'Motivación', scale: 'level' },
+      { key: 'concentration', label: 'Concentración', scale: 'level' },
+      { key: 'irritability', label: 'Irritabilidad', scale: 'symptom' },
+      { key: 'anxiety', label: 'Ansiedad', scale: 'symptom' },
+      { key: 'sadness', label: 'Tristeza', scale: 'symptom' },
+      { key: 'sensitivity', label: 'Sensibilidad emocional', scale: 'symptom' },
+    ],
+  },
+]
+
 export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
   /* ───────────── 01 · Mi día a día ───────────── */
   tasks: {
@@ -268,6 +309,34 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
       photo, tags,
     ],
     empty: { title: 'Tu recetario', text: 'Guarda las recetas que te gustan y úsalas en el plan de la semana.' },
+  },
+  periods: {
+    key: 'periods', singular: 'menstruación', gender: 'f', view: 'list', titleField: 'start', dateField: 'start',
+    sort: { field: 'start', dir: 'desc' }, meta: ['start', 'end'],
+    fields: [date('Primer día', 'start', true), date('Último día', 'end'), notes()],
+    empty: { title: 'Aún no hay menstruaciones registradas', text: 'Registra el primer día de tu menstruación para empezar a conocer tu ciclo.' },
+  },
+  cycleDays: {
+    key: 'cycleDays', singular: 'registro del ciclo', gender: 'm', view: 'list', titleField: 'date', dateField: 'date', bodyField: 'notes',
+    sort: { field: 'date', dir: 'desc' }, meta: ['date', 'flow'],
+    fields: [
+      date('Fecha', 'date', true),
+      ...[
+        ['energy', 'Energía'], ['sleep', 'Calidad del sueño'], ['pain', 'Dolor'], ['bloating', 'Hinchazón'], ['headache', 'Dolor de cabeza'],
+        ['breasts', 'Sensibilidad mamaria'], ['acne', 'Acné'], ['libido', 'Libido'], ['mood', 'Estado de ánimo'], ['motivation', 'Motivación'],
+        ['concentration', 'Concentración'], ['irritability', 'Irritabilidad'], ['anxiety', 'Ansiedad'], ['sadness', 'Tristeza'],
+        ['sensitivity', 'Sensibilidad emocional'], ['cramps', 'Cólicos'],
+      ].map(([key, label]): FieldDef => ({ key, label, type: 'number', half: true })),
+      { key: 'appetite', label: 'Hambre y apetito', type: 'select', options: APPETITE_LEVELS, half: true },
+      { key: 'digestion', label: 'Digestión', type: 'multiselect', options: DIGESTION_SIGNS },
+      { key: 'flow', label: 'Sangrado', type: 'select', options: FLOW_LEVELS, half: true },
+      { key: 'color', label: 'Color del sangrado', type: 'select', options: FLOW_COLORS, half: true },
+      { key: 'mucus', label: 'Flujo cervical', type: 'select', options: MUCUS_TYPES, half: true },
+      { key: 'ovulation', label: 'Observaciones de ovulación', type: 'multiselect', options: OVULATION_SIGNS },
+      { key: 'temperature', label: 'Temperatura basal (°C)', type: 'number', half: true, step: 0.01 },
+      notes(),
+    ],
+    empty: { title: 'Sin registros diarios', text: 'Anota cómo te sientes: con el tiempo verás tus propios patrones.' },
   },
   selfcare: {
     key: 'selfcare', singular: 'momento de autocuidado', gender: 'm', view: 'list', titleField: 'title', dateField: 'date', filterField: 'kind',

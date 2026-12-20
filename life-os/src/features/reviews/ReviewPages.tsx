@@ -1,3 +1,4 @@
+import { WeeklyCycleSummary } from '../cycle/CycleWidgets'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -232,6 +233,7 @@ export function WeeklyResetPage() {
           ]}
         />
         <aside className="flex flex-col gap-5">
+          <WeeklyCycleSummary week={week} />
           <Panel title="La próxima semana" link={{ to: '/dia-a-dia/calendario', label: 'Calendario' }}>
             <AgendaList items={nextItems} emptyText="Nada agendado todavía." />
           </Panel>

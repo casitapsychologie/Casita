@@ -265,6 +265,7 @@ function AccountActions() {
 type Step = 'intro' | 'account' | 'confirm-email' | 'review' | 'importing' | 'done' | 'error'
 
 function ActivateWizard({ onClose }: { onClose: () => void }) {
+  const { data } = useStoreSnapshot()
   const session = useSession()
   const [step, setStep] = useState<Step>(session ? 'review' : 'intro')
   const [tab, setTab] = useState<'signup' | 'signin' | 'reset'>('signup')
@@ -448,6 +449,11 @@ function ActivateWizard({ onClose }: { onClose: () => void }) {
               ))}
             </ul>
           )}
+          {data.periods.length + data.cycleDays.length > 0 && (
+            <p className="rounded-xl border border-line bg-paper p-3 text-ink-soft">
+              <span className="font-medium text-ink">Mi ciclo no se sube:</span> tus {data.periods.length + data.cycleDays.length} registros de Mi ciclo se quedan solo en este dispositivo.
+            </p>
+          )}
           <p className="text-ink-soft">
             Se conservan las relaciones (pendientes de un proyecto, hitos de una meta…). Si tu cuenta ya tiene datos de otro dispositivo, se combinan sin duplicar. Tus datos
             locales no se borran.
@@ -619,6 +625,7 @@ export function PrivacyInfo() {
       <li><span className="font-medium text-ink">Modo local:</span> tu información se guarda en la base de datos de este navegador (IndexedDB). No se envía a ningún servidor ni se usa publicidad o analítica.</li>
       <li><span className="font-medium text-ink">Meteorología (opcional):</span> si la activas, se envían coordenadas aproximadas a Open-Meteo para consultar el clima.</li>
       <li><span className="font-medium text-ink">Sincronización (opcional):</span> solo con tu autorización. Los datos viajan por HTTPS a Supabase y cada fila está protegida con reglas de acceso (RLS) para que solo tu cuenta pueda verla. No es cifrado de extremo a extremo.</li>
+      <li><span className="font-medium text-ink">Mi ciclo:</span> tus menstruaciones y registros diarios nunca salen de este dispositivo. No se sincronizan aunque actives una cuenta; solo viajan en las copias de seguridad que exportas.</li>
       <li><span className="font-medium text-ink">Tus copias:</span> los archivos que exportas quedan donde tú los guardes; trátalos como documentos privados.</li>
     </ul>
   )

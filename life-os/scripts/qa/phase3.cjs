@@ -276,7 +276,7 @@ const check = (cond, msg) => { if (!cond) { failures++; process.exitCode = 1 } c
   await page.getByLabel('Intención del día').first().fill('Hoy elijo la calma'); await page.getByLabel('Intención del día').first().press('Enter')
   await page.getByLabel('Nueva pequeña victoria').fill('Terminé el informe'); await page.getByLabel('Nueva pequeña victoria').press('Enter'); await page.waitForTimeout(250)
   await page.reload(); await page.waitForTimeout(300)
-  check(await main().getByText('Terminé el informe').isVisible(), 'la victoria persiste al recargar')
+  check(await main().getByText('Terminé el informe').waitFor({ timeout: 5000 }).then(() => true, () => false), 'la victoria persiste al recargar')
   await go('/centro-de-control')
   check(await main().getByText('Terminé el informe').isVisible() && await main().getByText('Hoy elijo la calma').isVisible(), 'victorias e intención en el centro de control')
   check(await main().getByText('Mudanza').first().isVisible(), 'proyectos en curso en el centro de control')

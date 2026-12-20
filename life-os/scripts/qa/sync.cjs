@@ -90,6 +90,9 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
       lists: [{ id: uuid(8), title: 'Lista QA', items: [{ id: uuid(9), text: 'Pan', done: true }, { id: uuid(10), text: 'Leche', done: false }], ...m }],
       notes: [{ id: uuid(11), title: 'Nota QA', content: 'Hola', status: 'activa', ...m }],
       gratitude: [{ id: uuid(12), date: today, items: ['Café'], ...m }],
+      // Mi ciclo: nunca debe subirse
+      periods: [{ id: uuid(30), start: today, ...m }],
+      cycleDays: [{ id: uuid(31), date: today, energy: 3, flow: 'Ligero', ...m }],
     })
     // Y uno creado desde la interfaz, con foto
     await go(A, '/mundo-interior/recuerdos')
@@ -100,7 +103,7 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     await A.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await A.waitForTimeout(400)
     const localBefore = await readData(A)
     const localCount = Object.values(localBefore).reduce((s, a) => s + a.length, 0)
-    check(localCount === 9, `datos locales preparados (${localCount} registros: ${Object.entries(localBefore).map(([k, v]) => k + '=' + v.length).join(' ')})`)
+    check(localCount === 11, `datos locales preparados (${localCount} registros: ${Object.entries(localBefore).map(([k, v]) => k + '=' + v.length).join(' ')})`)
     check((await readStore(A, 'outbox')).length === 0, 'en modo local no se acumula nada para enviar')
 
     /* ── B1. Crear cuenta con verificación de correo ── */
@@ -138,6 +141,7 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     await A.getByRole('button', { name: 'Vincular este dispositivo' }).click()
     await A.getByRole('button', { name: /Subir 9 registros y activar/ }).waitFor()
     const reviewText = await A.getByRole('dialog').textContent()
+    check(/Mi ciclo no se sube/.test(reviewText) && !/Registro del ciclo|Menstruación/i.test(reviewText.replace(/Mi ciclo no se sube.*?dispositivo\./, '')), 'la revisión aclara que Mi ciclo no se sube y no lo cuenta')
     check(/Pendientes\s*2/.test(reviewText) && /Recuerdos\s*1/.test(reviewText), 'la revisión muestra los registros por sección' + (/Pendientes\s*2/.test(reviewText) ? '' : ': ' + reviewText))
     await A.getByRole('button', { name: /Subir 9 registros y activar/ }).click()
     await A.getByText('Sincronización activada. Todo quedó en tu cuenta.').waitFor({ timeout: 30000 })
@@ -147,6 +151,7 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     check(count('tasks') === 2 && count('goals') === 1 && count('projects') === 1 && count('notes') === 1, 'tablas principales con los conteos esperados')
     check(count('goal_milestones') === 2 && count('custom_list_items') === 2 && count('habit_logs') === 1, 'hijos (hitos, elementos de lista, registros de hábito) importados')
     check(count('module_records', "and collection = 'gratitude'") === 1 && count('module_records', "and collection = 'memories'") === 1, 'módulos sin tabla propia en module_records')
+    check(Number(sql("select count(*) from public.module_records where collection in ('periods', 'cycleDays')")) === 0, 'Mi ciclo no llegó al servidor al vincular')
     check(sql(`select project_id = '${uuid(4)}' and goal_id = '${uuid(1)}' from public.tasks where id = '${uuid(5)}'`) === 't', 'relación pendiente → proyecto → meta conservada')
     check(sql(`select goal_id from public.projects where id = '${uuid(4)}'`) === uuid(1), 'relación proyecto → meta conservada')
     check(sql(`select string_agg(done::text, ',' order by position) from public.goal_milestones where goal_id = '${uuid(1)}'`) === 'true,false', 'estado de los hitos conservado')
@@ -154,11 +159,18 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     await waitFor(() => sql(`select count(*) from storage.objects where name = '${U}/${photoId}.jpg'`) === '1', 15000)
     check(sql(`select count(*) from storage.objects where name = '${U}/${photoId}.jpg'`) === '1', 'la foto se subió a la carpeta privada de la cuenta')
     const after = await readData(A)
-    check(Object.values(after).reduce((s, a) => s + a.length, 0) === 9, 'los datos locales siguen intactos después de importar')
+    check(Object.values(after).reduce((s, a) => s + a.length, 0) === 11 && after.periods.length === 1 && after.cycleDays.length === 1, 'los datos locales (incluido Mi ciclo) siguen intactos después de importar')
     check((await A.getByTestId('storage-indicator').first().textContent()).includes('Sincronizado'), 'indicador: «Sincronizado entre tus dispositivos»')
     // Sin duplicados al sincronizar de nuevo
+    // Un registro nuevo de Mi ciclo con la cuenta ya vinculada
+    await go(A, '/bienestar/mi-ciclo')
+    await A.getByRole('button', { name: /Editar mi registro de hoy/ }).click()
+    await A.getByRole('dialog').getByRole('radio', { name: 'Estado de ánimo: Bueno' }).click()
+    await A.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click(); await A.waitForTimeout(400)
     await syncNow(A)
     check(count('tasks') === 2 && count('custom_list_items') === 2, 'sincronizar otra vez no duplica nada')
+    check(Number(sql("select count(*) from public.module_records where collection in ('periods', 'cycleDays')")) === 0, 'editar Mi ciclo con la cuenta vinculada tampoco lo sube')
+    check(!(await readStore(A, 'outbox')).some((o) => ['periods', 'cycleDays'].includes(o.collection)), 'Mi ciclo no queda en la cola de sincronización')
 
     /* ── B2. Segundo dispositivo: recuperar todo iniciando sesión ── */
     const ctxB = await browser.newContext({ viewport: { width: 820, height: 1180 } }) // iPad vertical
@@ -185,6 +197,7 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     check(dataB.tasks?.length === 2 && dataB.notes?.length === 2 && dataB.goals?.[0]?.milestones?.length === 2, 'el segundo dispositivo descargó todo y combinó su nota')
     check(dataB.lists?.[0]?.items?.map((i) => i.text + ':' + i.done).join() === 'Pan:true,Leche:false', 'listas con sus elementos y estados')
     check(dataB.habits?.[0]?.log?.includes(today), 'registro del hábito de hoy')
+    check(!(dataB.periods?.length) && !(dataB.cycleDays?.length), 'el segundo dispositivo no recibe nada de Mi ciclo')
     await go(B, '/mundo-interior/recuerdos')
     await waitFor(async () => (await B.locator('main img').count()) > 0, 10000)
     check((await B.locator('main img').count()) > 0, 'la foto se descarga en el otro dispositivo')

@@ -1,4 +1,4 @@
-import { COLLECTION_KEYS, type AnyRecord, type CollectionKey, type DataState } from '../types'
+import { COLLECTION_KEYS, isLocalOnly, type AnyRecord, type CollectionKey, type DataState } from '../types'
 import { normalizeRecord } from '../migrations'
 import { announceWrite, db, getMeta, getWorkspace, onExternalChange, patchMeta, type MigrationMeta, type OutboxRow, type SyncLink } from '../local/db'
 import type { DataAdapter } from './types'
@@ -101,7 +101,9 @@ export class IndexedDBAdapter implements DataAdapter {
 }
 
 /** Si el dispositivo está vinculado a una cuenta, registra los cambios pendientes de subir. */
-async function track(changes: Omit<OutboxRow, 'seq' | 'at'>[]) {
+async function track(all: Omit<OutboxRow, 'seq' | 'at'>[]) {
+  // Mi ciclo nunca entra en la cola de sincronización
+  const changes = all.filter((c) => !isLocalOnly(c.collection))
   if (!changes.length) return
   const link = await getMeta<SyncLink>('sync')
   if (!link) return

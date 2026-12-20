@@ -75,6 +75,25 @@ Los elementos de `steps`, `milestones` e `items` tienen la forma `{ id, text, do
 
 Las colecciones nuevas se sincronizan con Supabase por la tabla genérica `module_records` (sin cambios de esquema).
 
+## Mi ciclo (solo en el dispositivo)
+
+Código en `src/features/cycle/`. Dos colecciones, **nunca sincronizadas** (`LOCAL_ONLY_COLLECTIONS` en `src/data/types.ts`): no entran en la cola `outbox`, el motor de sincronización las ignora al subir, al bajar y al verificar, y se descartan si llegaran desde el servidor. Solo viajan en las copias JSON que exporta la usuaria.
+
+| Colección | Campos | Notas |
+|---|---|---|
+| `periods` | `start` (primer día, obligatorio), `end` (último día, opcional), `notes` | No se permiten fechas futuras, último día anterior al primero, menstruaciones que se cruzan ni registrar dos veces una menstruación en curso. |
+| `cycleDays` | `date` + escalas 1–5 (`energy`, `sleep`, `libido`, `mood`, `motivation`, `concentration`), escalas 0–3 (`pain`, `bloating`, `headache`, `breasts`, `acne`, `irritability`, `anxiety`, `sadness`, `sensitivity`, `cramps`), `appetite`, `digestion[]`, `flow`, `color`, `mucus`, `ovulation[]`, `temperature` (°C), `notes` | **Un registro por día**: guardar de nuevo la misma fecha actualiza el existente. Todo es opcional. |
+
+**Cálculos** (`cycleMath.ts`, funciones puras probadas en `scripts/qa/cycle-math.mjs`):
+
+- **Duración del ciclo**: no se escribe; va de un primer día al siguiente. Promedio con los últimos 6 ciclos; los de menos de 10 o más de 60 días se excluyen (probable registro faltante).
+- **Sin ciclos completos** se usan valores de referencia generales (28 días de ciclo, 5 de menstruación) y la app lo dice.
+- **Próxima menstruación**: último primer día + duración media, con una ventana de ±3 días (o ±la mitad de la variación entre ciclos). Si pasa la fecha, se indica el retraso; nunca se presenta como certeza.
+- **Ovulación**: estimada 14 días antes de la siguiente menstruación (mínimo 2 días después del sangrado). Si hay una prueba de ovulación positiva, se toma el día siguiente; si no, una subida de temperatura basal «3 sobre 6» (tres registros por encima del más alto de los seis anteriores, el tercero ≥ 0,2 °C) indica el día anterior a la subida.
+- **Fases**: menstrual (días de sangrado), folicular (hasta 2 días antes de la ovulación), ovulatoria (ovulación ±1 día) y lútea (hasta el final). Son estimaciones; los textos lo aclaran.
+
+**Integración sin duplicar**: Calendario (marcas propias, no eventos), Mi día (fase y acceso al mismo registro diario), Mi diario y Mis notas (entradas normales con la etiqueta `ciclo`, que Mi ciclo lista), Mi reinicio semanal (resumen opcional). Las preferencias de dónde mostrarlo viven en `localStorage` (`casita-life-os:cycle-prefs`).
+
 ## Migración de datos anteriores
 
 `src/data/migrations.ts` normaliza cada registro al cargar, crear y editar. Es idempotente. Convierte, entre otros:

@@ -6,6 +6,7 @@ import { ConfirmHost } from '../ui/Confirm'
 import { Toaster } from '../ui/Toaster'
 import { EditorHost } from '../records/RecordForm'
 import { QuickFormHost } from '../records/QuickForm'
+import { CycleDialogsHost } from '@/features/cycle/CycleDialogs'
 import { MobileNav, MobileTopBar } from './MobileNav'
 import { QuickAddHost } from './QuickAdd'
 import { SearchHost } from './SearchDialog'
@@ -39,6 +40,7 @@ export function AppShell() {
       <QuickAddHost />
       <EditorHost />
       <QuickFormHost />
+      <CycleDialogsHost />
       <ConfirmHost />
       <Toaster />
       <UpdatePrompt />

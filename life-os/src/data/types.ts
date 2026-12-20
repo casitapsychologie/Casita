@@ -26,7 +26,7 @@ export const COLLECTION_KEYS = [
   // 02 Metas y proyectos
   'goals', 'projects', 'learning', 'experiences',
   // 03 Bienestar
-  'journal', 'moods', 'health', 'workouts', 'meals', 'recipes', 'selfcare', 'gratitude',
+  'journal', 'moods', 'health', 'workouts', 'meals', 'recipes', 'selfcare', 'gratitude', 'periods', 'cycleDays',
   // 04 Mi vida
   'transactions', 'budgets', 'savings', 'shopping', 'wishlist', 'home', 'family', 'familyEvents', 'gifts', 'trips', 'bookings', 'specialDates',
   // 05 Mundo interior
@@ -38,6 +38,14 @@ export const COLLECTION_KEYS = [
 ] as const
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number]
+
+/**
+ * Colecciones que NUNCA salen del dispositivo: no entran en la cola de
+ * sincronización, no se suben ni se bajan aunque haya una cuenta vinculada.
+ * Solo viajan dentro de las copias de seguridad que la usuaria exporta.
+ */
+export const LOCAL_ONLY_COLLECTIONS: readonly CollectionKey[] = ['periods', 'cycleDays']
+export const isLocalOnly = (c: string) => (LOCAL_ONLY_COLLECTIONS as readonly string[]).includes(c)
 
 export type Priority = 'alta' | 'media' | 'baja'
 
@@ -284,6 +292,42 @@ export type HomeTask = BaseRecord & {
   notes?: string
 }
 
+/** Una menstruación: primer día y (cuando termina) último día. */
+export type Period = BaseRecord & { start: string; end?: string; notes?: string }
+
+/** Registro diario de Mi ciclo (todos los campos son opcionales salvo la fecha). */
+export type CycleDay = BaseRecord & {
+  date: string
+  // Estado físico (1–5: energía, sueño, libido · 0–3: síntomas)
+  energy?: number
+  sleep?: number
+  pain?: number
+  bloating?: number
+  headache?: number
+  breasts?: number
+  acne?: number
+  appetite?: string
+  digestion?: string[]
+  libido?: number
+  // Estado emocional
+  mood?: number
+  irritability?: number
+  anxiety?: number
+  sadness?: number
+  motivation?: number
+  concentration?: number
+  sensitivity?: number
+  // Menstruación y fertilidad
+  flow?: string
+  color?: string
+  cramps?: number
+  mucus?: string
+  ovulation?: string[]
+  /** Temperatura basal en °C */
+  temperature?: number
+  notes?: string
+}
+
 /** Tipos concretos para colecciones con lógica cruzada; el resto usa AnyRecord. */
 export type CollectionTypeMap = {
   routines: Routine
@@ -310,6 +354,8 @@ export type CollectionTypeMap = {
   dreams: Dream
   boards: Board
   home: HomeTask
+  periods: Period
+  cycleDays: CycleDay
 }
 
 export type RecordOf<K extends CollectionKey> = K extends keyof CollectionTypeMap ? CollectionTypeMap[K] : AnyRecord

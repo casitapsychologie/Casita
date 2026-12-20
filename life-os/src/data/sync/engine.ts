@@ -3,7 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { announceExternalChange, db, getMeta, patchMeta, setMeta, type OutboxRow, type SyncLink } from '../local/db'
 import { onLocalWrite, setLocalOwner } from '../adapters/indexeddb'
 import { normalizeRecord } from '../migrations'
-import { COLLECTION_KEYS, type AnyRecord, type CollectionKey } from '../types'
+import { COLLECTION_KEYS as ALL_KEYS, isLocalOnly, type AnyRecord, type CollectionKey } from '../types'
+
+/** Solo estas colecciones se sincronizan: Mi ciclo (LOCAL_ONLY_COLLECTIONS) nunca sale del dispositivo. */
+const COLLECTION_KEYS = ALL_KEYS.filter((c) => !isLocalOnly(c))
 import { getLocalPhoto, putLocalPhoto } from '../photos'
 import { getSettings, onSettingsChange, replaceSyncedSettings, syncedSettings } from '../settings'
 import { MAIN_TABLES, PUSH_ORDER, mapperFor, type ChildRows, type Row } from './mappers'
@@ -83,7 +86,11 @@ function collectionsByTable(): Map<string, CollectionKey[]> {
 /* ───────── Subida ───────── */
 
 async function push(remote: SupabaseRemote): Promise<{ failed: number; lastError?: string }> {
-  const entries = await db.outbox.orderBy('seq').toArray()
+  const queued = await db.outbox.orderBy('seq').toArray()
+  // Por seguridad: si algo de Mi ciclo llegara a la cola, se descarta sin subirlo
+  const stray = queued.filter((e) => isLocalOnly(e.collection))
+  if (stray.length) await db.outbox.bulkDelete(stray.map((e) => e.seq!))
+  const entries = queued.filter((e) => !isLocalOnly(e.collection))
   if (!entries.length) return { failed: 0 }
   // Último cambio por registro
   const latest = new Map<string, OutboxRow>()
@@ -188,7 +195,8 @@ async function rowsToDocs(remote: SupabaseRemote, c: CollectionKey, rows: Row[])
 }
 
 /** Aplica cambios remotos a IndexedDB respetando los cambios locales más recientes. */
-async function applyRemote(docs: RemoteDoc[], opts: { conflictReason?: string; force?: boolean } = {}): Promise<number> {
+async function applyRemote(incoming: RemoteDoc[], opts: { conflictReason?: string; force?: boolean } = {}): Promise<number> {
+  const docs = incoming.filter((d) => !isLocalOnly(d.collection))
   let changed = 0
   await db.transaction('rw', db.records, db.outbox, db.conflicts, async () => {
     for (const r of docs) {
@@ -410,7 +418,7 @@ export type ImportReport = { collection: CollectionKey; local: number; missing: 
 
 /** Cuántos registros hay en el dispositivo, por colección (para revisarlos antes de importar). */
 export async function localInventory(): Promise<{ collection: CollectionKey; count: number }[]> {
-  const rows = await db.records.toArray()
+  const rows = (await db.records.toArray()).filter((r) => !isLocalOnly(r.collection))
   const counts = new Map<CollectionKey, number>()
   for (const r of rows) counts.set(r.collection, (counts.get(r.collection) ?? 0) + 1)
   return [...counts].map(([collection, count]) => ({ collection, count })).sort((a, b) => b.count - a.count)
@@ -427,7 +435,7 @@ export async function linkAndImport(client: SupabaseClient, userId: string, emai
     const existing = await getMeta<SyncLink>('sync')
     if (existing && existing.userId !== userId) throw new Error('Este dispositivo ya está vinculado a otra cuenta.')
     await setMeta<SyncLink>('sync', { ...(existing ?? { cursors: {} }), userId, email, linkedAt: existing?.linkedAt ?? now })
-    const rows = await db.records.toArray()
+    const rows = (await db.records.toArray()).filter((r) => !isLocalOnly(r.collection))
     await db.records.bulkPut(rows.map((r) => ({ ...r, data: { ...r.data, ownerId: userId } })))
     await db.outbox.bulkAdd(rows.map((r) => ({ collection: r.collection, id: r.id, op: 'upsert' as const, at: now })))
   })

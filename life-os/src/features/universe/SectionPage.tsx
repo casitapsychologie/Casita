@@ -22,6 +22,8 @@ import { GratitudePage, HealthPage, MealsPage, MoodsPage, MovementPage, Selfcare
 type PageProps = { universe: Universe; section: Section }
 
 /** Páginas especializadas. Las demás secciones usan el motor genérico de registros. */
+import { CyclePage } from '../cycle/CyclePage'
+
 const CUSTOM: Record<string, ComponentType<PageProps>> = {
   'dia-a-dia/mi-dia': DayPage,
   'dia-a-dia/calendario': CalendarPage,
@@ -31,6 +33,7 @@ const CUSTOM: Record<string, ComponentType<PageProps>> = {
   'metas/metas': GoalsPage,
   'metas/proyectos': ProjectsPage,
   'metas/seguimiento': TrackingPage,
+  'bienestar/mi-ciclo': CyclePage,
   'bienestar/emociones': MoodsPage,
   'bienestar/movimiento': MovementPage,
   'bienestar/salud': HealthPage,
