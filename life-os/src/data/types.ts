@@ -80,6 +80,12 @@ export type CalendarEvent = BaseRecord & {
   notes?: string
   repeat?: Repeat
   repeatUntil?: string
+  /** Último día, para planes de varios días (vacaciones, viajes…). */
+  endDate?: string
+  /** Color de la franja en el calendario (clave de EVENT_COLORS). */
+  color?: string
+  /** Sticker que acompaña al evento. */
+  sticker?: string
 }
 
 export type DailyPriority = { text: string; done: boolean }
@@ -89,6 +95,8 @@ export type DailyPage = BaseRecord & {
   priorities: DailyPriority[]
   intention?: string
   notes?: string
+  /** Stickers puestos en ese día (ids de la biblioteca de stickers). */
+  stickers?: string[]
 }
 
 export type Habit = BaseRecord & {
@@ -368,6 +376,7 @@ export type NewRecord<K extends CollectionKey> = Omit<RecordOf<K>, 'id' | 'creat
 export type FieldType =
   | 'text' | 'textarea' | 'date' | 'time' | 'number' | 'money' | 'select'
   | 'tags' | 'checkbox' | 'rating' | 'photo' | 'relation' | 'url' | 'range' | 'lines' | 'items' | 'weekdays' | 'multiselect'
+  | 'color' | 'sticker'
 
 export type FieldDef = {
   /** Obligatorio salvo que otro campo tenga valor */
@@ -398,6 +407,8 @@ export type FieldDef = {
   /** Para 'range' y 'number': incremento y unidad mostrada. */
   step?: number
   unit?: string
+  /** Para fechas: no puede ser anterior a la fecha de este otro campo. */
+  notBefore?: string
 }
 
 export type CollectionView = 'list' | 'gallery' | 'journal'

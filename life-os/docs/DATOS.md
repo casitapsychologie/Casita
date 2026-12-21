@@ -22,8 +22,8 @@
 | Colección | Campos principales | Estados |
 |---|---|---|
 | `tasks` (Mis pendientes) | `title`, `notes` (descripción), `date` (fecha límite), `priority` (alta/media/baja), `category`, `repeat`, `history[]`, `projectId`, `goalId`, `done`, `doneAt` | `pendiente`, `en curso`, `completada` (`done` se sincroniza con el estado) |
-| `events` (Calendario) | `title`, `date`, `time`, `endTime`, `category`, `place`, `notes` (descripción), `repeat`, `repeatUntil`, `important` | `activo` |
-| `dailyPages` (Mi día) | `date`, `priorities[3]`, `intention`, `notes` | `activo` |
+| `events` (Calendario) | `title`, `date`, `endDate` (último día, para planes de varios días), `time`, `endTime`, `category`, `place`, `notes` (descripción), `repeat`, `repeatUntil`, `color` (franja: amarillo, rosa, coral, durazno, menta, cielo, lavanda, arena), `sticker`, `important` | `activo` |
+| `dailyPages` (Mi día) | `date`, `priorities[3]`, `intention`, `notes`, `stickers[]` (hasta 8 por día) | `activo` |
 | `wins` (Pequeñas victorias) | `title`, `date` | `activo` |
 | `habits` (Mis hábitos) | `title`, `frequency` (`diario` o `dias`), `days[]` (0 = lunes … 6 = domingo), `log[]` (fechas cumplidas), `why`, `archived` | `activo` |
 | `routines` (Mis rutinas) | `title`, `moment` (Mañana, Noche, Trabajo, Fin de semana…), `duration`, `steps[]` (elementos ordenados), `completions{fecha: [idPaso]}` | `activo` |
@@ -35,6 +35,10 @@
 | `lists` (Mis listas) | `title`, `items[]`, `template` (reutilizable) | `activo` |
 
 Los elementos de `steps`, `milestones` e `items` tienen la forma `{ id, text, done?, date? }`.
+
+**Planes de varios días.** Un evento con `endDate` es un solo registro: el calendario lo dibuja como una franja de color que cruza los días (cortada por semanas) y cada día cubierto lo muestra como «día N de M». En Inicio y en los resúmenes aparece una sola vez. Si se repite, cada repetición dura lo mismo. Los viajes con fecha de inicio y fin también se ven como franja. `endDate` no puede ser anterior a `date`; si es igual, se guarda como evento de un día.
+
+**Stickers.** Son dibujos originales incluidos en la app (no se descargan de internet). El selector sugiere los del mes y avisa de las celebraciones cercanas (Nochebuena, velitas, Reyes, Día de la Madre y del Padre, Día de los Niños, Amor y amistad, Halloween…). Los del día se guardan en `dailyPages.stickers`; el de un evento, en `events.sticker`. Con la sincronización activa viajan en la columna `extra`, sin cambios en la base de datos.
 
 ## Cálculos
 

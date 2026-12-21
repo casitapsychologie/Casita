@@ -9,6 +9,9 @@ import { toast } from '@/lib/toast'
 import { Spinner } from './Primitives'
 import { ItemsEditor, WeekdaysInput } from './ItemsEditor'
 import type { Item } from '@/data/types'
+import { EVENT_COLORS, EVENT_COLOR_KEYS } from '@/config/eventColors'
+import { Sticker, StickerGrid, stickerLabel } from '@/components/stickers/Sticker'
+import { todayISO } from '@/lib/dates'
 
 export function FieldShell({ label, htmlFor, error, help, children, required, className }: {
   label: string; htmlFor?: string; error?: string; help?: string; children: ReactNode; required?: boolean; className?: string
@@ -137,6 +140,10 @@ export function FieldInput({ field, value, onChange, error }: InputProps) {
       return shell(<RelationSelect id={id} field={field} value={value as string | undefined} onChange={onChange} />)
     case 'photo':
       return shell(<PhotoInput value={value as string | undefined} onChange={onChange} />)
+    case 'color':
+      return shell(<ColorInput label={field.label} value={value as string | undefined} onChange={onChange} />)
+    case 'sticker':
+      return shell(<StickerInput value={value as string | undefined} onChange={onChange} />)
     default:
       return shell(<input id={id} type="text" className="input" placeholder={field.placeholder} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} {...invalid} />)
   }
@@ -292,6 +299,74 @@ export function PhotoInput({ value, onChange }: { value?: string; onChange: (v?:
           {busy ? <Spinner /> : <ImagePlus size={22} strokeWidth={1.4} />}
           {busy ? 'Guardando foto…' : 'Añadir fotografía'}
         </button>
+      )}
+    </div>
+  )
+}
+
+/** Muestras de color (paleta suave de las franjas del calendario). */
+function ColorInput({ label, value, onChange }: { label: string; value?: string; onChange: (v: unknown) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        role="radio"
+        aria-checked={!value}
+        onClick={() => onChange(undefined)}
+        className={cn('flex h-9 items-center rounded-full border px-3 text-xs text-ink-soft transition', !value ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-ink-soft')}
+      >
+        Sin color
+      </button>
+      {EVENT_COLOR_KEYS.map((k) => {
+        const c = EVENT_COLORS[k]
+        const on = value === k
+        return (
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            data-color={k}
+            onClick={() => onChange(k)}
+            className={cn('flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition', on ? 'border-ink ring-1 ring-ink' : 'border-transparent hover:border-ink-soft')}
+            style={{ background: c.bg, color: c.ink }}
+          >
+            {c.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Un sticker opcional: se elige en una cuadrícula que se despliega aquí mismo. */
+function StickerInput({ value, onChange }: { value?: string; onChange: (v: unknown) => void }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {value && <Sticker id={value} size={44} />}
+        <button type="button" className="rounded-full border border-line px-3.5 py-2 text-sm hover:border-ink-soft" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? 'Cerrar stickers' : value ? 'Cambiar sticker' : 'Elegir sticker'}
+        </button>
+        {value && (
+          <button type="button" className="rounded-full px-3 py-2 text-sm text-ink-soft hover:bg-ink/5" onClick={() => onChange(undefined)}>
+            Quitar «{stickerLabel(value)}»
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="max-h-80 overflow-y-auto rounded-2xl border border-line p-3">
+          <StickerGrid
+            date={todayISO()}
+            size={48}
+            selected={value ? [value] : []}
+            onToggle={(id) => {
+              onChange(id === value ? undefined : id)
+              setOpen(false)
+            }}
+          />
+        </div>
       )}
     </div>
   )

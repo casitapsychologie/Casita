@@ -17,7 +17,7 @@ export function prioritiesOf(page?: DailyPage): DailyPriority[] {
 }
 
 /** Guarda en la página del día; la crea si todavía no existe. */
-export async function saveDaily(date: string, patch: Partial<Pick<DailyPage, 'priorities' | 'intention' | 'notes'>>) {
+export async function saveDaily(date: string, patch: Partial<Pick<DailyPage, 'priorities' | 'intention' | 'notes' | 'stickers'>>) {
   const existing = store.getSnapshot().data.dailyPages.find((p) => p.date === date)
   if (existing) await store.update('dailyPages', existing.id, patch)
   else await store.create('dailyPages', { date, priorities: EMPTY_PRIORITIES, ...patch })

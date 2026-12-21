@@ -14,6 +14,7 @@ import { RoutinesToday } from './RoutinesPage'
 import { HomeDueList } from '../life/HomeFamilyPages'
 import { formatShortDate } from '@/lib/dates'
 import { CycleDayCard } from '../cycle/CycleWidgets'
+import { DayStickers } from './DayStickers'
 import { plural } from '@/lib/format'
 
 function Block({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
@@ -62,9 +63,15 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
         </div>
       </div>
 
-      <div className="mb-5 rounded-[var(--radius-card)] border border-line bg-paper px-6 py-5">
-        <p className="eyebrow mb-1.5">Intención</p>
-        <IntentionEditor date={date} large />
+      <div className="mb-5 grid gap-5 rounded-[var(--radius-card)] border border-line bg-paper px-6 py-5 md:grid-cols-[1fr_auto] md:items-start">
+        <div>
+          <p className="eyebrow mb-1.5">Intención</p>
+          <IntentionEditor date={date} large />
+        </div>
+        <section aria-label="Stickers del día" className="md:max-w-[22rem] md:border-l md:border-line md:pl-5">
+          <p className="eyebrow mb-2">Stickers del día</p>
+          <DayStickers date={date} size={60} />
+        </section>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">

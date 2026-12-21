@@ -71,10 +71,20 @@ export type AgendaItem = {
   recurring?: boolean
   category?: string
   path?: string
+  /** Color de la franja (clave de EVENT_COLORS). */
+  color?: string
+  sticker?: string
+  /** Planes de varios días: primer y último día, y qué día es este (1 = el primero). */
+  span?: { start: string; end: string; day: number; days: number }
+}
+
+export type AgendaOptions = {
+  /** Repite los planes de varios días en cada día que cubren (calendario). Si no, solo aparecen una vez. */
+  eachDay?: boolean
 }
 
 /** Reúne todo lo que tiene fecha entre `from` y `to` (inclusive), en todos los módulos. */
-export function agenda(data: DataState, from: string, to: string): AgendaItem[] {
+export function agenda(data: DataState, from: string, to: string, opts: AgendaOptions = {}): AgendaItem[] {
   const items: AgendaItem[] = []
   const inRange = (d?: string) => Boolean(d && d >= from && d <= to)
   const push = (r: AnyRecord, collection: CollectionKey, date: string, kind: AgendaKind, extra: Partial<AgendaItem> = {}) =>
@@ -89,12 +99,27 @@ export function agenda(data: DataState, from: string, to: string): AgendaItem[] 
       ...extra,
     })
 
+  // Planes de varios días: un elemento por cada día cubierto (o solo el primero visible)
+  const pushSpan = (r: AnyRecord, collection: CollectionKey, start: string, end: string, kind: AgendaKind, extra: Partial<AgendaItem>) => {
+    const days = diffDays(start, end) + 1
+    const first = start < from ? from : start
+    const last = end > to ? to : end
+    for (let d = first; d <= last; d = addDays(d, 1)) {
+      const day = diffDays(start, d) + 1
+      push(r, collection, d, kind, { ...extra, time: day === 1 ? extra.time : undefined, span: { start, end, day, days } })
+      if (!opts.eachDay) break
+    }
+  }
+
   // Eventos: las repeticiones se calculan, no se duplican registros
   for (const e of data.events) {
     if (!e.date) continue
     const recurring = isRecurring(e.repeat)
-    for (const d of occurrencesBetween(e.date, e.repeat, from, to, e.repeatUntil || undefined)) {
-      push(e, 'events', d, 'evento', { time: e.time, important: e.important, recurring, category: e.category })
+    const extra = { time: e.time, important: e.important, recurring, category: e.category, color: e.color, sticker: e.sticker }
+    const length = e.endDate && e.endDate > e.date ? diffDays(e.date, e.endDate) : 0
+    for (const d of occurrencesBetween(e.date, e.repeat, length ? addDays(from, -length) : from, to, e.repeatUntil || undefined)) {
+      if (length) pushSpan(e, 'events', d, addDays(d, length), 'evento', extra)
+      else push(e, 'events', d, 'evento', extra)
     }
   }
   // Pendientes: la fecha actual, las ocurrencias ya cumplidas y las próximas de la serie
@@ -128,7 +153,11 @@ export function agenda(data: DataState, from: string, to: string): AgendaItem[] 
     if (b) for (const d of yearly(b)) push(p, 'family', d, 'cumpleaños', { title: `Cumpleaños de ${p.title}`, important: true })
   }
   for (const t of data.trips) {
-    if (inRange(t.start)) push(t, 'trips', t.start!, 'viaje', { title: `Viaje: ${t.title}`, important: true })
+    if (!t.start) continue
+    const extra = { title: `Viaje: ${t.title}`, important: true, color: 'cielo' }
+    if (t.end && t.end > t.start) {
+      if (t.start <= to && t.end >= from) pushSpan(t, 'trips', t.start, t.end, 'viaje', extra)
+    } else if (inRange(t.start)) push(t, 'trips', t.start, 'viaje', extra)
   }
   for (const h of data.home) if (inRange(h.next as string)) push(h, 'home', h.next as string, 'hogar')
   for (const g of data.goals) if (inRange(g.deadline) && g.status !== 'alcanzada') push(g, 'goals', g.deadline!, 'meta', { title: `Meta: ${g.title}` })

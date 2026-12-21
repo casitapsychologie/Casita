@@ -44,6 +44,8 @@ export function validate(fields: FieldDef[], values: Values): Record<string, str
       if (Number.isNaN(n)) errors[f.key] = 'Escribe un número válido.'
       else if (f.min !== undefined && n < f.min) errors[f.key] = `El valor mínimo es ${f.min}.`
       else if (f.max !== undefined && n > f.max) errors[f.key] = `El valor máximo es ${f.max}.`
+    } else if (f.notBefore && typeof v === 'string' && v && typeof values[f.notBefore] === 'string' && v < String(values[f.notBefore])) {
+      errors[f.key] = 'No puede ser antes de la fecha de inicio.'
     } else if (f.type === 'url' && typeof v === 'string' && v.trim() && !/^https?:\/\/\S+$/i.test(v.trim())) {
       errors[f.key] = 'El enlace debe empezar por http:// o https://'
     }
@@ -60,6 +62,9 @@ function clean(fields: FieldDef[], values: Values): Values {
     if (f.type === 'items' && Array.isArray(v)) out[f.key] = v.map((it) => ({ ...it, text: String(it.text ?? '').trim() })).filter((it) => it.text)
     // Los campos ocultos por showWhen no se guardan
     if (f.showWhen && !f.showWhen.values.includes(String(values[f.showWhen.field] ?? ''))) out[f.key] = undefined
+    // Una fecha final igual a la inicial no aporta nada: el evento es de un solo día
+    if (f.notBefore && out[f.key] && out[f.key] === out[f.notBefore]) out[f.key] = undefined
+    if ((f.type === 'color' || f.type === 'sticker') && !out[f.key]) out[f.key] = undefined
   }
   if (values.frequency === 'dias' && Array.isArray(values.days) && !values.days.length) out.frequency = 'diario'
   return out
@@ -181,9 +186,9 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
           <>
             {existing && (
               <>
-                <IconButton label="Eliminar" onClick={remove} className="mr-auto text-danger hover:bg-danger/10 hover:text-danger">
-                  <Trash2 size={18} />
-                </IconButton>
+                <Button variant="ghost" onClick={remove} icon={<Trash2 size={17} />} className="mr-auto text-danger hover:bg-danger/10 hover:text-danger">
+                  Eliminar
+                </Button>
                 <IconButton label={values.favorite ? 'Quitar de favoritos' : 'Marcar como favorito'} onClick={() => setValues((v) => ({ ...v, favorite: !v.favorite }))}>
                   <Star size={18} fill={values.favorite ? 'currentColor' : 'none'} />
                 </IconButton>

@@ -12,6 +12,7 @@ export function formatMeta(def: CollectionDef, key: string, record: AnyRecord, d
   if (!field) return String(v)
   switch (field.type) {
     case 'date':
+      if (key === 'endDate') return `Hasta el ${formatShortDate(String(v))}`
       return `${field.label === 'Fecha' || field.label === 'Fecha límite' ? '' : field.label + ': '}${formatShortDate(String(v))}`
     case 'time':
       return formatTime(String(v))
@@ -37,6 +38,8 @@ export function formatMeta(def: CollectionDef, key: string, record: AnyRecord, d
       return `${items.length} ${items.length === 1 ? 'paso' : 'pasos'}`
     }
     case 'weekdays':
+    case 'color':
+    case 'sticker':
       return null
     case 'relation': {
       const target = (data[field.relation!] as AnyRecord[]).find((r) => r.id === v)

@@ -10,6 +10,8 @@ import { toast } from '@/lib/toast'
 import { isRecurring, REPEAT_LABELS } from '@/lib/recurrence'
 import type { Habit, Task } from '@/data/types'
 import { cn } from '@/lib/cn'
+import { eventColor } from '@/config/eventColors'
+import { Sticker } from '@/components/stickers/Sticker'
 import { formatDayMonth, formatTime, formatWeekday, relativeDay, todayISO, weekDays, WEEKDAY_INITIALS } from '@/lib/dates'
 import { prioritiesOf, saveDaily, useDailyPage } from './daily'
 
@@ -95,11 +97,15 @@ export function AgendaList({ items, showDate = true, emptyText }: { items: Agend
                   {formatDayMonth(it.date)}
                 </span>
               )}
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: u ? CASITAS[u.casita].ink : '#8f867d' }} />
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: eventColor(it.color)?.ink ?? (u ? CASITAS[u.casita].ink : '#8f867d') }} />
               <span className="min-w-0 flex-1">
-                <span className={cn('block truncate text-[0.95rem]', it.done && 'text-ink-mute line-through')}>{it.title}</span>
+                <span className={cn('flex items-center gap-1.5 text-[0.95rem]', it.done && 'text-ink-mute line-through')}>
+                  <span className="truncate">{it.title}</span>
+                  {it.sticker && <Sticker id={it.sticker} size={20} />}
+                </span>
                 <span className="text-xs text-ink-mute">
                   {KIND_LABEL[it.kind]}
+                  {it.span ? ` · día ${it.span.day} de ${it.span.days} (hasta el ${formatDayMonth(it.span.end)})` : ''}
                   {it.time ? ` · ${formatTime(it.time)}` : ''}
                   {it.recurring && <Repeat2 size={11} className="ml-1.5 inline align-[-1px]" aria-label="Se repite" />}
                 </span>

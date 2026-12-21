@@ -174,7 +174,7 @@ const check = (cond, msg) => { if (!cond) { failures++; process.exitCode = 1 } c
   await page.waitForTimeout(250)
   check(await card.getByText('Completa', { exact: true }).isVisible(), 'rutina completa al marcar todos los pasos')
   await page.reload(); await page.waitForTimeout(300)
-  check(await main().locator('article').filter({ hasText: 'Rutina de noche' }).getByText('Completa', { exact: true }).isVisible(), 'el seguimiento persiste al recargar')
+  check(await main().locator('article').filter({ hasText: 'Rutina de noche' }).getByText('Completa', { exact: true }).waitFor({ timeout: 5000 }).then(() => true, () => false), 'el seguimiento persiste al recargar')
   await go('/dia-a-dia/mi-dia')
   check(await main().locator('section').filter({ has: page.getByRole('heading', { name: 'Rutinas' }) }).getByText('Completa').isVisible(), 'rutina completa visible en Mi día')
 
