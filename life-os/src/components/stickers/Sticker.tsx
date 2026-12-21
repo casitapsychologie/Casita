@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Check, Plus, Trash2 } from 'lucide-react'
 import { confirmAction } from '@/components/ui/Confirm'
 import { useCollection } from '@/data/store'
@@ -8,67 +8,29 @@ import { Button } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
 import { cn } from '@/lib/cn'
 import { addDays, formatDayMonth } from '@/lib/dates'
-import { STICKER_CATEGORIES, STICKER_MAP, STICKERS, stickerDay, type StickerCategory, type StickerDef } from './art'
+import { STICKER_CATEGORIES, STICKER_MAP, STICKERS, stickerDay, stickerImage, type StickerCategory, type StickerDef } from './art'
 import { countUses, customRef, customTitle, isCustom, removeCustomSticker, useCustomSticker } from './custom'
 import { StickerMaker } from './StickerMaker'
 
 type StickerProps = { id: string; size?: number; className?: string; decorative?: boolean }
 
 /** Un sticker, de la biblioteca o hecho por la usuaria. */
-export function Sticker(props: StickerProps) {
-  return isCustom(props.id) ? <PhotoSticker {...props} /> : <DrawnSticker {...props} />
-}
-
-function PhotoSticker({ id, size = 40, className, decorative }: StickerProps) {
-  const s = useCustomSticker(id)
-  if (!s) return null
+export function Sticker({ id, size = 40, className, decorative }: StickerProps) {
+  const own = useCustomSticker(id)
+  const src = own?.image ?? stickerImage(id)
+  if (!src) return null
   return (
     <img
-      src={s.image}
-      alt={decorative ? '' : s.title}
+      src={src}
+      alt={decorative ? '' : stickerLabel(id)}
       width={size}
       height={size}
       draggable={false}
       data-sticker={id}
       style={{ width: className?.includes('w-') ? undefined : size, height: className?.includes('h-') ? undefined : size }}
-      className={cn('shrink-0 object-contain drop-shadow-[0_1.5px_1.5px_rgba(74,58,48,0.28)]', className)}
+      // Las fotos llevan borde blanco y una sombra suave; las acuarelas van como pintadas en la página
+      className={cn('shrink-0 object-contain', own && 'drop-shadow-[0_1.5px_1.5px_rgba(74,58,48,0.28)]', className)}
     />
-  )
-}
-
-/** Dibujo de la biblioteca, con su borde blanco recortado y una sombra suave. */
-function DrawnSticker({ id, size = 40, className, decorative }: StickerProps) {
-  const fid = `stk${useId().replace(/[^a-zA-Z0-9]/g, '')}`
-  const s = STICKER_MAP[id]
-  if (!s) return null
-  return (
-    <svg
-      viewBox="-5 -5 74 74"
-      width={size}
-      height={size}
-      className={cn('shrink-0 overflow-visible', className)}
-      data-sticker={id}
-      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': s.label })}
-    >
-      {!decorative && <title>{s.label}</title>}
-      <defs>
-        <filter id={fid} x="-25%" y="-25%" width="150%" height="150%" colorInterpolationFilters="sRGB">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="grown" />
-          <feFlood floodColor="#ffffff" result="white" />
-          <feComposite in="white" in2="grown" operator="in" result="outline" />
-          <feGaussianBlur in="grown" stdDeviation="1.4" result="blur" />
-          <feOffset in="blur" dy="1.3" result="drop" />
-          <feFlood floodColor="#4A3A30" floodOpacity="0.22" result="shade" />
-          <feComposite in="shade" in2="drop" operator="in" result="shadow" />
-          <feMerge>
-            <feMergeNode in="shadow" />
-            <feMergeNode in="outline" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-      <g filter={`url(#${fid})`}>{s.art}</g>
-    </svg>
   )
 }
 

@@ -26,7 +26,18 @@ async function run(ctx, label, touch, photo) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   const cdp = touch ? await ctx.newCDPSession(page) : null
   const ok = (cond, msg) => check(cond, `${label}: ${msg}`)
-  const click = (loc) => (touch ? loc.tap() : loc.click())
+  // Con la máquina muy cargada, el navegador emulado a veces recibe el toque y no genera el clic
+  // (llegan pointerdown y pointerup, pero no click). Solo en ese caso se repite, y se avisa.
+  await page.addInitScript(() => { window.__clicks = 0; window.addEventListener('click', () => window.__clicks++, true) })
+  const click = async (loc) => {
+    if (!touch) return loc.click()
+    const clicks = () => page.evaluate(() => window.__clicks)
+    const n = await clicks()
+    await loc.tap()
+    if (await until(async () => (await clicks()) !== n, 1000)) return
+    console.log(`     (${label}: el emulador no generó el clic; se repite el toque)`)
+    await loc.tap()
+  }
   const go = async (r) => { await page.goto(base + r); await page.locator('main h1').first().waitFor(); await page.waitForTimeout(300) }
   const dlg = () => page.getByRole('dialog').last()
   const day = async () => (await readData(page)).dailyPages?.find((p) => p.date === TODAY)
@@ -127,6 +138,20 @@ async function run(ctx, label, touch, photo) {
   ok((await page.locator('[data-placed]').count()) === 3 && JSON.stringify((await day()).placed) === saved, 'todo sigue en su lugar al recargar')
   ok((await day()).priorities[0].text === 'Llamar a mamá', 'decorar no toca lo escrito en el día')
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'la página no se desborda a los lados')
+
+  // La biblioteca completa se ve (ninguna imagen rota) y queda guardada para usarse sin internet
+  await click(btn('Cambiar stickers'))
+  const library = new Set(), broken = []
+  for (const tab of ['Navidad y Reyes', 'Fechas que celebramos', 'Estaciones', 'Planes y momentos', 'Frases']) {
+    await click(dlg().getByRole('tab', { name: tab }))
+    const imgs = dlg().locator('img[data-sticker]')
+    await until(() => imgs.evaluateAll((l) => l.length > 0 && l.every((i) => i.complete)))
+    for (const i of await imgs.evaluateAll((l) => l.map((x) => ({ id: x.dataset.sticker, ok: x.naturalWidth > 0 })))) { library.add(i.id); if (!i.ok) broken.push(i.id) }
+  }
+  ok(library.size === 50 && !broken.length, `se ven los ${library.size} stickers de la biblioteca` + (broken.length ? ': faltan ' + broken : ''))
+  const sw = await page.request.get(ROOT + 'sw.js').then((r) => r.text())
+  ok((sw.match(/\.webp/g) || []).length === 50, 'los 50 quedan disponibles sin conexión')
+  await click(dlg().getByRole('button', { name: 'Listo' }))
 
   // Fuera del modo decorar, un sticker encima de un campo no estorba
   const field = page.locator('[data-card="prioridades"] input').first()

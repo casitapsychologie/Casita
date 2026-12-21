@@ -50,6 +50,8 @@ export function Dialog({ open, onClose, title, eyebrow, children, footer, size =
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     requestAnimationFrame(() => {
+      // Si ya se está escribiendo en otro campo, no se le quita el cursor
+      if (panel.current?.contains(document.activeElement) && document.activeElement !== panel.current) return
       const target = panel.current?.querySelector<HTMLElement>('[data-autofocus], input, textarea, select')
       target?.focus()
     })
