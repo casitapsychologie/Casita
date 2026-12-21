@@ -142,15 +142,32 @@ async function run(ctx, label, touch, photo) {
   // La biblioteca completa se ve (ninguna imagen rota) y queda guardada para usarse sin internet
   await click(btn('Cambiar stickers'))
   const library = new Set(), broken = []
-  for (const tab of ['Navidad y Reyes', 'Fechas que celebramos', 'Estaciones', 'Planes y momentos', 'Frases']) {
-    await click(dlg().getByRole('tab', { name: tab }))
+  for (const tab of ['Colombia', 'Dichos colombianos', 'Frases', 'Humor negro', 'Música y carretera', 'Plata', 'Francia', 'Planes y momentos', 'Estaciones', 'Fechas que celebramos', 'Navidad y Reyes']) {
+    await click(dlg().getByRole('tab', { name: tab, exact: true }))
     const imgs = dlg().locator('img[data-sticker]')
+    // Las imágenes cargan al acercarse; aquí se piden todas de una vez
+    await imgs.evaluateAll((l) => l.forEach((i) => (i.loading = 'eager')))
     await until(() => imgs.evaluateAll((l) => l.length > 0 && l.every((i) => i.complete)))
     for (const i of await imgs.evaluateAll((l) => l.map((x) => ({ id: x.dataset.sticker, ok: x.naturalWidth > 0 })))) { library.add(i.id); if (!i.ok) broken.push(i.id) }
   }
-  ok(library.size === 50 && !broken.length, `se ven los ${library.size} stickers de la biblioteca` + (broken.length ? ': faltan ' + broken : ''))
+  ok(library.size === 142 && !broken.length, `se ven los ${library.size} stickers de la biblioteca` + (broken.length ? ': faltan ' + broken : ''))
+  // Buscador: por nombre (sin tildes) y por categoría
+  const search = dlg().getByLabel('Buscar un sticker')
+  ok(!(await search.evaluate((el) => el === document.activeElement)), 'al abrir no salta el teclado')
+  await search.fill('sombrero vueltiao')
+  ok((await dlg().locator('img[data-sticker]').count()) === 1, 'el buscador encuentra por nombre')
+  await search.fill('musica')
+  ok((await dlg().locator('img[data-sticker]').count()) === 14, 'y por categoría, sin importar las tildes')
+  await search.fill('zzz')
+  ok(await seen(dlg().getByText('No hay stickers con «zzz».')), 'si no hay resultados lo dice')
+  await search.fill('marranito')
+  await click(dlg().getByRole('button', { name: 'Marranito alcancía' }))
+  ok(await until(async () => (await day()).stickers.includes('marranito')), 'un sticker nuevo se pone desde el buscador')
+  await click(dlg().getByRole('button', { name: 'Marranito alcancía' }))
+  ok(await until(async () => !(await day()).stickers.includes('marranito')), 'y se quita tocándolo otra vez')
+  await search.fill('')
   const sw = await page.request.get(ROOT + 'sw.js').then((r) => r.text())
-  ok((sw.match(/\.webp/g) || []).length === 50, 'los 50 quedan disponibles sin conexión')
+  ok((sw.match(/\.webp/g) || []).length === 142, 'los 142 quedan disponibles sin conexión')
   await click(dlg().getByRole('button', { name: 'Listo' }))
 
   // Fuera del modo decorar, un sticker encima de un campo no estorba

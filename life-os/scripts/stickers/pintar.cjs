@@ -3,6 +3,7 @@
  * Cada dibujo se arma aquí con formas propias (lienzo de 120 × 120) y un filtro
  * que imita el pigmento: borde irregular, textura de papel y color acumulado en
  * la orilla. Se guardan como imagen porque ese filtro sería lento en un iPad.
+ * La segunda tanda de dibujos está en pack2.cjs.
  *
  *   node scripts/stickers/pintar.cjs          pinta todos
  *   node scripts/stickers/pintar.cjs cafe te  pinta algunos
@@ -16,7 +17,7 @@ const OUT = path.join(__dirname, '../../src/assets/stickers')
 const FONT = path.join(__dirname, '../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-italic.woff2')
 const P = {
   tinta: '#4a4038', terra: '#bd6a4c', rosa: '#d9a09a', palo: '#e8c6bd', vino: '#87404a', oliva: '#87906a', pino: '#4d6354', salvia: '#aab89c',
-  oro: '#cf9f4c', trigo: '#e2c58d', crema: '#f1e2cb', azul: '#8a9fb3', noche: '#51657c', marino: '#33455a', cielo: '#b9cbd8', arena: '#dcc4a2', cafe: '#6f4d3a', lila: '#a795ae', durazno: '#e0a681',
+  oro: '#cf9f4c', trigo: '#e2c58d', crema: '#f1e2cb', azul: '#8a9fb3', noche: '#51657c', marino: '#33455a', cielo: '#b9cbd8', arena: '#dcc4a2', cafe: '#6f4d3a', lila: '#a795ae', durazno: '#e0a681', uva: '#806a8c',
 }
 
 /* ── Pinceles ── */
@@ -117,6 +118,8 @@ Object.assign(D, {
   'frase-merezco': () => redonda('palo', 0.85) + letra(['Me lo', 'merezco'], 52, 27) + rama(60, 96, 24, -20, 'oliva', 3, 9) + rama(60, 96, 24, 200, 'oliva', 3, 9) + t('vino', corazon(60, 96, 0.32)),
 })
 
+Object.assign(D, require('./pack2.cjs')({ w, t, s, g, rot, rep, polar, oval, caja, hoja, rama, flor, baya, corazon, estrellita, llama, vapor, nube, redonda, trazo, P }))
+
 /** Filtros de pigmento: ocho variantes para que ninguna mancha se repita igual. */
 const filtros = rep(8, (i) => `
   <filter id="p${i}" filterUnits="userSpaceOnUse" x="-60" y="-60" width="240" height="240" color-interpolation-filters="sRGB">
@@ -145,7 +148,15 @@ const filtros = rep(8, (i) => `
   const made = []
   for (const id of ids) {
     seed = [...id].reduce((a, c) => a + c.charCodeAt(0), 0)
-    await page.evaluate((h) => { document.getElementById('z').innerHTML = h }, `<svg width="640" height="640" viewBox="-4 -4 128 128"><defs>${filtros}<mask id="ojos"><path d="M0 0H120V120H0Z" fill="#fff"/><path d="M18 69Q31 56 47 71Q32 82 18 69ZM69 71Q85 56 98 68Q84 82 69 71Z" fill="#000"/></mask></defs>${D[id]()}</svg>`)
+    await page.evaluate((h) => {
+      document.getElementById('z').innerHTML = h
+      // La letra de la segunda tanda se agranda hasta llenar su espacio
+      for (const el of document.querySelectorAll('.fit')) {
+        const b = el.getBBox(), d = el.dataset
+        const k = Math.min(d.w / b.width, d.h / b.height)
+        el.setAttribute('transform', `translate(${d.x - k * (b.x + b.width / 2)} ${d.y - k * (b.y + b.height / 2)}) scale(${k})`)
+      }
+    }, `<svg width="640" height="640" viewBox="-4 -4 128 128"><defs>${filtros}<mask id="ojos"><path d="M0 0H120V120H0Z" fill="#fff"/><path d="M18 69Q31 56 47 71Q32 82 18 69ZM69 71Q85 56 98 68Q84 82 69 71Z" fill="#000"/></mask></defs>${D[id]()}</svg>`)
     await page.locator('p').evaluate((el) => (el.style.display = 'none'))
     const png = (await page.screenshot({ omitBackground: true })).toString('base64')
     const url = await page.evaluate(async (b64) => {
