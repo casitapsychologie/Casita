@@ -7,9 +7,10 @@ const IMAGES = import.meta.glob<string>('../../assets/stickers/*.webp', { eager:
 
 export const stickerImage = (id: string): string | undefined => IMAGES[`../../assets/stickers/${id}.webp`]
 
-export type StickerCategory = 'colombia' | 'dichos' | 'frases' | 'humor' | 'musica' | 'plata' | 'francia' | 'planes' | 'estaciones' | 'fiestas' | 'navidad'
+export type StickerCategory = 'fiesta' | 'colombia' | 'dichos' | 'frases' | 'humor' | 'musica' | 'plata' | 'francia' | 'planes' | 'estaciones' | 'fiestas' | 'navidad'
 
 export const STICKER_CATEGORIES: { key: StickerCategory; label: string }[] = [
+  { key: 'fiesta', label: 'Fiesta y Año Nuevo' },
   { key: 'colombia', label: 'Colombia' },
   { key: 'dichos', label: 'Dichos colombianos' },
   { key: 'frases', label: 'Frases' },
@@ -202,6 +203,41 @@ export const STICKERS: StickerDef[] = [
   { id: 'fr-jourapres', label: 'Un jour après l’autre', category: 'francia' },
   // Más planes
   { id: 'tarde-pelicula', label: 'Tarde de película', category: 'planes' },
+  // Fiesta y Año Nuevo
+  { id: 'fuegos', label: 'Fuegos artificiales', category: 'fiesta', months: [12, 1], day: '12-31', occasion: 'Fin de año' },
+  { id: 'uvas', label: 'Las doce uvas', category: 'fiesta', months: [12, 1], day: '12-31', occasion: 'Fin de año' },
+  { id: 'doce-campanadas', label: 'Casi las doce', category: 'fiesta', months: [12, 1], day: '12-31', occasion: 'Fin de año' },
+  { id: 'champana', label: 'Champaña', category: 'fiesta', months: [12, 1], day: '12-31', occasion: 'Fin de año' },
+  { id: 'calzones-amarillos', label: 'Calzones amarillos', category: 'fiesta', months: [12, 1] },
+  { id: 'lentejas', label: 'Lentejas para la abundancia', category: 'fiesta', months: [12, 1] },
+  { id: 'maleta-ano', label: 'Maleta de los viajes', category: 'fiesta', months: [12, 1] },
+  { id: 'ano-viejo', label: 'Quema del año viejo', category: 'fiesta', months: [12, 1] },
+  { id: 'espigas-trigo', label: 'Espigas de la buena suerte', category: 'fiesta', months: [12, 1] },
+  { id: 'tamal', label: 'Tamal', category: 'fiesta', months: [12, 1] },
+  { id: 'bengala', label: 'Bengala', category: 'fiesta', months: [12, 1] },
+  { id: 'bola-disco', label: 'Bola de disco', category: 'fiesta' },
+  { id: 'globos', label: 'Globos', category: 'fiesta' },
+  { id: 'confeti', label: 'Confeti', category: 'fiesta' },
+  { id: 'coctel', label: 'Coctelito', category: 'fiesta' },
+  { id: 'tacones', label: 'Tacones', category: 'fiesta' },
+  { id: 'baile', label: 'A bailar', category: 'fiesta' },
+  { id: 'parlante', label: 'Parlante', category: 'fiesta' },
+  { id: 'gorro-fiesta', label: 'Gorrito de fiesta', category: 'fiesta' },
+  { id: 'labial', label: 'Labial rojo', category: 'fiesta' },
+  { id: 'fiesta-feliz', label: '¡Feliz año nuevo!', category: 'fiesta', months: [12, 1], day: '12-31', occasion: 'Fin de año' },
+  { id: 'fiesta-2027', label: '¡Hola, 2027!', category: 'fiesta', months: [12, 1], day: '12-31', occasion: 'Fin de año' },
+  { id: 'fiesta-chao', label: 'Chao, año viejo', category: 'fiesta', months: [12, 1] },
+  { id: 'fiesta-berraca', label: 'Año nuevo, misma berraca', category: 'fiesta', months: [12, 1] },
+  { id: 'fiesta-deseos', label: 'Doce uvas, doce deseos', category: 'fiesta', months: [12, 1] },
+  { id: 'fiesta-estesi', label: 'Este año sí es', category: 'fiesta', months: [12, 1] },
+  { id: 'fiesta-bonneannee', label: 'Bonne année !', category: 'fiesta', months: [12, 1] },
+  { id: 'fiesta-rumba', label: '¡Hoy hay rumba!', category: 'fiesta' },
+  { id: 'fiesta-salud', label: '¡Salud!', category: 'fiesta' },
+  { id: 'fiesta-sante', label: 'Santé !', category: 'fiesta' },
+  { id: 'fiesta-ultima', label: 'La última y nos vamos', category: 'fiesta' },
+  { id: 'fiesta-bailado', label: 'Lo bailado nadie me lo quita', category: 'fiesta' },
+  { id: 'fiesta-tarde', label: 'Llego tarde pero divina', category: 'fiesta' },
+  { id: 'fiesta-amanecer', label: 'Hasta que amanezca', category: 'fiesta' },
 ]
 
 export const STICKER_MAP: Record<string, StickerDef> = Object.fromEntries(STICKERS.map((s) => [s.id, s]))
