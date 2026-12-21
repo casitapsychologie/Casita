@@ -27,6 +27,8 @@ export type Settings = {
   weather: { enabled: boolean; lat?: number; lon?: number; place?: string }
   coverPhotoId?: string
   sidebarCollapsed: boolean
+  /** Guirnalda y colores del mes (preferencia de este dispositivo). */
+  monthDecor: boolean
   /** Última edición de las preferencias que se sincronizan. */
   updatedAt?: string
 }
@@ -42,6 +44,7 @@ const defaults: Settings = {
   hiddenWidgets: [],
   weather: { enabled: false },
   sidebarCollapsed: false,
+  monthDecor: true,
 }
 
 function load(): Settings {

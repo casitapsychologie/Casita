@@ -89,6 +89,13 @@ export function SettingsPage() {
         </ul>
       </Block>
 
+      <Block title="Decoración del mes" description="Una guirnalda distinta cada mes en Inicio, Mi día y Calendario. Solo cambia en este dispositivo.">
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-paper px-3.5 py-3 text-sm sm:max-w-sm">
+          <input type="checkbox" className="h-4 w-4 accent-[var(--u-ink)]" checked={settings.monthDecor} onChange={(e) => updateSettings({ monthDecor: e.target.checked })} />
+          Mostrar la guirnalda del mes
+        </label>
+      </Block>
+
       <Block id="meteorologia" title="Meteorología" description="Usa tu ubicación para mostrar el clima en el inicio. Los datos vienen de Open-Meteo, un servicio abierto; tu ubicación solo se guarda en este dispositivo.">
         {settings.weather.enabled ? (
           <div className="flex flex-wrap items-center gap-3">

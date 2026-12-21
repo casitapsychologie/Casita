@@ -1,4 +1,5 @@
 import { BackupReminder } from './BackupReminder'
+import { MonthGarland } from '@/components/decor/MonthGarland'
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDown, ArrowRight, ArrowUp, Cloud, EyeOff, ImagePlus, Plus, SlidersHorizontal } from 'lucide-react'
@@ -175,6 +176,7 @@ export function HomePage() {
 
   return (
     <div className="animate-rise">
+      <MonthGarland month={Number(today.slice(5, 7))} className="-mt-3 mb-2" />
       <Hero />
       <BackupReminder />
 

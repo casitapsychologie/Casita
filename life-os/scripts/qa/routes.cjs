@@ -1,6 +1,6 @@
 const { chromium } = require('playwright')
 const base = (process.env.QA_URL || 'http://localhost:4173/') + '#'
-const routes = ['/', '/centro-de-control', '/reinicio-semanal', '/balance-mensual', '/cierre-de-ano', '/favoritos', '/ajustes', '/ruta-falsa', '/dia-a-dia/inexistente']
+const routes = ['/', '/centro-de-control', '/reinicio-semanal', '/balance-mensual', '/album-del-mes', '/cierre-de-ano', '/favoritos', '/ajustes', '/ruta-falsa', '/dia-a-dia/inexistente']
 const universes = {
  'dia-a-dia': ['mi-dia','calendario','pendientes','habitos','rutinas'],
  'metas': ['metas','proyectos','aprendizaje','seguimiento','experiencias'],

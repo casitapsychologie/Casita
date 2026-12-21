@@ -385,6 +385,7 @@ export function searchAll(data: DataState, query: string, limit = 60): SearchRes
   if (q.length < 2) return []
   const results: SearchResult[] = []
   for (const key of COLLECTION_KEYS) {
+    if (key === 'customStickers') continue // son imágenes: se buscan en el selector de stickers
     const def = COLLECTIONS[key]
     for (const r of data[key] as AnyRecord[]) {
       const sealed = key === 'futureLetters' && String(r.openOn ?? '') > todayISO()

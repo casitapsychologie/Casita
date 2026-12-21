@@ -259,6 +259,8 @@ async function mergeDuplicateDailyPages() {
       merged.notes = [merged.notes, r.data.notes].filter(Boolean).join('\n\n') || undefined
       const stickers = Array.from(new Set([...((merged.stickers as string[]) ?? []), ...((r.data.stickers as string[]) ?? [])]))
       merged.stickers = stickers.length ? stickers : undefined
+      const placed = [...((merged.placed as { k: string }[]) ?? []), ...((r.data.placed as { k: string }[]) ?? [])]
+      merged.placed = placed.length ? placed.filter((p, i) => placed.findIndex((q) => q.k === p.k) === i) : undefined
       const a = (merged.priorities as { text: string; done: boolean }[]) ?? []
       const b = (r.data.priorities as { text: string; done: boolean }[]) ?? []
       merged.priorities = [0, 1, 2].map((i) => (a[i]?.text ? a[i] : b[i] ?? a[i] ?? { text: '', done: false }))

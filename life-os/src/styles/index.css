@@ -94,8 +94,23 @@
 }
 .animate-rise { animation: rise 0.35s ease-out both; }
 
+/* Guirnalda del mes: se mece apenas */
+@keyframes swing {
+  from { transform: rotate(-3.5deg); }
+  to { transform: rotate(3.5deg); }
+}
+.garland-swing { transform-origin: 50% 0; animation: swing 3.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .garland-swing { animation: none; }
+}
+
 /* Color del universo activo (se sobreescribe por página) */
 :root {
   --u-bg: #f5ede5;
   --u-ink: #8a6440;
+}
+
+/* Mientras se decora la página, la barra de decorar ocupa el lugar de la navegación. */
+body:has([data-sheet='decorar']) nav[aria-label='Navegación rápida'] {
+  visibility: hidden;
 }

@@ -15,6 +15,9 @@ type Props = {
   style?: CSSProperties
 }
 
+/** Diálogos abiertos, en orden: el teclado solo le responde al de encima. */
+const stack: symbol[] = []
+
 /** Diálogo accesible: hoja inferior en celular, ventana centrada en escritorio. */
 export function Dialog({ open, onClose, title, eyebrow, children, footer, size = 'md', style }: Props) {
   const panel = useRef<HTMLDivElement>(null)
@@ -24,7 +27,10 @@ export function Dialog({ open, onClose, title, eyebrow, children, footer, size =
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement as HTMLElement | null
+    const me = Symbol('dialog')
+    stack.push(me)
     const onKey = (e: KeyboardEvent) => {
+      if (stack[stack.length - 1] !== me) return
       if (e.key === 'Escape') closeRef.current()
       if (e.key === 'Tab' && panel.current) {
         const f = panel.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
@@ -48,7 +54,9 @@ export function Dialog({ open, onClose, title, eyebrow, children, footer, size =
       target?.focus()
     })
     return () => {
+      // Se retira al final del turno: si no, un mismo Escape cerraría también el de abajo
       document.removeEventListener('keydown', onKey)
+      setTimeout(() => stack.splice(stack.indexOf(me), 1))
       document.body.style.overflow = overflow
       previous?.focus?.()
     }

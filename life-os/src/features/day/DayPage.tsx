@@ -15,11 +15,14 @@ import { HomeDueList } from '../life/HomeFamilyPages'
 import { formatShortDate } from '@/lib/dates'
 import { CycleDayCard } from '../cycle/CycleWidgets'
 import { DayStickers } from './DayStickers'
+import { StickerSheet } from './StickerLayer'
+import { MonthGarland } from '@/components/decor/MonthGarland'
 import { plural } from '@/lib/format'
 
-function Block({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
+/** `card` identifica la tarjeta para poder pegarle stickers encima. */
+function Block({ title, card, children, action }: { title: string; card: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <section className="card p-5 sm:p-6">
+    <section data-card={card} className="card p-5 sm:p-6">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="font-serif text-[1.45rem]">{title}</h2>
         {action}
@@ -31,6 +34,7 @@ function Block({ title, children, action }: { title: string; children: React.Rea
 
 export function DayPage({ universe, section }: { universe: Universe; section: Section }) {
   const [date, setDate] = useState(todayISO())
+  const [decorating, setDecorating] = useState(false)
   const data = useData()
   const today = todayISO()
   const isToday = date === today
@@ -48,6 +52,7 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
 
   return (
     <SectionLayout universe={universe} section={section}>
+      <MonthGarland month={Number(date.slice(5, 7))} className="-mt-4 mb-4" />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1">
           <IconButton label="Día anterior" onClick={() => setDate((d) => addDays(d, -1))}><ChevronLeft size={18} /></IconButton>
@@ -63,27 +68,28 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
         </div>
       </div>
 
-      <div className="mb-5 grid gap-5 rounded-[var(--radius-card)] border border-line bg-paper px-6 py-5 md:grid-cols-[1fr_auto] md:items-start">
+      <StickerSheet date={date} decorating={decorating} onDone={() => setDecorating(false)}>
+      <div data-card="intencion" className="mb-5 grid gap-5 rounded-[var(--radius-card)] border border-line bg-paper px-6 py-5 md:grid-cols-[1fr_auto] md:items-start">
         <div>
           <p className="eyebrow mb-1.5">Intención</p>
           <IntentionEditor date={date} large />
         </div>
         <section aria-label="Stickers del día" className="md:max-w-[22rem] md:border-l md:border-line md:pl-5">
           <p className="eyebrow mb-2">Stickers del día</p>
-          <DayStickers date={date} size={60} />
+          <DayStickers date={date} size={60} decorating={decorating} onDecorate={() => setDecorating(true)} />
         </section>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Block title="Tres prioridades">
+        <Block card="prioridades" title="Tres prioridades">
           <PrioritiesEditor date={date} />
         </Block>
 
-        <Block title="Agenda" action={<Button size="sm" variant="ghost" icon={<Plus size={14} />} onClick={() => openEditor({ collection: 'events', initial: { date } })}>Agendar</Button>}>
+        <Block card="agenda" title="Agenda" action={<Button size="sm" variant="ghost" icon={<Plus size={14} />} onClick={() => openEditor({ collection: 'events', initial: { date } })}>Agendar</Button>}>
           <AgendaList items={dayAgenda} showDate={false} emptyText="Sin citas ni fechas especiales este día." />
         </Block>
 
-        <Block title="Pendientes" action={<Link to="/dia-a-dia/pendientes" className="text-xs text-ink-soft hover:text-ink">Ver todos</Link>}>
+        <Block card="pendientes" title="Pendientes" action={<Link to="/dia-a-dia/pendientes" className="text-xs text-ink-soft hover:text-ink">Ver todos</Link>}>
           {overdue.length > 0 && (
             <div className="mb-2">
               <p className="eyebrow mt-1 !text-danger">Atrasados</p>
@@ -108,7 +114,7 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
         </Block>
 
         {reminders.length > 0 && (
-          <Block title="Se acercan" action={<Link to="/mi-vida/fechas-especiales" className="text-xs text-ink-soft hover:text-ink">Fechas especiales</Link>}>
+          <Block card="acercan" title="Se acercan" action={<Link to="/mi-vida/fechas-especiales" className="text-xs text-ink-soft hover:text-ink">Fechas especiales</Link>}>
             <ul className="flex flex-col gap-1.5 text-sm">
               {reminders.map((r) => (
                 <li key={r.collection + r.id}>
@@ -121,19 +127,19 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
           </Block>
         )}
 
-        <Block title="Hábitos" action={<Link to="/dia-a-dia/habitos" className="text-xs text-ink-soft hover:text-ink">Ver estadísticas</Link>}>
+        <Block card="habitos" title="Hábitos" action={<Link to="/dia-a-dia/habitos" className="text-xs text-ink-soft hover:text-ink">Ver estadísticas</Link>}>
           <HabitCheckins date={date} />
         </Block>
 
-        <Block title="Pequeñas victorias">
+        <Block card="victorias" title="Pequeñas victorias">
           <WinsWidget date={date} />
         </Block>
 
-        <Block title="Rutinas" action={<Link to="/dia-a-dia/rutinas" className="text-xs text-ink-soft hover:text-ink">Ver todas</Link>}>
+        <Block card="rutinas" title="Rutinas" action={<Link to="/dia-a-dia/rutinas" className="text-xs text-ink-soft hover:text-ink">Ver todas</Link>}>
           <RoutinesToday date={date} />
         </Block>
 
-        <Block title="¿Cómo me siento?">
+        <Block card="siento" title="¿Cómo me siento?">
           {moodToday ? (
             <button type="button" className="text-left" onClick={() => openEditor({ collection: 'moods', id: moodToday.id })}>
               <p className="font-serif text-2xl italic">{moodToday.emotion}</p>
@@ -161,6 +167,7 @@ export function DayPage({ universe, section }: { universe: Universe; section: Se
 
         <DayNotes date={date} />
       </div>
+      </StickerSheet>
     </SectionLayout>
   )
 }
@@ -170,7 +177,7 @@ function DayNotes({ date }: { date: string }) {
   const [draft, setDraft] = useState(page?.notes ?? '')
   useEffect(() => setDraft(page?.notes ?? ''), [page?.notes, date])
   return (
-    <Block title="Notas del día">
+    <Block card="notas" title="Notas del día">
       <textarea
         aria-label="Notas del día"
         className="min-h-36 w-full resize-y bg-transparent text-[0.95rem] leading-relaxed outline-none placeholder:text-ink-mute/60"

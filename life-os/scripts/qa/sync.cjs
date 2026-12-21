@@ -11,6 +11,7 @@ const { chromium } = require('playwright')
 const { execFileSync } = require('node:child_process')
 const path = require('node:path')
 const { readData, readStore, seedLegacy } = require('./lib.cjs')
+const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 
 const APP = process.env.SYNC_URL || 'http://127.0.0.1:4174/'
 const MAIL = process.env.MAILPIT_URL || 'http://127.0.0.1:54324'
@@ -92,7 +93,8 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
       gratitude: [{ id: uuid(12), date: today, items: ['Café'], ...m }],
       // Planes de varios días con color y sticker, y stickers del día: viajan en `extra`
       events: [{ id: uuid(13), title: 'Vacaciones QA', date: today, endDate: '2099-01-08', color: 'amarillo', sticker: 'playa', repeat: 'ninguna', ...m }],
-      dailyPages: [{ id: uuid(14), date: today, priorities: [], stickers: ['velitas', 'frase-divina'], ...m }],
+      dailyPages: [{ id: uuid(14), date: today, priorities: [], stickers: ['velitas', `mio:${uuid(15)}`], placed: [{ k: 'p1', s: `mio:${uuid(15)}`, a: 'prioridades', x: 0.5, y: 40, w: 150, r: 12 }], ...m }],
+      customStickers: [{ id: uuid(15), title: 'Mi gato', image: PIXEL, ...m }],
       // Mi ciclo: nunca debe subirse
       periods: [{ id: uuid(30), start: today, ...m }],
       cycleDays: [{ id: uuid(31), date: today, energy: 3, flow: 'Ligero', ...m }],
@@ -106,7 +108,7 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     await A.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await A.waitForTimeout(400)
     const localBefore = await readData(A)
     const localCount = Object.values(localBefore).reduce((s, a) => s + a.length, 0)
-    check(localCount === 13, `datos locales preparados (${localCount} registros: ${Object.entries(localBefore).map(([k, v]) => k + '=' + v.length).join(' ')})`)
+    check(localCount === 14, `datos locales preparados (${localCount} registros: ${Object.entries(localBefore).map(([k, v]) => k + '=' + v.length).join(' ')})`)
     check((await readStore(A, 'outbox')).length === 0, 'en modo local no se acumula nada para enviar')
 
     /* ── B1. Crear cuenta con verificación de correo ── */
@@ -142,11 +144,11 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     check((await A.getByTestId('storage-indicator').first().textContent()).includes('Modo local'), 'con sesión pero sin vincular, todo sigue en modo local (nada se envía sin confirmar)')
     check(count('tasks') === 0, 'antes de confirmar la importación no hay nada en la nube')
     await A.getByRole('button', { name: 'Vincular este dispositivo' }).click()
-    await A.getByRole('button', { name: /Subir 11 registros y activar/ }).waitFor()
+    await A.getByRole('button', { name: /Subir 12 registros y activar/ }).waitFor()
     const reviewText = await A.getByRole('dialog').textContent()
     check(/Mi ciclo no se sube/.test(reviewText) && !/Registro del ciclo|Menstruación/i.test(reviewText.replace(/Mi ciclo no se sube.*?dispositivo\./, '')), 'la revisión aclara que Mi ciclo no se sube y no lo cuenta')
     check(/Pendientes\s*2/.test(reviewText) && /Recuerdos\s*1/.test(reviewText), 'la revisión muestra los registros por sección' + (/Pendientes\s*2/.test(reviewText) ? '' : ': ' + reviewText))
-    await A.getByRole('button', { name: /Subir 11 registros y activar/ }).click()
+    await A.getByRole('button', { name: /Subir 12 registros y activar/ }).click()
     await A.getByText('Sincronización activada. Todo quedó en tu cuenta.').waitFor({ timeout: 30000 })
     check(true, 'importación completada y verificada registro por registro')
     await A.getByRole('button', { name: 'Listo' }).click()
@@ -162,7 +164,7 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     await waitFor(() => sql(`select count(*) from storage.objects where name = '${U}/${photoId}.jpg'`) === '1', 15000)
     check(sql(`select count(*) from storage.objects where name = '${U}/${photoId}.jpg'`) === '1', 'la foto se subió a la carpeta privada de la cuenta')
     const after = await readData(A)
-    check(Object.values(after).reduce((s, a) => s + a.length, 0) === 13 && after.periods.length === 1 && after.cycleDays.length === 1, 'los datos locales (incluido Mi ciclo) siguen intactos después de importar')
+    check(Object.values(after).reduce((s, a) => s + a.length, 0) === 14 && after.periods.length === 1 && after.cycleDays.length === 1, 'los datos locales (incluido Mi ciclo) siguen intactos después de importar')
     check((await A.getByTestId('storage-indicator').first().textContent()).includes('Sincronizado'), 'indicador: «Sincronizado entre tus dispositivos»')
     // Sin duplicados al sincronizar de nuevo
     // Un registro nuevo de Mi ciclo con la cuenta ya vinculada
@@ -203,7 +205,10 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     check(!(dataB.periods?.length) && !(dataB.cycleDays?.length), 'el segundo dispositivo no recibe nada de Mi ciclo')
     const evB = dataB.events?.find((e) => e.id === uuid(13))
     check(evB?.endDate === '2099-01-08' && evB?.color === 'amarillo' && evB?.sticker === 'playa', 'el plan de varios días llega con su último día, color y sticker')
-    check(JSON.stringify(dataB.dailyPages?.find((p) => p.date === today)?.stickers) === JSON.stringify(['velitas', 'frase-divina']), 'los stickers del día llegan al otro dispositivo')
+    check(JSON.stringify(dataB.dailyPages?.find((p) => p.date === today)?.stickers) === JSON.stringify(['velitas', `mio:${uuid(15)}`]), 'los stickers del día llegan al otro dispositivo')
+    const placedB = dataB.dailyPages?.find((p) => p.date === today)?.placed?.[0]
+    check(placedB?.a === 'prioridades' && placedB?.w === 150 && placedB?.r === 12, 'el lugar, tamaño y giro del sticker pegado también llegan')
+    check(dataB.customStickers?.length === 1 && dataB.customStickers[0].image === PIXEL, 'los stickers propios llegan con su imagen')
     await go(B, '/mundo-interior/recuerdos')
     await waitFor(async () => (await B.locator('main img').count()) > 0, 10000)
     check((await B.locator('main img').count()) > 0, 'la foto se descarga en el otro dispositivo')

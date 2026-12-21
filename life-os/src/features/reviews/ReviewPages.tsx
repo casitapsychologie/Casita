@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { CASITAS, TRANSVERSAL, UNIVERSES, type CasitaKey } from '@/config/universes'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { UniverseTheme } from '@/components/layout/Theme'
-import { Button, IconButton } from '@/components/ui/Button'
+import { Button, ButtonLink, IconButton } from '@/components/ui/Button'
 import { Progress, SectionTitle, Stat } from '@/components/ui/Primitives'
 import { activeGoals, activeProjects, agenda, financeTrend, habitDone, habitsForDay, habitStats, monthFinance, nextImportant, openTasks, overdueTasks, projectProgress, tasksForDay, upcoming, winsForDay } from '@/data/selectors'
 import { store, useData } from '@/data/store'
@@ -269,7 +269,7 @@ export function MonthlyBalancePage() {
   const topMood = Object.entries(moods.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.emotion]: (acc[m.emotion] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0]
 
   return (
-    <Shell index={2} casita="fray">
+    <Shell index={2} casita="fray" actions={<ButtonLink to={`/album-del-mes?mes=${month}`}>Ver mi álbum del mes</ButtonLink>}>
       <div className="mb-6 flex items-center gap-1">
         <IconButton label="Mes anterior" onClick={() => shift(-1)}><ChevronLeft size={18} /></IconButton>
         <h2 className="min-w-48 text-center font-serif text-[1.7rem]">{monthName(month)}</h2>

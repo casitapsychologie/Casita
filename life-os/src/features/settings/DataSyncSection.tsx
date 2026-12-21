@@ -23,7 +23,7 @@ import { useSession } from '../auth/session'
 
 const LABELS: Partial<Record<CollectionKey, string>> = {}
 for (const u of UNIVERSES) for (const s of u.sections) if (s.collection && !LABELS[s.collection]) LABELS[s.collection] = s.title.replace(/^Mis? /, '').replace(/^./, (c) => c.toUpperCase())
-Object.assign(LABELS, { dailyPages: 'Páginas del día', wins: 'Pequeñas victorias' })
+Object.assign(LABELS, { dailyPages: 'Páginas del día', wins: 'Pequeñas victorias', customStickers: 'Mis stickers' })
 export const collectionLabel = (c: CollectionKey) => LABELS[c] ?? c
 
 function when(iso?: string) {

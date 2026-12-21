@@ -379,6 +379,22 @@ export const STICKERS: StickerDef[] = [
 
   // Fechas que celebramos (Colombia)
   {
+    id: 'antifaz', label: 'Antifaz de carnaval', category: 'fiestas', months: [2],
+    art: (
+      <>
+        <path d="M18 24 Q12 12 15 4 Q23 11 25 23 Z" fill={C.blue} {...o} />
+        <path d="M46 24 Q52 12 49 4 Q41 11 39 23 Z" fill={C.pink} {...o} />
+        <path d="M27 23 Q26 9 32 2 Q38 9 37 23 Z" fill={C.mint} {...o} />
+        <path d="M4 28 Q18 17 32 25 Q46 17 60 28 Q59 48 45 49 Q36 49 32 40 Q28 49 19 49 Q5 48 4 28 Z" fill={C.yellow} {...o} />
+        <path d="M12 34 Q19 27 27 35 Q19 42 12 34 Z M52 34 Q45 27 37 35 Q45 42 52 34 Z" fill={INK} />
+        <circle cx={32} cy={29} r={2.4} fill={C.red} {...o} strokeWidth={1} />
+        <circle cx={9} cy={30} r={1.5} fill={C.red} />
+        <circle cx={55} cy={30} r={1.5} fill={C.red} />
+        <Sparkle x={54} y={56} s={4} fill={C.lilac} />
+      </>
+    ),
+  },
+  {
     id: 'dia-madre', label: 'Día de la Madre', category: 'fiestas', months: [5], day: (y) => nthWeekday(y, 5, 0, 2), occasion: 'Día de la Madre',
     art: (
       <>
@@ -602,6 +618,38 @@ export const STICKERS: StickerDef[] = [
         ))}
         <path d="M5 46 A4.5 4.5 0 0 1 10 40 A5.5 5.5 0 0 1 20 42 A4 4 0 0 1 20 50 H8 A4 4 0 0 1 5 46 Z" fill={C.white} {...o} />
         <path d="M44 46 A4.5 4.5 0 0 1 49 40 A5.5 5.5 0 0 1 59 42 A4 4 0 0 1 59 50 H47 A4 4 0 0 1 44 46 Z" fill={C.white} {...o} />
+      </>
+    ),
+  },
+
+  {
+    id: 'mariposa', label: 'Mariposa', category: 'estaciones', months: [3, 4],
+    art: (
+      <>
+        <path d="M31 30 C24 8 5 8 7 23 C8 33 21 36 31 34 Z" fill={C.lilac} {...o} />
+        <path d="M33 30 C40 8 59 8 57 23 C56 33 43 36 33 34 Z" fill={C.lilac} {...o} />
+        <path d="M31 34 C18 34 11 43 16 51 C22 58 31 49 31 38 Z" fill={C.pink} {...o} />
+        <path d="M33 34 C46 34 53 43 48 51 C42 58 33 49 33 38 Z" fill={C.pink} {...o} />
+        <circle cx={18} cy={23} r={4} fill={C.yellow} {...o} strokeWidth={1.1} />
+        <circle cx={46} cy={23} r={4} fill={C.yellow} {...o} strokeWidth={1.1} />
+        <circle cx={22} cy={46} r={2.6} fill={C.pinkSoft} />
+        <circle cx={42} cy={46} r={2.6} fill={C.pinkSoft} />
+        <path d="M31 22 Q28 13 23 11 M33 22 Q36 13 41 11" fill="none" {...o} strokeWidth={1.3} />
+        <rect x={29.6} y={21} width={4.8} height={30} rx={2.4} fill={INK} />
+      </>
+    ),
+  },
+  {
+    id: 'helado', label: 'Helado', category: 'estaciones', months: [6, 7, 8],
+    art: (
+      <>
+        <path d="M20 34 H44 L32 61 Z" fill="#E9C58E" {...o} />
+        <path d="M25 35 L36 52 M32 35 L39 45 M39 35 L28 52 M32 35 L25 45" fill="none" stroke="#C89A5A" strokeWidth={1.2} />
+        <circle cx={24} cy={27} r={10} fill={C.pink} {...o} />
+        <circle cx={40} cy={27} r={10} fill={C.mint} {...o} />
+        <circle cx={32} cy={17} r={10.5} fill={C.cream} {...o} />
+        <circle cx={32} cy={6} r={3.4} fill={C.red} {...o} strokeWidth={1.2} />
+        <path d="M27 15 l2 1.4 M35 13 l1.4 2 M31 21 l2.4 0 M21 28 l2 1.4 M42 28 l1.4 -2" stroke={C.lilac} strokeWidth={1.7} strokeLinecap="round" />
       </>
     ),
   },

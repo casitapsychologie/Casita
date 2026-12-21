@@ -34,7 +34,7 @@ export const COLLECTION_KEYS = [
   // 06 Espacio creativo
   'notes', 'ideas', 'lists', 'collections', 'collectionItems', 'archive',
   // Transversales
-  'reviews', 'wins',
+  'reviews', 'wins', 'customStickers',
 ] as const
 
 export type CollectionKey = (typeof COLLECTION_KEYS)[number]
@@ -97,7 +97,27 @@ export type DailyPage = BaseRecord & {
   notes?: string
   /** Stickers puestos en ese día (ids de la biblioteca de stickers). */
   stickers?: string[]
+  /** Dónde está pegado cada sticker en la hoja de Mi día (sin `a`: sigue en la bandeja). */
+  placed?: PlacedSticker[]
 }
+
+export type PlacedSticker = {
+  /** Clave propia: el mismo sticker puede estar pegado varias veces. */
+  k: string
+  /** Id del sticker (de la biblioteca, o `mio:<id>` si es propio). */
+  s: string
+  /** Tarjeta de Mi día a la que está pegado; así no se corre al cambiar de pantalla. */
+  a?: string
+  /** Centro: fracción del ancho de la tarjeta (0–1) y píxeles desde su borde superior. */
+  x?: number
+  y?: number
+  /** Ancho en píxeles y giro en grados. */
+  w?: number
+  r?: number
+}
+
+/** Sticker hecho por la usuaria con una foto. La imagen va dentro del registro para que entre en las copias. */
+export type CustomSticker = BaseRecord & { title: string; image: string }
 
 export type Habit = BaseRecord & {
   title: string
@@ -346,6 +366,7 @@ export type CollectionTypeMap = {
   tasks: Task
   events: CalendarEvent
   dailyPages: DailyPage
+  customStickers: CustomSticker
   habits: Habit
   goals: Goal
   projects: Project

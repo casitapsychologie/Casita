@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn'
 import { addDays, diffDays, formatDayMonth, formatLongDate, formatMonthYear, formatTime, formatWeekday, monthGrid, parseISODate, todayISO, weekDays } from '@/lib/dates'
 import { eventColor } from '@/config/eventColors'
 import { Sticker, stickerLabel } from '@/components/stickers/Sticker'
+import { MonthGarland } from '@/components/decor/MonthGarland'
 import { DayStickers } from './DayStickers'
 import { Repeat2 } from 'lucide-react'
 import { AgendaList } from './widgets'
@@ -187,6 +188,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
     >
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
         <section className="card overflow-hidden">
+          {view === 'mes' && <MonthGarland month={cursor.m + 1} className="mx-3 mt-1" />}
           <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
             <h2 className="font-serif text-[1.3rem] sm:text-[1.7rem]">{heading}</h2>
             <div className="flex flex-wrap items-center gap-1">

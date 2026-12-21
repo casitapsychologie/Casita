@@ -167,11 +167,16 @@ async function run(ctx, label, tap) {
 
   // Máximo por día
   await click(page.getByRole('button', { name: 'Cambiar stickers' }))
-  await click(dlg().getByRole('tab', { name: 'Planes y momentos' }))
-  for (const n of ['Viaje', 'Maleta lista', 'Tacita de café', 'Tacita de té', 'Leer un libro', 'Descanso', 'Corazón']) await click(dlg().getByRole('button', { name: n, exact: true }))
-  check(await seen(page.getByText(/Caben hasta 8 stickers por día/)), `${label}: avisa cuando ya hay 8 stickers`)
+  // Ya hay 2: se intenta poner 19 más
+  let added = 0
+  for (const t of ['Planes y momentos', 'Fechas que celebramos', 'Estaciones']) {
+    await click(dlg().getByRole('tab', { name: t }))
+    const free = dlg().getByRole('list', { name: 'Stickers', exact: true }).locator('button[aria-pressed="false"]')
+    while (added < 19 && await free.count()) { await click(free.first()); added++; await page.waitForTimeout(40) }
+  }
+  check(await seen(page.getByText(/Caben hasta 20 stickers por día/)), `${label}: avisa cuando ya hay 20 stickers`)
   pageRec = (await db()).dailyPages?.find((p) => p.date === '2026-12-21')
-  check(pageRec?.stickers?.length === 8, `${label}: nunca guarda más de 8`)
+  check(pageRec?.stickers?.length === 20, `${label}: nunca guarda más de 20`)
   check((await db()).dailyPages?.filter((p) => p.date === '2026-12-21').length === 1, `${label}: una sola página por día (sin duplicados)`)
   await click(dlg().getByRole('button', { name: 'Listo' }))
 
@@ -197,18 +202,17 @@ async function run(ctx, label, tap) {
 ;(async () => {
   const browser = await chromium.launch()
   try {
-    const desk = await browser.newContext({ viewport: { width: 1366, height: 900 } })
-    await desk.clock.setFixedTime(NOW)
-    await run(desk, 'escritorio', false)
-    await desk.close()
-    const ipad = await browser.newContext({ ...devices['iPad (gen 7)'] })
-    await ipad.clock.setFixedTime(NOW)
-    await run(ipad, 'iPad', true)
-    await ipad.close()
-    const phone = await browser.newContext({ ...devices['iPhone 13'] })
-    await phone.clock.setFixedTime(NOW)
-    await run(phone, 'iPhone', true)
-    await phone.close()
+    // Cada dispositivo es un contexto aparte: van a la vez
+    await Promise.all([
+      ['escritorio', { viewport: { width: 1366, height: 900 } }, false],
+      ['iPad', devices['iPad (gen 7)'], true],
+      ['iPhone', devices['iPhone 13'], true],
+    ].map(async ([label, opts, tap]) => {
+      const ctx = await browser.newContext(opts)
+      await ctx.clock.setFixedTime(NOW)
+      await run(ctx, label, tap)
+      await ctx.close()
+    }))
   } catch (e) {
     failures++
     process.exitCode = 1

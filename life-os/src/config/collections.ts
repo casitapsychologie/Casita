@@ -718,6 +718,12 @@ export const COLLECTIONS: Record<CollectionKey, CollectionDef> = {
     fields: [title('Pequeña victoria', 'Hoy logré…'), date('Fecha', 'date', true), tags],
     empty: { title: 'Celebra lo pequeño', text: 'Anota lo que salió bien hoy, por pequeño que sea.' },
   },
+  // Se crean y se borran desde el selector de stickers, no con el formulario general
+  customStickers: {
+    key: 'customStickers', singular: 'sticker', gender: 'm', view: 'gallery', titleField: 'title',
+    fields: [title('Nombre')],
+    empty: { title: 'Aún no tienes stickers propios', text: 'Hazlos con tus fotos desde el selector de stickers.' },
+  },
 }
 
 export function newLabel(def: CollectionDef): string {

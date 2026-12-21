@@ -126,6 +126,7 @@ export const TRANSVERSAL: TransversalPage[] = [
   { path: '/reinicio-semanal', title: 'Mi reinicio semanal', description: 'Cierra la semana y prepara la siguiente.', icon: RotateCcw },
   { path: '/balance-mensual', title: 'Mi balance mensual', description: 'Dinero, hábitos y emociones del mes.', icon: CalendarRange },
   { path: '/cierre-de-ano', title: 'Mi cierre de año', description: 'Las cifras y aprendizajes de tu año.', icon: Flag },
+  { path: '/album-del-mes', title: 'Mi álbum del mes', description: 'Tus stickers, tu ánimo, tus victorias y tus fotos, en una sola página.', icon: Images },
 ]
 
 export function sectionPath(u: Universe, s: Section): string {

@@ -22,6 +22,7 @@ const reviews = () => import('./features/reviews/ReviewPages')
 const ControlCenterPage = lazy(() => reviews().then((m) => ({ default: m.ControlCenterPage })))
 const WeeklyResetPage = lazy(() => reviews().then((m) => ({ default: m.WeeklyResetPage })))
 const MonthlyBalancePage = lazy(() => reviews().then((m) => ({ default: m.MonthlyBalancePage })))
+const MonthAlbumPage = lazy(() => import('./features/reviews/MonthAlbumPage').then((m) => ({ default: m.MonthAlbumPage })))
 const YearClosePage = lazy(() => reviews().then((m) => ({ default: m.YearClosePage })))
 
 function Splash({ children }: { children?: ReactNode }) {
@@ -83,6 +84,7 @@ export default function App() {
               <Route path="centro-de-control" element={<ControlCenterPage />} />
               <Route path="reinicio-semanal" element={<WeeklyResetPage />} />
               <Route path="balance-mensual" element={<MonthlyBalancePage />} />
+              <Route path="album-del-mes" element={<MonthAlbumPage />} />
               <Route path="cierre-de-ano" element={<YearClosePage />} />
               <Route path="favoritos" element={<FavoritesPage />} />
               <Route path="ajustes" element={<SettingsPage />} />

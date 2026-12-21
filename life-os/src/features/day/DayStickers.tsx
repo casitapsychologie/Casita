@@ -1,49 +1,52 @@
-import { useState } from 'react'
-import { Smile } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Smile, Wand2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Sticker, StickerPicker } from '@/components/stickers/Sticker'
-import { toast } from '@/lib/toast'
 import { formatLongDate } from '@/lib/dates'
-import { saveDaily, useDailyPage } from './daily'
+import { useDailyPage } from './daily'
+import { placedOf, toggleSticker } from './placed'
 
-export const MAX_DAY_STICKERS = 8
+const TILT = [-6, 4, -3, 7, -5, 3, -7, 5]
 
-/** Stickers de un día: se guardan en la página del día, en este dispositivo (y se sincronizan si activas la sincronización). */
-export function DayStickers({ date, size = 56 }: { date: string; size?: number }) {
-  const page = useDailyPage(date)
-  const stickers = page?.stickers ?? []
+/**
+ * Bandeja de stickers de un día. En Mi día (`onDecorate`) solo muestra los que
+ * aún no están pegados en la hoja; en el Calendario los muestra todos.
+ */
+export function DayStickers({ date, size = 56, decorating, onDecorate }: { date: string; size?: number; decorating?: boolean; onDecorate?: () => void }) {
+  const all = placedOf(useDailyPage(date))
+  const tray = onDecorate ? all.filter((p) => !p.a) : all
   const [open, setOpen] = useState(false)
-
-  const toggle = (id: string) => {
-    const has = stickers.includes(id)
-    if (!has && stickers.length >= MAX_DAY_STICKERS) {
-      toast(`Caben hasta ${MAX_DAY_STICKERS} stickers por día. Quita uno para poner otro.`, 'error')
-      return
-    }
-    void saveDaily(date, { stickers: has ? stickers.filter((s) => s !== id) : [...stickers, id] })
-  }
+  // Al decorar, la bandeja guarda su espacio aunque se vacíe: así la página no salta al pegar
+  const list = useRef<HTMLUListElement>(null)
+  const [room, setRoom] = useState(0)
+  useLayoutEffect(() => setRoom(decorating ? (list.current?.offsetHeight ?? 0) : 0), [decorating, date])
 
   return (
     <div data-day-stickers={date}>
-      {stickers.length > 0 && (
-        <ul className="mb-3 flex flex-wrap items-center gap-2" aria-label="Stickers del día">
-          {stickers.map((id, i) => (
-            <li key={id} style={{ transform: `rotate(${[-6, 4, -3, 7, -5, 3, -7, 5][i % 8]}deg)` }}>
-              <Sticker id={id} size={size} />
+      {(tray.length > 0 || room > 0) && (
+        <ul ref={list} style={{ minHeight: room }} className="mb-3 flex flex-wrap content-start items-center gap-2" aria-label={onDecorate ? 'Stickers sin pegar' : 'Stickers del día'}>
+          {tray.map((p, i) => (
+            <li key={p.k} data-tray={p.k} style={{ transform: `rotate(${TILT[i % 8]}deg)` }}>
+              <Sticker id={p.s} size={size} />
             </li>
           ))}
         </ul>
       )}
-      <Button size="sm" variant="secondary" icon={<Smile size={14} />} onClick={() => setOpen(true)}>
-        {stickers.length ? 'Cambiar stickers' : 'Poner stickers'}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" icon={<Smile size={14} />} onClick={() => setOpen(true)}>
+          {all.length ? 'Cambiar stickers' : 'Poner stickers'}
+        </Button>
+        {onDecorate && all.length > 0 && (
+          <Button size="sm" variant="secondary" icon={<Wand2 size={14} />} onClick={onDecorate}>Decorar la página</Button>
+        )}
+      </div>
       <StickerPicker
         open={open}
         onClose={() => setOpen(false)}
         date={date}
         title={`Stickers · ${formatLongDate(date)}`}
-        selected={stickers}
-        onToggle={toggle}
+        selected={all.map((p) => p.s)}
+        onToggle={(id) => toggleSticker(date, all, id)}
       />
     </div>
   )

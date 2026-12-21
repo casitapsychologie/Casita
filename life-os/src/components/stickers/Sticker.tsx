@@ -1,14 +1,43 @@
 import { useId, useMemo, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Plus, Trash2 } from 'lucide-react'
+import { confirmAction } from '@/components/ui/Confirm'
+import { useCollection } from '@/data/store'
+import { toast } from '@/lib/toast'
 import { Dialog } from '@/components/ui/Dialog'
 import { Button } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
 import { cn } from '@/lib/cn'
 import { addDays, formatDayMonth } from '@/lib/dates'
 import { STICKER_CATEGORIES, STICKER_MAP, STICKERS, stickerDay, type StickerCategory, type StickerDef } from './art'
+import { countUses, customRef, customTitle, isCustom, removeCustomSticker, useCustomSticker } from './custom'
+import { StickerMaker } from './StickerMaker'
 
-/** Un sticker con su borde blanco recortado y una sombra suave. */
-export function Sticker({ id, size = 40, className, decorative }: { id: string; size?: number; className?: string; decorative?: boolean }) {
+type StickerProps = { id: string; size?: number; className?: string; decorative?: boolean }
+
+/** Un sticker, de la biblioteca o hecho por la usuaria. */
+export function Sticker(props: StickerProps) {
+  return isCustom(props.id) ? <PhotoSticker {...props} /> : <DrawnSticker {...props} />
+}
+
+function PhotoSticker({ id, size = 40, className, decorative }: StickerProps) {
+  const s = useCustomSticker(id)
+  if (!s) return null
+  return (
+    <img
+      src={s.image}
+      alt={decorative ? '' : s.title}
+      width={size}
+      height={size}
+      draggable={false}
+      data-sticker={id}
+      style={{ width: className?.includes('w-') ? undefined : size, height: className?.includes('h-') ? undefined : size }}
+      className={cn('shrink-0 object-contain drop-shadow-[0_1.5px_1.5px_rgba(74,58,48,0.28)]', className)}
+    />
+  )
+}
+
+/** Dibujo de la biblioteca, con su borde blanco recortado y una sombra suave. */
+function DrawnSticker({ id, size = 40, className, decorative }: StickerProps) {
   const fid = `stk${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const s = STICKER_MAP[id]
   if (!s) return null
@@ -44,7 +73,8 @@ export function Sticker({ id, size = 40, className, decorative }: { id: string; 
 }
 
 export function stickerLabel(id?: string) {
-  return id ? STICKER_MAP[id]?.label : undefined
+  if (!id) return undefined
+  return isCustom(id) ? customTitle(id) : STICKER_MAP[id]?.label
 }
 
 export type Occasion = { sticker: StickerDef; date: string }
@@ -74,15 +104,31 @@ export function stickersForMonth(date: string): StickerDef[] {
   return Array.from(new Set([...near, ...seasonal]))
 }
 
-type Tab = 'mes' | StickerCategory
+type Tab = 'mes' | 'mios' | StickerCategory
 
 /** Cuadrícula de stickers por categorías. `selected` marca los que ya están puestos. */
 export function StickerGrid({ date, selected, onToggle, size = 64 }: { date: string; selected: string[]; onToggle: (id: string) => void; size?: number }) {
   const [tab, setTab] = useState<Tab>('mes')
   const monthly = useMemo(() => stickersForMonth(date), [date])
   const occasions = useMemo(() => upcomingOccasions(date), [date])
-  const list = tab === 'mes' ? monthly : STICKERS.filter((s) => s.category === tab)
-  const options = [['mes', 'Este mes'], ...STICKER_CATEGORIES.map((c) => [c.key, c.label])] as [Tab, string][]
+  const mine = useCollection('customStickers')
+  const [making, setMaking] = useState(false)
+  const list: { id: string; label: string; own?: string }[] =
+    tab === 'mes' ? monthly : tab === 'mios' ? mine.map((c) => ({ id: customRef(c.id), label: c.title, own: c.id })) : STICKERS.filter((s) => s.category === tab)
+  const options = [['mes', 'Este mes'], ['mios', 'Mis stickers'], ...STICKER_CATEGORIES.map((c) => [c.key, c.label])] as [Tab, string][]
+
+  const removeOwn = async (id: string, label: string) => {
+    const n = countUses(customRef(id))
+    const ok = await confirmAction({
+      title: `¿Eliminar «${label}»?`,
+      message: `${n ? `También se despegará de donde lo pusiste (${n} ${n === 1 ? 'lugar' : 'lugares'}). ` : ''}Esta acción no se puede deshacer.`,
+      confirmLabel: 'Eliminar',
+      danger: true,
+    })
+    if (!ok) return
+    await removeCustomSticker(id)
+    toast('Sticker eliminado.')
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -92,6 +138,13 @@ export function StickerGrid({ date, selected, onToggle, size = 64 }: { date: str
           Se acerca: {occasions.map((o) => `${o.sticker.occasion} (${formatDayMonth(o.date)})`).filter((v, i, a) => a.indexOf(v) === i).join(' · ')}
         </p>
       )}
+      {tab === 'mios' && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => setMaking(true)}>Crear con una foto</Button>
+          {!mine.length && <p className="text-sm text-ink-mute">Recorta a tu mascota, a tus amigas o lo que quieras, y pégalo en tus días.</p>}
+        </div>
+      )}
+      {making && <StickerMaker onClose={() => setMaking(false)} />}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-1.5" aria-label="Stickers">
         {list.map((s) => {
           const on = selected.includes(s.id)
@@ -111,6 +164,11 @@ export function StickerGrid({ date, selected, onToggle, size = 64 }: { date: str
                   </span>
                 )}
               </button>
+              {s.own && (
+                <button type="button" onClick={() => void removeOwn(s.own!, s.label)} className="mx-auto flex items-center gap-1 rounded-full px-2 py-1.5 text-[0.7rem] text-ink-mute hover:text-danger" aria-label={`Eliminar el sticker ${s.label}`}>
+                  <Trash2 size={11} aria-hidden /> Eliminar
+                </button>
+              )}
             </li>
           )
         })}
