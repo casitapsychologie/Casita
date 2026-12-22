@@ -70,36 +70,6 @@ def leaf(L, w):
     return f"M0 0C{L * .28:.2f} {-w:.2f} {L * .72:.2f} {-w * .9:.2f} {L:.2f} 0C{L * .72:.2f} {w * .9:.2f} {L * .28:.2f} {w:.2f} 0 0Z"
 
 
-def branch(p0, p1, p2, n, L, W, col, seed=1, ang=48, berries=0, w=.3, op=.85, both=False):
-    """Rameau le long d'une courbe quadratique : lavis décalé puis trait d'encre."""
-    rnd = random.Random(seed)
-    q = lambda t: [(1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c for a, b, c in zip(p0, p1, p2)]
-    fills, lines = "", f'<path d="M{p0[0]} {p0[1]}Q{p1[0]} {p1[1]} {p2[0]} {p2[1]}"/>'
-    for i in range(n + 1):
-        t = .16 + .84 * i / n
-        x, y = q(t)
-        x2, y2 = q(min(t + .02, 1.02))
-        tan = math.degrees(math.atan2(y2 - y, x2 - x))
-        for side in ((1, -1) if both and i < n else ((1,) if i % 2 else (-1,))):
-            a = tan if i == n else tan + side * (ang + rnd.uniform(-9, 9))
-            k = (1 - .5 * t) * rnd.uniform(.88, 1.1)
-            c = mix(col, "#ffffff" if rnd.random() < .5 else "#7a5030", rnd.uniform(.05, .22))
-            d = leaf(L * k, W * k)
-            tr = f'translate({x:.2f} {y:.2f}) rotate({a:.1f})'
-            fills += f'<path transform="translate(.5 .45) {tr}" d="{d}" fill="{c}"/>'
-            lines += f'<g transform="{tr}"><path d="{d}"/><path d="M0 0L{L * k * .8:.2f} 0" opacity=".6"/></g>'
-        if berries and i % 2 and i < n:
-            a = math.radians(tan - 60 if i % 4 == 1 else tan + 60)
-            bx, by = x + 4 * math.cos(a), y + 4 * math.sin(a)
-            fills += f'<circle cx="{bx + .3:.2f}" cy="{by + .3:.2f}" r="1.25" fill="{TERRA}"/>'
-            lines += f'<path d="M{x:.2f} {y:.2f}L{bx:.2f} {by:.2f}"/><circle cx="{bx:.2f}" cy="{by:.2f}" r="1.15"/>'
-    return wash(fills, op, seed, rough=1.1, edge=.22, freq=.12) + ink(lines, w, mix(col, "#2b2230", .55))
-
-
-def blob(cx, cy, rx, ry, col, seed, op=.5, rough=16):
-    return wash(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{col}"/>', op, seed, rough=rough, edge=.6, freq=.018)
-
-
 # ---------- icônes rondes, format 100 x 100, comme les stickers de l'agenda ----------
 ICONS = {
     # nom : (couleur, aplats, traits)
@@ -133,35 +103,6 @@ def sticker(name, cx, cy, d, seed):
             + ink(l, 2.5, mix(col, "#2b2230", .35), 1) + '</g>' + splat(cx, cy, d * .32, d * .42, col, seed, 4))
 
 
-# ---------- compositions par page ----------
-def p2():
-    return (blob(128, 14, 34, 27, "#ecc9c0", 3, .75) + wash('<circle cx="121" cy="27" r="9.5" fill="#c17a70"/>', .85, 5, rough=3)
-            + branch((149, 58), (138, 38), (112, 40), 8, 10, 2.5, SAUGE, 4) + blob(4, 206, 28, 16, "#d5dfd1", 8, .7))
-
-
-def p3():
-    o = blob(136, 20, 30, 24, "#dbe4d6", 13, .8) + blob(6, 200, 30, 22, "#efd3cb", 6, .7)
-    o += branch((150, 5), (128, 8), (106, 17), 9, 10, 2.6, SAUGE, 21)
-    for i, (x, y, a, c, L) in enumerate([(121, 30, 100, TERRA, 8), (134, 40, 60, SABLE, 7), (140.5, 104, 125, TERRA, 6.5), (6, 146, 40, SAUGE, 6.5), (141, 176, 80, SABLE, 7)]):
-        d = leaf(L, L * .27)
-        t = f'translate({x} {y}) rotate({a})'
-        o += wash(f'<path transform="translate(.5 .4) {t}" d="{d}" fill="{c}"/>', .8, i + 2, rough=1, edge=.2, freq=.12) + ink(f'<g transform="{t}"><path d="{d}M-2 .4L{L * .8} 0"/></g>', .28, mix(c, "#2b2230", .5))
-    return o
-
-
-def p4():
-    return (blob(130, 12, 36, 22, "#ead9c4", 23, .8) + branch((112, -2), (114, 20), (134, 34), 8, 10, 2.5, TERRA, 6, berries=1)
-            + blob(140, 204, 26, 15, "#d5dfd1", 5, .75))
-
-
-def p5():
-    return blob(6, 8, 32, 24, "#efd3cb", 31, .7) + blob(142, 200, 30, 22, "#d5dfd1", 12, .75) + branch((150, 36), (138, 22), (118, 13), 8, 9, 2.3, SAUGE, 14)
-
-
-def p6():
-    return blob(134, 16, 32, 26, "#efd3cb", 41, .75) + branch((150, 6), (130, 14), (122, 38), 8, 10, 2.6, SAUGE, 17, berries=1) + blob(2, 204, 26, 16, "#ead9c4", 9, .8)
-
-
 def growth(i, x, y):
     """De la graine à la fleur : une étape par résolution."""
     H = [3, 7, 10, 13, 14][i]
@@ -181,23 +122,6 @@ def growth(i, x, y):
             l += f'<path transform="{t}" d="{leaf(3.9, 1.35)}"/>'
         f += f'<circle cx="{x}" cy="{y - 15}" r="1" fill="#7d4038"/>'
     return wash(f, .9, i + 3, rough=.7, edge=.2, freq=.15) + ink(l, .28, mix(SAUGE, "#2b2230", .6))
-
-
-def p7():
-    return blob(136, 10, 32, 20, "#d5dfd1", 51, .75) + branch((150, 30), (140, 12), (118, 9), 8, 9, 2.3, TERRA, 27) + blob(4, 205, 26, 14, "#efd3cb", 19, .7)
-
-
-def p8():
-    return (blob(134, 24, 34, 30, "#efd3cb", 61, .75) + blob(4, 196, 26, 24, "#d5dfd1", 26, .75)
-            + '<g transform="translate(117 30) rotate(7)">'
-            + wash('<path d="M-15 -9H15V11H-15Z" fill="#e8cdb9"/><path d="M-15 -9L0 4L15 -9Z" fill="#c17a70"/>', .9, 5, rough=1.2, edge=.3, freq=.1)
-            + ink('<path d="M-15 -9H15V11H-15ZM-15 -9L0 4L15 -9M-15 11L-4 1M15 11L4 1"/>', .34, "#5e3838") + '</g>'
-            + branch((104, 47), (118, 40), (137, 45), 7, 8, 2.1, SAUGE, 8))
-
-
-def header(inner):
-    """Angle haut droit d'une page (60 x 62 mm)."""
-    return svg(inner, 60, 62, 88, 0)
 
 
 def svg(inner, W=148, H=210, X=0, Y=0):

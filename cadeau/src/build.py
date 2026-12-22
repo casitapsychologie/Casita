@@ -46,7 +46,7 @@ def page(n, body, script="", title="", intro="", w="100mm"):
     if n == 1:
         return f'<section class="pg p1" id="p1"><main>{body}</main></section>'
     c = art.CASAS[KEY[n]]
-    return f'''<section class="pg in p{n}" id="p{n}" style="--c:{c["c"]};--m:{c["m"]};--b:{c["b"]};--d:{c["d"]}"><img class="deco" src="hd{n}.jpg" alt="">
+    return f'''<section class="pg in p{n}" id="p{n}" style="--c:{c["c"]};--m:{c["m"]};--b:{c["b"]};--d:{c["d"]}"><svg class="deco" viewBox="0 0 60 62"><circle cx="54" cy="4" r="31" fill="{c["b"]}"/></svg>
 <header>{LOGO}<b>Casita · 2027</b><em>{dict((i, t) for i, _, t in RUBRIQUES)[n]}</em></header>
 <h1><i>{script}</i> {title}</h1><p class="intro">{intro}</p><main>{body}</main></section>'''
 
@@ -143,7 +143,7 @@ body{font-family:M;color:#5a3a3a;-webkit-print-color-adjust:exact}a{text-decorat
 header{display:flex;align-items:center;gap:1.8mm;font-size:6.6pt;letter-spacing:.2em;text-transform:uppercase;color:var(--d)}header em{font-style:normal;color:#7a5c5c;letter-spacing:.14em;margin-left:1mm}
 .deco{position:absolute;right:0;top:0;width:60mm;height:62mm}.pg>*:not(.deco){position:relative}
 h1{font:400 28pt/1 C;font-variant-numeric:lining-nums;color:#4d2f2f;letter-spacing:-.01em;margin-top:3.4mm}h1 i{font:400 21pt/1 S;color:var(--c);display:block}
-.intro{font:italic 500 11.4pt/1.2 C;color:#6a4a4a;margin-top:2mm;max-width:92mm}.p8 .intro{max-width:78mm!important}
+.intro{font:italic 500 11.4pt/1.2 C;color:#6a4a4a;margin-top:2mm;max-width:102mm;text-wrap:balance}
 main{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.8mm;margin-top:3.6mm}
 h3,.lb{font-weight:700;font-size:7.3pt;line-height:1.25;letter-spacing:.06em;text-transform:uppercase;color:var(--d)}.h{font-size:7.4pt;line-height:1.3;color:#7a5c5c;margin-top:.4mm}
 .q{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:.25mm solid #f0dcd8;border-radius:1.8mm;padding:2.4mm 3mm 1.6mm}.q .fld{flex:1;margin:.8mm -1.4mm 0}
@@ -211,11 +211,8 @@ fs.writeFileSync(T+'/m.json',JSON.stringify(out));await b.close()})()
 def render():
     jobs = []
     art.reset()
-    for v, bg in (("web", "#fdf7f4"), ("print", "#ffffff")):
+    for v in NAMES:
         os.makedirs(f"{TMP}/{v}", exist_ok=True)
-        for n, f in enumerate([art.p2, art.p3, art.p4, art.p5, art.p6, art.p7, art.p8], 2):   # décor en haut de page
-            open(f"{TMP}/{v}/hd{n}.svg", "w").write(art.header(f()))
-            jobs.append(dict(svg=f"{v}/hd{n}.svg", out=f"{v}/hd{n}.jpg", w=480, h=496, bg=bg))
     small = {f"ic_{k}": art.svg(art.sticker(k, 8, 8, 15, 3 + 7 * i), 16, 16) for i, k in enumerate(art.ICONS)}
     small |= {f"gr_{i + 1}": art.svg(art.growth(i, 8, 20), 16, 21) for i in range(5)}
     for k, s in small.items():
