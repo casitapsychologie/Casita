@@ -133,32 +133,7 @@ def sticker(name, cx, cy, d, seed):
             + ink(l, 2.5, mix(col, "#2b2230", .35), 1) + '</g>' + splat(cx, cy, d * .32, d * .42, col, seed, 4))
 
 
-def house(x, y, s, col, w=.7):
-    """Le logo Casita : toit, ligne, base."""
-    return (f'<g transform="translate({x} {y}) scale({s})" fill="none" stroke="{col}" stroke-width="{w / s:.3f}" stroke-linecap="round" stroke-linejoin="round">'
-            '<path d="M5 32L23 6L41 32M11 39H35M23 32V39"/></g>')
-
-
 # ---------- compositions par page ----------
-def cover():
-    X0, X1, AP, SH, B = 22, 126, 84, 118, 196       # maison-fenêtre : murs, faîte, naissance du toit, sol
-    sil = f"M{X0} {B}V{SH}L74 {AP}L{X1} {SH}V{B}Z"
-    land = (f'<rect x="0" y="70" width="148" height="140" fill="#fae9e3"/>'
-            + wash('<rect x="10" y="74" width="130" height="75" fill="#efcfc6"/>', .75, 21, rough=20, freq=.02)
-            + wash('<circle cx="88" cy="130" r="20" fill="#bd6f66"/>', .95, 5, rough=5, edge=.8)
-            + wash('<path d="M0 158C25 138 48 142 72 153S120 160 150 140V210H0Z" fill="#d9bb9d"/>', .92, 14, rough=7, edge=.7)
-            + wash('<path d="M0 172C30 156 62 160 90 168S130 168 150 158V210H0Z" fill="#a3b79f"/>', .95, 33, rough=6, edge=.7)
-            + wash('<path d="M0 186C34 172 70 184 98 182S136 176 150 180V210H0Z" fill="#6c8a70"/>', .95, 47, rough=6, edge=.7)
-            + ink('<path d="M101 164C99 170 92 173 86 177S78 188 70 198"/>', .4, "#f6e7d6", .85))
-    r = '<filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter>'
-    return (f'{r}<clipPath id="h"><path d="{sil}"/></clipPath><g filter="url(#rough)"><g clip-path="url(#h)">{land}</g></g>' + house(90, 144.2, .5, "#5e3030", .75)
-            + ink(f'<path d="M{X0 - 7} {SH + 4.6}L74 {AP - 5}L{X1 + 7} {SH + 4.6}"/>', .55, TERRA)
-            + branch((29, 197), (14, 158), (33, 112), 13, 13, 3.1, SAUGE, 3, berries=1)
-            + branch((41, 197), (37, 176), (54, 156), 8, 10, 2.5, "#8fa583", 9)
-            + branch((121, 197), (134, 180), (124, 158), 8, 10, 2.6, TERRA, 12)
-            + splat(74, 140, 58, 66, TERRA, 4, 9))
-
-
 def p2():
     return (blob(128, 14, 34, 27, "#ecc9c0", 3, .75) + wash('<circle cx="121" cy="27" r="9.5" fill="#c17a70"/>', .85, 5, rough=3)
             + branch((149, 58), (138, 38), (112, 40), 8, 10, 2.5, SAUGE, 4) + blob(4, 206, 28, 16, "#d5dfd1", 8, .7))

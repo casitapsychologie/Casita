@@ -56,10 +56,15 @@ def page(n, body, script="", title="", intro="", w="100mm", web=True):
 def pages(v):
     web = v == "web"
     P = []
-    P.append(page(1, f'''<img class="bg" src="cover.jpg" alt=""><div class="cbrand">{LOGO}<span>Casita · Psychologie &amp; bien-être</span></div>
-<div class="big">2027</div><div class="ct">L'année <i>que je choisis.</i></div>
-<div class="cs">Un petit carnet pour faire de la place à ce qui compte.</div>
-<div class="own"><span>Ce carnet est à</span>{field("prenom", "Ce carnet est à (prénom)", size=11, multi=False)}</div>'''))
+    six = "".join(f'<div style="--c:{c};--b:{b_};--r:{r_}"><span>{LOGO}</span>{n}</div>' for n, c, b_, r_ in [   # les six collections, couleurs du site
+        ("Angö", "#c98080", "#fce8e8", "#f0cccc"), ("Soï", "#7a85c8", "#eef0f9", "#d0d4f0"), ("Valö", "#5a9465", "#eef5ee", "#c0dcc8"),
+        ("Fräy", "#c87060", "#fdf0ec", "#f0d0c8"), ("Nör", "#a07850", "#f5ede5", "#ddd0c0"), ("Lië", "#3f5c77", "#e8eef3", "#ccdae5")])
+    P.append(page(1, f'''<svg class="o" viewBox="0 0 148 210"><circle cx="4" cy="2" r="46" fill="#f9dfdc"/><circle cx="143" cy="50" r="20" fill="#eef0f9"/><circle cx="145" cy="209" r="38" fill="#e4eee4"/></svg><div class="frame"></div>
+<div class="mark">{LOGO}</div><div class="cbrand">Casita · Psychologie &amp; bien-être</div>
+<div class="big">2027</div><div class="ct">L'année<br><i>que je choisis.</i></div>
+<div class="cs">Un petit carnet pour faire de la place à ce qui compte.</div><div class="rings">{six}</div>
+<div class="own"><span>Ce carnet est à</span>{field("prenom", "Ce carnet est à (prénom)", size=11, multi=False)}</div>
+<div class="by">Par Jennyfer Rodríguez, psychologue clinicienne</div>'''))
 
     note = ("<b>Pour garder tes réponses</b> Touche une zone pour écrire, puis enregistre ton PDF. Tes mots restent sur ton appareil : ce carnet n'envoie rien et ne collecte rien."
             if web else "<b>À ton rythme</b> Une page par jour ou tout en une soirée : choisis un stylo que tu aimes, un coin tranquille, et laisse des blancs si tu en as besoin.")
@@ -149,10 +154,18 @@ h3,.lb{font-weight:700;font-size:7.3pt;line-height:1.25;letter-spacing:.06em;tex
 .fld{position:relative;min-height:6mm}.fld.line{border-bottom:.3mm solid var(--c);flex:1;height:7.4mm}
 .three{display:flex;gap:5mm}.three .fld{margin:0}
 .note{background:var(--b);border-radius:1.8mm;padding:2.2mm 3.4mm;font-size:7.6pt;line-height:1.42;color:#5a3a3a}.note b{color:var(--d);margin-right:1mm}
-.p1{background:none;text-align:center}.bg{position:absolute;left:0;top:0;width:148mm;height:210mm}.p1 main>*:not(.bg){position:relative}.cbrand{margin-top:11mm;display:flex;gap:2mm;justify-content:center;align-items:center;font-size:6.6pt;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#8f5353}
-.p1 main{display:block;margin:0}.big{font:400 100pt/.8 C;font-variant-numeric:lining-nums;letter-spacing:.015em;color:#4d2f2f;margin-top:6mm}
-.ct{font:400 24pt/1 C;color:#4d2f2f;margin-top:5mm}.ct i{font-style:italic;color:#b56f6f}.cs{font:italic 500 11.4pt/1.25 C;color:#6a4a4a;margin-top:2.6mm}
-.p1 main>.own{position:absolute;left:39mm;right:39mm;bottom:4.6mm;display:flex;align-items:flex-end;gap:2mm}.own span{font:italic 500 10.5pt C;color:#5a3a3a;white-space:nowrap}.own .fld{border-bottom:.3mm solid #bd7b7b;flex:1;height:6.6mm}
+.p1{text-align:center;background:radial-gradient(ellipse 90mm 75mm at 50% 42%,#fce8e8 0,#fdf7f4 100%)}.print .p1{background:#fff}
+.p1 main{display:block;margin:0}.o{position:absolute;left:0;top:0;width:148mm;height:210mm}
+.frame{position:absolute;inset:6mm;border:.22mm solid #dfbdb8;border-radius:5mm}
+.mark{position:relative;margin-top:19mm;color:#c98080;line-height:0}.mark .lg{width:15mm;stroke-width:1.5}
+.cbrand{position:relative;margin-top:5mm;font-size:7pt;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:#9b5c5c}
+.big{position:relative;font:400 84pt/.8 C;font-variant-numeric:lining-nums;letter-spacing:.02em;color:#5a3a3a;margin-top:12mm}
+.ct{position:relative;font:400 33pt/1.02 C;color:#5a3a3a;margin-top:6.5mm}.ct i{color:#c98080}
+.cs{position:relative;font:italic 500 12pt/1.3 C;color:#7a5c5c;margin-top:4.5mm}
+.rings{position:relative;display:flex;justify-content:center;gap:4mm;margin-top:11mm}.rings div{width:14mm;font-size:6.4pt;letter-spacing:.12em;text-transform:uppercase;color:#7a5c5c}
+.rings span{display:flex;align-items:center;justify-content:center;width:14mm;height:14mm;border-radius:50%;background:var(--b);box-shadow:inset 0 0 0 .7mm var(--b),inset 0 0 0 .9mm var(--r);color:var(--c);margin-bottom:1.6mm}.rings .lg{width:7.4mm;stroke-width:1.7}
+.own{position:absolute;left:30mm;right:30mm;bottom:24mm;display:flex;align-items:flex-end;gap:2.4mm}.own span{font-size:6.8pt;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:#9b5c5c;white-space:nowrap;padding-bottom:.6mm}.own .fld{border-bottom:.3mm solid #cf9d98;flex:1;height:7mm}
+.by{position:absolute;left:0;right:0;bottom:12.5mm;font:italic 500 10pt C;color:#7a5c5c}
 .st{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2.8mm}.give{flex:.24;background:var(--b);border-color:var(--b)}.web .give .fld{background:#fff;border-radius:2mm;margin:1.2mm -.6mm .6mm}
 .twelve{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,1fr);grid-auto-flow:column;gap:2mm 2.8mm}
 .it{display:flex;gap:2mm;min-height:0;background:#fff;border:.25mm solid #e6e4f2;border-radius:1.8mm;padding:1.7mm 1.8mm 1mm}.it>b{width:7.4mm;font:400 20pt/.95 C;font-variant-numeric:lining-nums;color:var(--d);text-align:center;flex:none}.it>div{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -203,8 +216,6 @@ def render():
     art.reset()
     for v, bg in (("web", "#fdf7f4"), ("print", "#ffffff")):
         os.makedirs(f"{TMP}/{v}", exist_ok=True)
-        open(f"{TMP}/{v}/cover.svg", "w").write(art.svg(art.cover()))
-        jobs.append(dict(svg=f"{v}/cover.svg", out=f"{v}/cover.jpg", w=1184, h=1680, bg=bg))
         for n, f in enumerate([art.p2, art.p3, art.p4, art.p5, art.p6, art.p7, art.p8], 2):   # décor en haut de page
             open(f"{TMP}/{v}/hd{n}.svg", "w").write(art.header(f()))
             jobs.append(dict(svg=f"{v}/hd{n}.svg", out=f"{v}/hd{n}.jpg", w=480, h=496, bg=bg))
