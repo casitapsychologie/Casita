@@ -4,7 +4,7 @@ Unités : millimètres sur une page de 148 x 210."""
 import math
 import random
 
-TERRA, ROSE, SAUGE, SABLE, INK = "#b0664a", "#c98080", "#6f9474", "#a98255", "#5a3a3a"
+TERRA, SAUGE, SABLE = "#c87060", "#5a9465", "#a07850"
 
 
 def _hex(h):
@@ -61,55 +61,9 @@ def splat(cx, cy, r0, r1, col, seed, n=7):
     return o
 
 
-def leaf(L, w):
-    return f"M0 0C{L * .28:.2f} {-w:.2f} {L * .72:.2f} {-w * .9:.2f} {L:.2f} 0C{L * .72:.2f} {w * .9:.2f} {L * .28:.2f} {w:.2f} 0 0Z"
-
-
-def branch(p0, p1, p2, n, L, W, col, seed=1, ang=48, berries=0, w=.3, op=.85, both=False):
-    """Rameau le long d'une courbe quadratique : lavis décalé puis trait d'encre."""
-    rnd = random.Random(seed)
-    q = lambda t: [(1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c for a, b, c in zip(p0, p1, p2)]
-    fills, lines = "", f'<path d="M{p0[0]} {p0[1]}Q{p1[0]} {p1[1]} {p2[0]} {p2[1]}"/>'
-    for i in range(n + 1):
-        t = .16 + .84 * i / n
-        x, y = q(t)
-        x2, y2 = q(min(t + .02, 1.02))
-        tan = math.degrees(math.atan2(y2 - y, x2 - x))
-        for side in ((1, -1) if both and i < n else ((1,) if i % 2 else (-1,))):
-            a = tan if i == n else tan + side * (ang + rnd.uniform(-9, 9))
-            k = (1 - .5 * t) * rnd.uniform(.88, 1.1)
-            c = mix(col, "#ffffff" if rnd.random() < .5 else "#7a5030", rnd.uniform(.05, .22))
-            d = leaf(L * k, W * k)
-            tr = f'translate({x:.2f} {y:.2f}) rotate({a:.1f})'
-            fills += f'<path transform="translate(.5 .45) {tr}" d="{d}" fill="{c}"/>'
-            lines += f'<g transform="{tr}"><path d="{d}"/><path d="M0 0L{L * k * .8:.2f} 0" opacity=".6"/></g>'
-        if berries and i % 2 and i < n:
-            a = math.radians(tan - 60 if i % 4 == 1 else tan + 60)
-            bx, by = x + 4 * math.cos(a), y + 4 * math.sin(a)
-            fills += f'<circle cx="{bx + .3:.2f}" cy="{by + .3:.2f}" r="1.25" fill="{TERRA}"/>'
-            lines += f'<path d="M{x:.2f} {y:.2f}L{bx:.2f} {by:.2f}"/><circle cx="{bx:.2f}" cy="{by:.2f}" r="1.15"/>'
-    return wash(fills, op, seed, rough=1.1, edge=.22, freq=.12) + ink(lines, w, mix(col, "#2b2230", .55))
-
-
-def blob(cx, cy, rx, ry, col, seed, op=.5, rough=16):
-    return wash(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{col}"/>', op, seed, rough=rough, edge=.6, freq=.018)
-
-
 # ---------- icônes rondes, format 100 x 100, comme les stickers de l'agenda ----------
 ICONS = {
     # nom : (couleur, aplats, traits)
-    "sante": (SAUGE, '<path d="M50 74C20 54 24 28 40 28C47 28 50 35 50 38C50 35 53 28 60 28C76 28 80 54 50 74Z"/>',
-              '<path d="M50 74C20 54 24 28 40 28C47 28 50 35 50 38C50 35 53 28 60 28C76 28 80 54 50 74Z"/><path d="M27 51H40L45 42L52 60L57 51H73"/>'),
-    "relations": (TERRA, '<path d="M24 44H48V56C48 66 24 66 24 56Z"/><path d="M52 44H76V56C76 66 52 66 52 56Z"/>',
-                  '<path d="M24 44H48V56C48 66 24 66 24 56Z"/><path d="M52 44H76V56C76 66 52 66 52 56Z"/><path d="M24 48C15 47 15 58 25 58M76 48C85 47 85 58 75 58M20 72H80M36 37C33 33 39 31 36 26M64 37C61 33 67 31 64 26"/>'),
-    "travail": (SABLE, '<path d="M24 40H76V72H24Z"/>',
-                '<path d="M24 40H76V72H24Z"/><path d="M40 40V32H60V40M24 53C40 60 60 60 76 53M46 54H54V61H46Z"/>'),
-    "essor": (SAUGE, '<path d="M50 72C42 65 30 65 22 68V46C30 43 42 44 50 50C58 44 70 43 78 46V68C70 65 58 65 50 72Z"/>',
-              '<path d="M50 72C42 65 30 65 22 68V46C30 43 42 44 50 50C58 44 70 43 78 46V68C70 65 58 65 50 72ZM50 72V32"/><path d="M50 40C40 40 37 33 37 28C46 28 50 33 50 40ZM50 35C50 27 55 22 63 22C63 30 58 35 50 35Z"/>'),
-    "plaisir": (TERRA, '<circle cx="50" cy="50" r="25"/>',
-                '<circle cx="50" cy="50" r="25"/><circle cx="50" cy="50" r="20.5"/><path d="M50 50V30M50 50L67 40M50 50L67 60M50 50V70M50 50L33 60M50 50L33 40"/>'),
-    "equilibre": (SABLE, '<ellipse cx="50" cy="68" rx="27" ry="8"/><ellipse cx="51" cy="53" rx="19" ry="7"/><ellipse cx="49" cy="40" rx="12" ry="6"/>',
-                  '<ellipse cx="50" cy="68" rx="27" ry="8"/><ellipse cx="51" cy="53" rx="19" ry="7"/><ellipse cx="49" cy="40" rx="12" ry="6"/><path d="M50 34C50 27 55 23 61 23C61 30 57 34 50 34Z"/>'),
     "pas": (TERRA, '<path d="M24 74V62H42V50H60V38H78V74Z"/>', '<path d="M20 74H80M24 74V62H42V50H60V38H78V74M69 38V22L79 26L69 30"/>'),
     "obstacle": (SABLE, '<path d="M24 72C20 52 34 36 50 36C68 36 80 52 76 72Z"/>', '<path d="M18 72H82M24 72C20 52 34 36 50 36C68 36 80 52 76 72M42 50L50 58L46 68M62 47L66 55"/>'),
     "strategie": (SAUGE, '<path d="M20 62C34 34 66 34 80 62V68C66 46 34 46 20 68Z"/>', '<path d="M20 62C34 34 66 34 80 62M20 68C34 46 66 46 80 68M35 45V54M50 41V51M65 45V54M18 77C26 72 32 82 40 77S54 72 62 77S76 82 82 77"/>'),
@@ -128,91 +82,42 @@ def sticker(name, cx, cy, d, seed):
             + ink(l, 2.5, mix(col, "#2b2230", .35), 1) + '</g>' + splat(cx, cy, d * .32, d * .42, col, seed, 4))
 
 
-def house(x, y, s, col, w=.7):
-    """Le logo Casita : toit, ligne, base."""
-    return (f'<g transform="translate({x} {y}) scale({s})" fill="none" stroke="{col}" stroke-width="{w / s:.3f}" stroke-linecap="round" stroke-linejoin="round">'
-            '<path d="M5 32L23 6L41 32M11 39H35M23 32V39"/></g>')
+# ---------- les six casitas de l'agenda 2027 ----------
+FACE = "#4d2f2f"
+CASAS = {  # c : trait, m : corps, b : fond pastel, d : texte
+    "ango": dict(c="#c98080", m="#f3c8c8", b="#fce8e8", d="#9b5c5c"), "soi": dict(c="#7a85c8", m="#d0d4f0", b="#edeffb", d="#5a67b5"),
+    "valo": dict(c="#5a9465", m="#c0dcc8", b="#edf5ee", d="#446b4a"), "fray": dict(c="#c87060", m="#f0d0c8", b="#fdeeea", d="#a04a3a"),
+    "nor": dict(c="#a07850", m="#ddd0c0", b="#f5ede5", d="#7d5a38"), "lie": dict(c="#3f5c77", m="#ccdae5", b="#e8eef3", d="#3f5c77")}
 
 
-# ---------- compositions par page ----------
-def cover():
-    X0, X1, AP, SH, B = 22, 126, 84, 118, 196       # maison-fenêtre : murs, faîte, naissance du toit, sol
-    sil = f"M{X0} {B}V{SH}L74 {AP}L{X1} {SH}V{B}Z"
-    land = (f'<rect x="0" y="70" width="148" height="140" fill="#f8e6d6"/>'
-            + wash('<rect x="10" y="74" width="130" height="75" fill="#f1cdb5"/>', .75, 21, rough=20, freq=.02)
-            + wash('<circle cx="88" cy="130" r="20" fill="#c26a4a"/>', .95, 5, rough=5, edge=.8)
-            + wash('<path d="M0 158C25 138 48 142 72 153S120 160 150 140V210H0Z" fill="#d9b48c"/>', .92, 14, rough=7, edge=.7)
-            + wash('<path d="M0 172C30 156 62 160 90 168S130 168 150 158V210H0Z" fill="#9db396"/>', .95, 33, rough=6, edge=.7)
-            + wash('<path d="M0 186C34 172 70 184 98 182S136 176 150 180V210H0Z" fill="#66886b"/>', .95, 47, rough=6, edge=.7)
-            + ink('<path d="M101 164C99 170 92 173 86 177S78 188 70 198"/>', .4, "#f6e7d6", .85))
-    r = '<filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter>'
-    return (f'{r}<clipPath id="h"><path d="{sil}"/></clipPath><g filter="url(#rough)"><g clip-path="url(#h)">{land}</g></g>' + house(90, 144.2, .5, "#6a3524", .75)
-            + ink(f'<path d="M{X0 - 7} {SH + 4.6}L74 {AP - 5}L{X1 + 7} {SH + 4.6}"/>', .55, TERRA)
-            + branch((29, 197), (14, 158), (33, 112), 13, 13, 3.1, SAUGE, 3, berries=1)
-            + branch((41, 197), (37, 176), (54, 156), 8, 10, 2.5, "#8fa583", 9)
-            + branch((121, 197), (134, 180), (124, 158), 8, 10, 2.6, TERRA, 12)
-            + splat(74, 140, 58, 66, TERRA, 4, 9))
+def _acc(k):
+    col, mid = CASAS[k]["c"], CASAS[k]["m"]
+    if k == "nor":
+        return "".join(f'<circle cx="{60 + 4.2 * x}" cy="{8 + 4.2 * y}" r="3.4" fill="{mid}" stroke="{col}" stroke-width="1.3"/>'
+                       for x, y in [(0, -1), (.95, -.31), (.59, .81), (-.59, .81), (-.95, -.31)]) + f'<circle cx="60" cy="8" r="2.4" fill="{col}"/>'
+    d = {"ango": "M50 12a5 5 0 0 1 9-3a6 6 0 0 1 11 3a4 4 0 0 1 0 8H52a4 4 0 0 1-2-8z",
+         "soi": "M60 2l2.4 5 5.4.6-4 3.7 1.1 5.3L60 14l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z",
+         "valo": "M60 9C56 2 49 3 48 6C51 10 56 11 60 9zM60 8C64 1 71 2 72 5C69 9 64 10 60 8z",
+         "fray": "M60 0c.8 5 3 7.2 8 8c-5 .8-7.2 3-8 8c-.8-5-3-7.2-8-8c5-.8 7.2-3 8-8z",
+         "lie": "M60 16c-6-4-8.5-6.5-8.5-9.5c0-2.6 2-4.4 4.3-4.4c1.8 0 3.3 1 4.2 2.6c.9-1.6 2.4-2.6 4.2-2.6c2.3 0 4.3 1.8 4.3 4.4c0 3-2.5 5.5-8.5 9.5z"}[k]
+    stem = f'<path d="M60 16V8" stroke="{col}" stroke-width="2.4" stroke-linecap="round"/>' if k == "valo" else ""
+    return stem + f'<path d="{d}" fill="{"#fff" if k == "ango" else mid}" stroke="{col}" stroke-width="1.6" stroke-linejoin="round"/>'
 
 
-def p2():
-    return (blob(128, 14, 34, 27, "#edc3ab", 3, .75) + wash('<circle cx="121" cy="27" r="9.5" fill="#c97a58"/>', .85, 5, rough=3)
-            + branch((149, 58), (138, 38), (112, 40), 8, 10, 2.5, SAUGE, 4) + blob(4, 206, 28, 16, "#d6dfcd", 8, .7))
+def casita(k, mm, cls=""):
+    """Le logo Casita devenu personnage : toit = corps, ligne = patte, base = sol."""
+    c = CASAS[k]
+    return f'''<svg class="cas {cls}" style="width:{mm}mm;height:{mm}mm" viewBox="0 0 120 108" aria-hidden="true">
+<path d="M60 20Q63 20 65 23L101 80Q104 86 97 86H23Q16 86 19 80L55 23Q57 20 60 20Z" fill="{c['m']}" stroke="{c['c']}" stroke-width="4" stroke-linejoin="round"/>
+<path d="M60 86V102M30 102H90" stroke="{c['c']}" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="50.5" cy="64" rx="2.6" ry="3.2" fill="{FACE}"/><ellipse cx="69.5" cy="64" rx="2.6" ry="3.2" fill="{FACE}"/><circle cx="51.3" cy="62.8" r=".9" fill="#fff"/><circle cx="70.3" cy="62.8" r=".9" fill="#fff"/>
+<path d="M56.5 69.5q1.75 2.2 3.5 0q1.75 2.2 3.5 0" stroke="{FACE}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="43" cy="71" rx="4.6" ry="2.6" fill="#f0a0a0" opacity=".7"/><ellipse cx="77" cy="71" rx="4.6" ry="2.6" fill="#f0a0a0" opacity=".7"/>{_acc(k)}</svg>'''
 
 
-def p3():
-    o = blob(136, 20, 30, 24, "#dfe6d4", 13, .8) + blob(6, 200, 30, 22, "#f0d2bf", 6, .7)
-    o += branch((150, 5), (128, 8), (106, 17), 9, 10, 2.6, SAUGE, 21)
-    for i, (x, y, a, c, L) in enumerate([(121, 30, 100, TERRA, 8), (134, 40, 60, SABLE, 7), (140.5, 104, 125, TERRA, 6.5), (6, 146, 40, SAUGE, 6.5), (141, 176, 80, SABLE, 7)]):
-        d = leaf(L, L * .27)
-        t = f'translate({x} {y}) rotate({a})'
-        o += wash(f'<path transform="translate(.5 .4) {t}" d="{d}" fill="{c}"/>', .8, i + 2, rough=1, edge=.2, freq=.12) + ink(f'<g transform="{t}"><path d="{d}M-2 .4L{L * .8} 0"/></g>', .28, mix(c, "#2b2230", .5))
-    return o
-
-
-def p4():
-    return (blob(130, 12, 36, 22, "#ecd9bd", 23, .8) + branch((112, -2), (114, 20), (134, 34), 8, 10, 2.5, TERRA, 6, berries=1)
-            + blob(140, 204, 26, 15, "#d6dfcd", 5, .75))
-
-
-def p5():
-    return blob(6, 8, 32, 24, "#f0d2bf", 31, .7) + blob(142, 200, 30, 22, "#d6dfcd", 12, .75) + branch((150, 36), (138, 22), (118, 13), 8, 9, 2.3, SAUGE, 14)
-
-
-def p6():
-    return blob(134, 16, 32, 26, "#f0d2bf", 41, .75) + branch((150, 6), (130, 14), (122, 38), 8, 10, 2.6, SAUGE, 17, berries=1) + blob(2, 204, 26, 16, "#ecd9bd", 9, .8)
-
-
-def growth(i, x, y):
-    """De la graine à la fleur : une étape par résolution."""
-    H = [3, 7, 10, 13, 14][i]
-    f, l = "", f'<path d="M{x - 5} {y}C{x - 2} {y - .8} {x + 2} {y - .8} {x + 5} {y}M{x} {y - .5}C{x - .6} {y - H * .5:.1f} {x + .6} {y - H * .7:.1f} {x} {y - H}"/>'
-    f += f'<path d="M{x - 5} {y}C{x - 3} {y - 2.4} {x + 3} {y - 2.4} {x + 5} {y}Z" fill="#c39a72"/>'
-    for h, s, L in [[(3, 1, 3), (3, -1, 3)], [(7, 1, 4), (7, -1, 4)], [(10, 1, 3.6), (10, -1, 3.6), (5.5, 1, 4), (5, -1, 4)], [(9, 1, 4), (8, -1, 4), (5, 1, 4.6), (4, -1, 4.6)], [(8, 1, 4), (7, -1, 4), (4.5, 1, 4.6), (3.6, -1, 4.6)]][i]:
-        t = f'translate({x} {y - h}) rotate({-38 if s > 0 else -142})'
-        f += f'<path transform="translate(.3 .3) {t}" d="{leaf(L, L * .3)}" fill="{SAUGE}"/>'
-        l += f'<path transform="{t}" d="{leaf(L, L * .3)}"/>'
-    if i == 3:
-        f += f'<ellipse cx="{x + .2}" cy="{y - 14}" rx="1.5" ry="2.2" fill="{TERRA}"/>'
-        l += f'<path d="M{x} {y - 12}C{x - 2.4} {y - 13.6} {x - 1} {y - 16} {x} {y - 16.6}C{x + 1} {y - 16} {x + 2.4} {y - 13.6} {x} {y - 12}"/>'
-    if i == 4:
-        for a in range(0, 360, 60):
-            t = f'translate({x} {y - 15}) rotate({a + 30})'
-            f += f'<path transform="translate(.25 .25) {t}" d="{leaf(3.9, 1.35)}" fill="#c9785a"/>'
-            l += f'<path transform="{t}" d="{leaf(3.9, 1.35)}"/>'
-        f += f'<circle cx="{x}" cy="{y - 15}" r="1" fill="#8a4a30"/>'
-    return wash(f, .9, i + 3, rough=.7, edge=.2, freq=.15) + ink(l, .28, mix(SAUGE, "#2b2230", .6))
-
-
-def p7():
-    return blob(136, 10, 32, 20, "#d6dfcd", 51, .75) + branch((150, 30), (140, 12), (118, 9), 8, 9, 2.3, TERRA, 27) + blob(4, 205, 26, 14, "#f0d2bf", 19, .7)
-
-
-def p8():
-    return (blob(134, 24, 34, 30, "#f0d2bf", 61, .75) + blob(4, 196, 26, 24, "#d6dfcd", 26, .75)
-            + '<g transform="translate(117 30) rotate(7)">'
-            + wash('<path d="M-15 -9H15V11H-15Z" fill="#e3bd98"/><path d="M-15 -9L0 4L15 -9Z" fill="#c9785a"/>', .9, 5, rough=1.2, edge=.3, freq=.1)
-            + ink('<path d="M-15 -9H15V11H-15ZM-15 -9L0 4L15 -9M-15 11L-4 1M15 11L4 1"/>', .34, "#6a3a2a") + '</g>'
-            + branch((104, 47), (118, 40), (137, 45), 7, 8, 2.1, SAUGE, 8))
+def lineup():
+    row = [("lie", 15, 0), ("ango", 19, 2.6), ("soi", 22, 4.2), ("valo", 31, 6.6), ("fray", 22, 4.2), ("nor", 19, 2.6), ("lie", 15, 0)]
+    return '<div class="lineup">' + "".join(f'<span style="margin-bottom:{b}mm">{casita(k, s)}</span>' for k, s, b in row) + '<i></i></div>'
 
 
 def svg(inner, W=148, H=210):

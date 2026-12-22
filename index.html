@@ -46,15 +46,15 @@ nav { position:fixed; top:0; left:0; right:0; z-index:200; display:flex; align-i
 .hero-by { font-size:.8rem; color:var(--taupe-light); font-style:italic; }
 
 /* CADEAU 2027 */
-.gift { background:var(--sable-pale); padding:4.5rem 3rem; }
+.gift { background:linear-gradient(#fdf7f3,#faebe7); padding:4.5rem 3rem; }
 .gift-inner { max-width:900px; margin:0 auto; display:grid; grid-template-columns:minmax(0,280px) minmax(0,1fr); gap:3.5rem; align-items:center; }
 .gift-cover { width:100%; height:auto; display:block; border-radius:6px; box-shadow:0 18px 44px rgba(122,58,58,.18); }
 .gift-title { font-family:'Cormorant Garamond',serif; font-size:clamp(2rem,4vw,3rem); font-weight:400; line-height:1.1; color:var(--text); margin-bottom:1rem; }
-.gift-title em { color:#a5583c; }
+.gift-title em { color:var(--rose); }
 .gift-text { font-size:1rem; line-height:1.75; margin-bottom:1.6rem; }
 .gift-actions { display:flex; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem; }
-.gift .btn-primary { background:#a5583c; } .gift .btn-primary:hover { background:var(--rose-deep); }
-.gift .btn-ghost { border-color:#cfa48f; }
+.gift .btn-primary { background:var(--rose-dark); } .gift .btn-primary:hover { background:var(--rose-deep); }
+.gift .btn-ghost { border-color:var(--rose); }
 .gift-note { font-size:.82rem; line-height:1.6; margin-top:.5rem; }
 @media (max-width:720px) { .gift { padding:3.5rem 1.4rem; } .gift-inner { grid-template-columns:1fr; gap:2rem; } .gift-cover { max-width:230px; margin:0 auto; } .gift-actions a { width:100%; text-align:center; } }
 
