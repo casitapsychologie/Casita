@@ -27,6 +27,11 @@ def field(name, tip, cls="", size=10, multi=True):
     return f'<div class="fld {cls}" data-f="{name}" data-tip="{tip}" data-size="{size}" data-multi="{int(multi)}"></div>'
 
 
+def box(name, tip, cls=""):
+    """Petite case à remplir au clavier : beaucoup de lecteurs mobiles ignorent les cases à cocher et boutons radio."""
+    return f'<span class="bx {cls}" data-f="{name}" data-tip="{tip}" data-size="11" data-multi="0" data-box="1"></span>'
+
+
 def q(title, hint, name, cls="", size=10):
     h = f'<p class="h">{hint}</p>' if hint else ""
     return f'<div class="q {cls}"><h3>{title}</h3>{h}{field(name, title, size=size)}</div>'
@@ -73,20 +78,24 @@ def pages(v):
     seeds = ["Un lieu où aller", "Une saveur à découvrir", "Une personne à revoir", "Une première fois", "Une chose à apprendre", "Un livre, un film, un concert",
              "Une chose à créer de mes mains", "Un moment rien qu'à moi", "Une petite peur à apprivoiser", "Un geste pour quelqu'un", "Une fête à inventer", "Une envie qui attend son tour"]
     P.append(page(4, '<div class="twelve">' + "".join(
-        f'<div class="it"><b>{i}</b><div><div class="sd">{s}<span class="ck" data-c="liste_vecu{i}" data-tip="Vécu : envie {i}"></span></div>{field(f"liste_{i}", f"Envie {i} : {s}", "two", 10)}</div></div>'
-        for i, s in enumerate(seeds, 1)) + '</div><p class="legend"><span class="ck demo"></span> à cocher quand c\'est vécu, sans date limite</p>',
+        f'<div class="it"><b>{i}</b><div><div class="sd">{s}{box(f"liste_vecu{i}", f"Envie {i} vécue : écris x") if web else '<span class="ck"></span>'}</div>{field(f"liste_{i}", f"Envie {i} : {s}", "two", 10)}</div></div>'
+        for i, s in enumerate(seeds, 1)) + '</div><p class="legend">' + ('<span class="bx demo">x</span> écris un x quand c\'est vécu, sans date limite' if web else '<span class="ck"></span> à cocher quand c\'est vécu, sans date limite') + '</p>',
         "ma liste", "des 12", "Douze choses à vivre, minuscules ou immenses. Les pistes sont là pour t'inspirer : écris ce que tu veux, même si ça n'a rien à voir."))
 
     dims = [("sante", "Santé", "Corps, sommeil, soins"), ("relations", "Relations", "Famille, amitiés, amour"),
             ("travail", "Vie professionnelle", "Travail, études, projets"), ("essor", "Développement personnel", "Apprendre, créer, oser"),
             ("plaisir", "Plaisir", "Jouer, savourer, rire"), ("equilibre", "Équilibre", "Rythme, limites, repos")]
+    def scale(k, n):
+        if web:
+            return f'<div class="sc"><em>Ma note</em>{box(f"dim_{k}", f"{n} : ma note de 1 (peu nourrie) à 5 (bien nourrie)", "nb")}<em>sur 5</em></div>'
+        return '<div class="sc"><em>peu</em>' + '<span class="rd"></span>' * 5 + '<em>bien</em></div>'
     P.append(page(5, '<div class="six">' + "".join(
         f'''<div class="dim"><img src="ic_{k}.png" alt=""><h3>{n}</h3><p class="h">{h}</p>
-<div class="sc"><em>peu</em>{"".join(f'<span class="rd" data-r="dim_{k}" data-v="{j}" data-tip="{n} : de 1 (peu nourri) à 5 (bien nourri)"></span>' for j in range(1, 6))}<em>bien</em></div>
+{scale(k, n)}
 <p class="lb">Ce qui me ferait du bien</p>{field(f"dim_{k}_bien", f"{n} : ce qui me ferait du bien", size=9)}
-<p class="foc"><span class="ck" data-c="dim_{k}_choix" data-tip="{n} : j'y mets plus d'attention"></span>J'y mets plus d'attention</p></div>'''
+<p class="foc">{box(f"dim_{k}_choix", f"{n} : écris x pour y mettre plus d'attention") if web else '<span class="ck"></span>'}J'y mets plus d'attention{" <em>(x)</em>" if web else ""}</p></div>'''
         for k, n, h in dims) + '</div>', "les six dimensions", "de ma vie",
-        "Aujourd'hui, à quel point chacune est-elle nourrie ? Une note basse n'est pas un échec, c'est une information. Choisis ensuite une ou deux dimensions, pas les six.", "104mm"))
+        ("Aujourd'hui, chacune est-elle peu (1) ou bien nourrie (5) ? " if web else "Aujourd'hui, à quel point chacune est-elle nourrie ? ") + "Une note basse n'est pas un échec, c'est une information. Choisis ensuite une ou deux dimensions, pas les six.", "104mm"))
 
     P.append(page(6, '<div class="five">' + "".join(
         f'''<div class="res"><img src="gr_{i}.png" alt=""><div><p class="lb">En 2027, je choisis de…</p>{field(f"resolution_{i}", f"Résolution {i} : en 2027, je choisis de…", "line", 11, False)}
@@ -145,6 +154,7 @@ footer span{display:inline-block;padding:0 3mm;position:relative}footer span:bef
 .it{display:flex;gap:1.6mm;min-height:0}.it>b{font:400 23pt/.8 C;font-variant-numeric:lining-nums;color:#b0664a;width:8.6mm;text-align:right;flex:none;padding-top:.6mm}.it>div{flex:1;display:flex;flex-direction:column;min-width:0}
 .sd{font:italic 500 10pt/1.1 C;color:#6a4a45;display:flex;justify-content:space-between;align-items:center;gap:1mm;height:4.4mm;white-space:nowrap}.it .fld{flex:1;margin-top:1mm}
 .ck,.rd{display:inline-block;width:3.7mm;height:3.7mm;border:.28mm solid #b0664a;border-radius:1mm;background:#fff;flex:none}.rd{border-radius:50%;width:4.3mm;height:4.3mm}
+.bx{display:inline-block;width:7mm;height:5.4mm;border:.28mm solid #b0664a;border-radius:1.2mm;background:#fff;flex:none}.bx.nb{width:10mm;height:6mm}.bx.demo{font:400 10pt/4.6mm M;text-align:center;height:5mm}.web .sd{height:5.6mm}.foc em{font-style:normal;color:#a5583c}
 .legend{font-size:7.4pt;color:#7d5f58;display:flex;align-items:center;gap:1.6mm;justify-content:center}
 .six{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:2.4mm 4.4mm}.p5 main{margin-top:3mm}.p5 h1{margin-top:3mm}
 .dim{background:rgba(255,253,250,.8);border:.25mm solid #ead8c9;border-radius:3mm;padding:2.1mm 3mm 1.9mm;display:flex;flex-direction:column;position:relative;min-height:0}
@@ -179,7 +189,7 @@ for(const v of ['web','print']){await p.goto('file://'+T+'/'+v+'/index.html');aw
    if(v==='print')g.querySelectorAll('.fld:not(.line)').forEach(f=>{if(f.closest('.own'))return;const h=f.getBoundingClientRect().height/mm,k=Math.max(1,Math.floor((h+.3)/5.2)),L=Math.min(h/k,6.2);for(let i=0;i<k;i++){const u=document.createElement('u');u.style.top=(h-.2-(k-1-i)*L)+'mm';f.appendChild(u)}});
    const m=g.querySelector('main').getBoundingClientRect();
    g.querySelectorAll('main *').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>m.bottom+2&&!e.closest('.own')&&!e.closest('.care'))bad.push([n+1,e.className||e.tagName,(r.bottom-m.bottom)/mm]);if(e.scrollWidth>e.clientWidth+1&&e.clientWidth)bad.push([n+1,'W',e.className||e.tagName,e.textContent.slice(0,30)])});
-   g.querySelectorAll('[data-f],[data-c],[data-r]').forEach(e=>{const r=e.getBoundingClientRect();R.push({p:n,x:(r.left-G.left)/mm,y:(r.top-G.top)/mm,w:r.width/mm,h:r.height/mm,...e.dataset})})});
+   g.querySelectorAll('[data-f]').forEach(e=>{const r=e.getBoundingClientRect();R.push({p:n,x:(r.left-G.left)/mm,y:(r.top-G.top)/mm,w:r.width/mm,h:r.height/mm,...e.dataset})})});
   return {R,bad}},v);
  await p.pdf({path:T+'/'+v+'.pdf',preferCSSPageSize:true,printBackground:true,tagged:true,outline:false});}
 fs.writeFileSync(T+'/m.json',JSON.stringify(out));await b.close()})()
@@ -257,14 +267,8 @@ def interactive(rects):
     w = PdfWriter(clone_from=f"{TMP}/web.pdf")
     H = float(w.pages[0].mediabox.height)
     font = lambda b, enc=True: w._add_object(D({N("/Type"): N("/Font"), N("/Subtype"): N("/Type1"), N("/BaseFont"): N(b), **({N("/Encoding"): N("/WinAnsiEncoding")} if enc else {})}))
-    dr = D({N("/Font"): D({N("/DMSans"): embed(w), N("/Helv"): font("/Helvetica"), N("/ZaDb"): font("/ZapfDingbats", False)})})
+    dr = D({N("/Font"): D({N("/DMSans"): embed(w), N("/Helv"): font("/Helvetica")})})
     fields, seen = A(), {}
-
-    def form(ww, hh, ops=""):
-        s = DecodedStreamObject()
-        s.set_data(ops.encode())
-        s.update({N("/Type"): N("/XObject"), N("/Subtype"): N("/Form"), N("/BBox"): A([F(0), F(0), F(ww), F(hh)]), N("/Resources"): dr})
-        return w._add_object(s)
 
     def widget(r, x0, y0, x1, y1, **kw):
         pg = w.pages[r["p"]]
@@ -280,53 +284,33 @@ def interactive(rects):
     for r in rects:
         x0, x1 = r["x"] * MM, (r["x"] + r["w"]) * MM
         y1, y0 = H - r["y"] * MM, H - (r["y"] + r["h"]) * MM
-        ww, hh = x1 - x0, y1 - y0
-        if "f" in r:
-            multi = r["multi"] == "1"
-            pad = 2 if multi else 0
-            y0 += 0 if multi else .8
-            base = {"MK": D(),  # sans /AP : chaque lecteur dessine la valeur, y compris la copie de la page 7
-                    "DA": T(f"/DMSans {r['size']} Tf 0.302 0.184 0.184 rg")}
-            ref, d = widget(r, x0 + pad, y0 + pad, x1 - pad, y1 - pad, **base)
-            top = {N("/FT"): N("/Tx"), N("/T"): T(r["f"]), N("/TU"): T(fr(r["tip"])), N("/V"): T(""), N("/Ff"): I((1 << 12) if multi else 0), N("/DA"): base["DA"]}
-            if r["f"] in seen:                       # même champ sur deux pages : la réponse se recopie seule
-                pref, pd = seen[r["f"]]
-                if "/Kids" not in pd:
-                    par = D({N(k): pd[k] for k in ("/FT", "/T", "/TU", "/V", "/Ff", "/DA")})
-                    par[N("/Kids")] = A([pref])
-                    parref = w._add_object(par)
-                    for k in ("/FT", "/T", "/TU", "/V", "/Ff"):
-                        del pd[k]
-                    pd[N("/Parent")] = parref
-                    fields[fields.index(pref)] = parref
-                    seen[r["f"]] = (parref, par)
-                    pref, pd = parref, par
-                d[N("/Parent")] = pref
-                pd["/Kids"].append(ref)
-            else:
-                d.update(top)
-                fields.append(ref)
-                seen[r["f"]] = (ref, d)
+        multi = r["multi"] == "1"
+        pad = 2 if multi else 0
+        y0 += 0 if multi else .8
+        base = {"MK": D(),  # sans /AP : chaque lecteur dessine la valeur, y compris la copie de la page 7
+                "DA": T(f"/DMSans {r['size']} Tf 0.302 0.184 0.184 rg")}
+        ref, d = widget(r, x0 + pad, y0 + pad, x1 - pad, y1 - pad, **base)
+        top = {N("/FT"): N("/Tx"), N("/T"): T(r["f"]), N("/TU"): T(fr(r["tip"])), N("/V"): T(""), N("/Ff"): I((1 << 12) if multi else 0), N("/DA"): base["DA"]}
+        if "box" in r:
+            top.update({N("/Q"): I(1), N("/MaxLen"): I(1)})
+        if r["f"] in seen:                       # même champ sur deux pages : la réponse se recopie seule
+            pref, pd = seen[r["f"]]
+            if "/Kids" not in pd:
+                par = D({N(k): pd[k] for k in ("/FT", "/T", "/TU", "/V", "/Ff", "/DA")})
+                par[N("/Kids")] = A([pref])
+                parref = w._add_object(par)
+                for k in ("/FT", "/T", "/TU", "/V", "/Ff"):
+                    del pd[k]
+                pd[N("/Parent")] = parref
+                fields[fields.index(pref)] = parref
+                seen[r["f"]] = (parref, par)
+                pref, pd = parref, par
+            d[N("/Parent")] = pref
+            pd["/Kids"].append(ref)
         else:
-            c = ww / 2
-            if "c" in r:
-                on = f"0.69 0.36 0.25 RG 1.5 w 1 J 1 j {ww * .24:.2f} {hh * .5:.2f} m {ww * .43:.2f} {hh * .29:.2f} l {ww * .78:.2f} {hh * .74:.2f} l S"
-                val = "/Oui"
-            else:
-                k, q_ = c * .62, c * .62 * .5523
-                on = f"0.69 0.4 0.29 rg {c + k:.2f} {c:.2f} m {c + k:.2f} {c + q_:.2f} {c + q_:.2f} {c + k:.2f} {c:.2f} {c + k:.2f} c {c - q_:.2f} {c + k:.2f} {c - k:.2f} {c + q_:.2f} {c - k:.2f} {c:.2f} c {c - k:.2f} {c - q_:.2f} {c - q_:.2f} {c - k:.2f} {c:.2f} {c - k:.2f} c {c + q_:.2f} {c - k:.2f} {c + k:.2f} {c - q_:.2f} {c + k:.2f} {c:.2f} c f"
-                val = "/" + r["v"]
-            ref, d = widget(r, x0, y0, x1, y1, AS=N("/Off"), MK=D({N("/CA"): T("4" if "c" in r else "l")}), DA=T("/ZaDb 0 Tf 0.69 0.36 0.25 rg"), AP=D({N("/N"): D({N(val): form(ww, hh, "q " + on + " Q"), N("/Off"): form(ww, hh)})}))
-            if "c" in r:
-                d.update({N("/FT"): N("/Btn"), N("/T"): T(r["c"]), N("/TU"): T(fr(r["tip"])), N("/V"): N("/Off"), N("/Ff"): I(0)})
-                fields.append(ref)
-            else:
-                if r["r"] not in seen:
-                    par = D({N("/FT"): N("/Btn"), N("/T"): T(r["r"]), N("/TU"): T(fr(r["tip"])), N("/V"): N("/Off"), N("/Ff"): I(1 << 15), N("/Kids"): A()})
-                    seen[r["r"]] = (w._add_object(par), par)
-                    fields.append(seen[r["r"]][0])
-                d[N("/Parent")] = seen[r["r"]][0]
-                seen[r["r"]][1]["/Kids"].append(ref)
+            d.update(top)
+            fields.append(ref)
+            seen[r["f"]] = (ref, d)
     w.root_object[N("/AcroForm")] = w._add_object(D({N("/Fields"): fields, N("/DR"): dr, N("/NeedAppearances"): BooleanObject(True), N("/DA"): T("/DMSans 10 Tf 0.302 0.184 0.184 rg")}))
     meta(w, "")
     w.write(f"{OUT}/{NAMES['web']}")
