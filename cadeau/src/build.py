@@ -3,6 +3,7 @@
 Pré-requis : node + playwright, pypdf, fonttools, brotli."""
 import hashlib, json, os, re, subprocess, sys, tempfile
 import art
+import es
 from pypdf import PdfWriter
 from pypdf.generic import (ArrayObject as A, BooleanObject, DecodedStreamObject, DictionaryObject as D, FloatObject as F,
                            NameObject as N, NumberObject as I, TextStringObject as T)
@@ -11,7 +12,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
 TMP = os.environ.get("CARNET_TMP") or tempfile.mkdtemp()
 MM = 72 / 25.4
-NAMES = {"web": "Casita_2027_L-annee-que-je-choisis_interactif.pdf", "print": "Casita_2027_L-annee-que-je-choisis_a-imprimer.pdf"}
+NAMES = {"web": "Casita_2027_L-annee-que-je-choisis_interactif.pdf", "print": "Casita_2027_L-annee-que-je-choisis_a-imprimer.pdf",
+         "web_es": "Casita_2027_El-ano-que-yo-elijo_interactivo.pdf", "print_es": "Casita_2027_El-ano-que-yo-elijo_para-imprimir.pdf"}
+TITLE = {"fr": "2027 — L’année que je choisis.", "es": "2027 — El año que yo elijo."}
+SUBJECT = {"fr": "Un petit carnet pour faire de la place à ce qui compte.", "es": "Un pequeño cuaderno para hacerle espacio a lo que importa."}
+lang = lambda v: "es" if v.endswith("_es") else "fr"
 
 
 def fr(s):
@@ -53,7 +58,7 @@ def page(n, body, script="", title="", intro="", w="100mm"):
 
 # ------------------------------------------------------------------ contenu
 def pages(v):
-    web = v == "web"
+    web = v.startswith("web")
     P = []
     six = "".join(f'<div style="--c:{c};--b:{b_};--r:{r_}"><span>{LOGO}</span>{n}</div>' for n, c, b_, r_ in [   # les six collections, couleurs du site
         ("Angö", "#c98080", "#fce8e8", "#f0cccc"), ("Soï", "#7a85c8", "#eef0f9", "#d0d4f0"), ("Valö", "#5a9465", "#eef5ee", "#c0dcc8"),
@@ -128,7 +133,10 @@ def pages(v):
 <div class="note">{end}</div>
 <p class="care">Ce carnet est un outil de réflexion personnelle, il ne remplace pas un accompagnement. En cas de détresse ou d'idées suicidaires, en France : 3114, gratuit, 24 h/24.<br>Offert par Casita · Jennyfer Rodríguez, psychologue clinicienne · <a href="https://casita-psychologie.com">casita-psychologie.com</a></p>''',
         "une lettre à mon moi", "de décembre 2027", "Écris-toi comme à quelqu'un que tu aimes. Quoi qu'il se passe d'ici là, ces mots t'attendront.", "88mm"))
-    return fr("".join(P))
+    html = "".join(P)
+    if lang(v) == "fr":
+        return fr(html)
+    return es.traducir(html)[0]
 
 
 CSS = '''
@@ -195,10 +203,10 @@ await Promise.all([0,1,2,3].map(async k=>{const p=await b.newPage({deviceScaleFa
 for(const j of jobs.filter((_,i)=>i%4===k)){await p.setViewportSize({width:j.w,height:j.h});await p.setContent(`<style>body{margin:0;background:${j.bg||'transparent'}}svg{display:block}</style>`+fs.readFileSync(T+'/'+j.svg));
  await p.screenshot(j.bg?{path:T+'/'+j.out,type:'jpeg',quality:84}:{path:T+'/'+j.out,omitBackground:true});}
 await p.close()}));const p=await b.newPage({viewport:{width:900,height:1200}});const out={};
-for(const v of ['web','print']){await p.goto('file://'+T+'/'+v+'/index.html');await p.evaluate(()=>document.fonts.ready);
+for(const v of ['web','print','web_es','print_es']){await p.goto('file://'+T+'/'+v+'/index.html');await p.evaluate(()=>document.fonts.ready);
  out[v]=await p.evaluate(v=>{const mm=96/25.4,R=[],bad=[];
   document.querySelectorAll('.pg').forEach((g,n)=>{const G=g.getBoundingClientRect();
-   if(v==='print')g.querySelectorAll('.fld:not(.line)').forEach(f=>{const h=f.getBoundingClientRect().height/mm,k=Math.max(1,Math.floor((h+.1)/5.2)),L=Math.min(h/k,6.2);for(let i=0;i<k;i++){const u=document.createElement('u');u.style.top=(h-(f.closest(".dim,.cells")?1.4:.6)-(k-1-i)*L)+'mm';f.appendChild(u)}});
+   if(v.startsWith('print'))g.querySelectorAll('.fld:not(.line)').forEach(f=>{const h=f.getBoundingClientRect().height/mm,k=Math.max(1,Math.floor((h+.1)/5.2)),L=Math.min(h/k,6.2);for(let i=0;i<k;i++){const u=document.createElement('u');u.style.top=(h-(f.closest(".dim,.cells")?1.4:.6)-(k-1-i)*L)+'mm';f.appendChild(u)}});
    const m=g.querySelector('main').getBoundingClientRect();
    g.querySelectorAll('main *').forEach(e=>{const r=e.getBoundingClientRect();if(r.bottom>m.bottom+2&&!e.closest('.own')&&!e.closest('.care'))bad.push([n+1,e.className||e.tagName,(r.bottom-m.bottom)/mm]);if(e.scrollWidth>e.clientWidth+1&&e.clientWidth)bad.push([n+1,'W',e.className||e.tagName,e.textContent.slice(0,30)])});
    g.querySelectorAll('[data-f]').forEach(e=>{const r=e.getBoundingClientRect();R.push({p:n,x:(r.left-G.left)/mm,y:(r.top-G.top)/mm,w:r.width/mm,h:r.height/mm,...e.dataset})})});
@@ -223,7 +231,7 @@ def render():
             jobs.append(dict(svg=f"{v}/{k}.svg", out=f"{v}/{k}.png", w=w, h=h))
     for v in NAMES:
         open(f"{TMP}/{v}/index.html", "w").write(
-            f'<!doctype html><html lang="fr" class="{v}"><meta charset="utf-8"><title>2027 — L’année que je choisis. | Casita</title><style>{CSS.replace("FONTS", "file://" + HERE + "/fonts")}</style><body>{pages(v)}</body></html>')
+            f'<!doctype html><html lang="{lang(v)}" class="{v.split("_")[0]}"><meta charset="utf-8"><title>{TITLE[lang(v)]} | Casita</title><style>{CSS.replace("FONTS", "file://" + HERE + "/fonts")}</style><body>{pages(v)}</body></html>')
     for j in jobs:
         j["key"] = hashlib.sha1((open(f"{TMP}/{j['svg']}").read() + str(j.get("bg"))).encode()).hexdigest()
     old = json.load(open(f"{TMP}/done.json")) if os.path.exists(f"{TMP}/done.json") else {}
@@ -239,10 +247,10 @@ def render():
     return m
 
 
-def meta(w, extra):
-    w.add_metadata({"/Title": "2027 — L’année que je choisis." + extra, "/Author": "Casita · Jennyfer Rodríguez", "/Subject": "Un petit carnet pour faire de la place à ce qui compte.", "/Creator": "Casita", "/Producer": "Casita"})
+def meta(w, v, extra):
+    w.add_metadata({"/Title": TITLE[lang(v)] + extra, "/Author": "Casita · Jennyfer Rodríguez", "/Subject": SUBJECT[lang(v)], "/Creator": "Casita", "/Producer": "Casita"})
     w.root_object[N("/ViewerPreferences")] = D({N("/DisplayDocTitle"): BooleanObject(True)})
-    w.root_object[N("/Lang")] = T("fr-FR")
+    w.root_object[N("/Lang")] = T("fr-FR" if lang(v) == "fr" else "es")
 
 
 def embed(w):
@@ -271,8 +279,8 @@ def embed(w):
                             N("/Widths"): A([I(x) for x in W]), N("/Encoding"): N("/WinAnsiEncoding"), N("/FontDescriptor"): desc}))
 
 
-def interactive(rects):
-    w = PdfWriter(clone_from=f"{TMP}/web.pdf")
+def interactive(rects, v):
+    w = PdfWriter(clone_from=f"{TMP}/{v}.pdf")
     H = float(w.pages[0].mediabox.height)
     font = lambda b, enc=True: w._add_object(D({N("/Type"): N("/Font"), N("/Subtype"): N("/Type1"), N("/BaseFont"): N(b), **({N("/Encoding"): N("/WinAnsiEncoding")} if enc else {})}))
     dr = D({N("/Font"): D({N("/DMSans"): embed(w), N("/Helv"): font("/Helvetica")})})
@@ -298,7 +306,7 @@ def interactive(rects):
         base = {"MK": D(),  # sans /AP : chaque lecteur dessine la valeur, y compris la copie de la page 7
                 "DA": T(f"/DMSans {r['size']} Tf 0.302 0.184 0.184 rg")}
         ref, d = widget(r, x0 + pad, y0 + pad, x1 - pad, y1 - pad, **base)
-        top = {N("/FT"): N("/Tx"), N("/T"): T(r["f"]), N("/TU"): T(fr(r["tip"])), N("/V"): T(""), N("/Ff"): I((1 << 12) if multi else 0), N("/DA"): base["DA"]}
+        top = {N("/FT"): N("/Tx"), N("/T"): T(r["f"]), N("/TU"): T(fr(r["tip"]) if lang(v) == "fr" else r["tip"]), N("/V"): T(""), N("/Ff"): I((1 << 12) if multi else 0), N("/DA"): base["DA"]}
         if "box" in r:
             top.update({N("/Q"): I(1), N("/MaxLen"): I(1)})
         if r["f"] in seen:                       # même champ sur deux pages : la réponse se recopie seule
@@ -320,21 +328,21 @@ def interactive(rects):
             fields.append(ref)
             seen[r["f"]] = (ref, d)
     w.root_object[N("/AcroForm")] = w._add_object(D({N("/Fields"): fields, N("/DR"): dr, N("/NeedAppearances"): BooleanObject(True), N("/DA"): T("/DMSans 10 Tf 0.302 0.184 0.184 rg")}))
-    meta(w, "")
-    w.write(f"{OUT}/{NAMES['web']}")
+    meta(w, v, "")
+    w.write(f"{OUT}/{NAMES[v]}")
 
 
-def printable():
-    w = PdfWriter(clone_from=f"{TMP}/print.pdf")
+def printable(v):
+    w = PdfWriter(clone_from=f"{TMP}/{v}.pdf")
     for p in w.pages:
         p.scale_to(210 * MM, 297 * MM)
-    meta(w, " (à imprimer, A4)")
-    w.write(f"{OUT}/{NAMES['print']}")
+    meta(w, v, " (à imprimer, A4)" if lang(v) == "fr" else " (para imprimir, A4)")
+    w.write(f"{OUT}/{NAMES[v]}")
 
 
 if __name__ == "__main__":
     m = render()
-    interactive(m["web"]["R"])
-    printable()
+    for v in NAMES:
+        interactive(m[v]["R"], v) if v.startswith("web") else printable(v)
     for f in NAMES.values():
         print(f, round(os.path.getsize(f"{OUT}/{f}") / 1e6, 2), "Mo")

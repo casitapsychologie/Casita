@@ -323,14 +323,14 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
 <!-- Cadeau 2027 : carnet gratuit -->
 <section class="gift" id="cadeau">
   <div class="gift-inner">
-    <img class="gift-cover" src="cadeau/couverture.webp" width="560" height="795" loading="lazy" alt="Couverture du carnet 2027 — L'année que je choisis">
+    <img class="gift-cover" src="cadeau/couverture.webp" data-src-fr="cadeau/couverture.webp" data-src-es="cadeau/portada.webp" width="560" height="795" loading="lazy" alt="Couverture du carnet 2027 — L'année que je choisis" data-alt-fr="Couverture du carnet 2027 — L'année que je choisis" data-alt-es="Portada del cuaderno 2027 — El año que yo elijo">
     <div>
       <span class="section-label" data-fr="Cadeau · gratuit, sans inscription" data-es="Regalo · gratis, sin inscripción">Cadeau · gratuit, sans inscription</span>
-      <h2 class="gift-title">2027 — <em>L'année que je choisis.</em></h2>
-      <p class="gift-text" data-fr="Un petit carnet de 8 pages pour faire de la place à ce qui compte : le bilan de votre année, ce que vous laissez derrière vous, vos envies et vos résolutions, sans pression." data-es="Un pequeño cuaderno de 8 páginas para hacerle espacio a lo que importa: el balance de tu año, lo que dejas atrás, tus ganas y tus propósitos, sin presión. En francés.">Un petit carnet de 8 pages pour faire de la place à ce qui compte : le bilan de votre année, ce que vous laissez derrière vous, vos envies et vos résolutions, sans pression.</p>
+      <h2 class="gift-title">2027 — <em data-fr="L'année que je choisis." data-es="El año que yo elijo.">L'année que je choisis.</em></h2>
+      <p class="gift-text" data-fr="Un petit carnet de 8 pages pour faire de la place à ce qui compte : le bilan de votre année, ce que vous laissez derrière vous, vos envies et vos résolutions, sans pression." data-es="Un pequeño cuaderno de 8 páginas para hacerle espacio a lo que importa: el balance de tu año, lo que dejas atrás, tus ganas y tus propósitos, sin presión.">Un petit carnet de 8 pages pour faire de la place à ce qui compte : le bilan de votre année, ce que vous laissez derrière vous, vos envies et vos résolutions, sans pression.</p>
       <div class="gift-actions">
-        <a class="btn-primary" href="cadeau/Casita_2027_L-annee-que-je-choisis_interactif.pdf" download data-fr="À remplir sur écran (PDF)" data-es="Para rellenar en pantalla (PDF)">À remplir sur écran (PDF)</a>
-        <a class="btn-ghost" href="cadeau/Casita_2027_L-annee-que-je-choisis_a-imprimer.pdf" download data-fr="À imprimer (PDF, A4)" data-es="Para imprimir (PDF, A4)">À imprimer (PDF, A4)</a>
+        <a class="btn-primary" href="cadeau/Casita_2027_L-annee-que-je-choisis_interactif.pdf" data-href-fr="cadeau/Casita_2027_L-annee-que-je-choisis_interactif.pdf" data-href-es="cadeau/Casita_2027_El-ano-que-yo-elijo_interactivo.pdf" download data-fr="À remplir sur écran (PDF)" data-es="Para rellenar en pantalla (PDF)">À remplir sur écran (PDF)</a>
+        <a class="btn-ghost" href="cadeau/Casita_2027_L-annee-que-je-choisis_a-imprimer.pdf" data-href-fr="cadeau/Casita_2027_L-annee-que-je-choisis_a-imprimer.pdf" data-href-es="cadeau/Casita_2027_El-ano-que-yo-elijo_para-imprimir.pdf" download data-fr="À imprimer (PDF, A4)" data-es="Para imprimir (PDF, A4)">À imprimer (PDF, A4)</a>
       </div>
       <p class="gift-note" data-fr="Sur téléphone : téléchargez le PDF, ouvrez-le dans Fichiers (iPhone) ou Adobe Acrobat Reader (Android), touchez une zone pour écrire, puis enregistrez." data-es="En el celular: descarga el PDF, ábrelo en Archivos (iPhone) o Adobe Acrobat Reader (Android), toca una zona para escribir y guarda.">Sur téléphone : téléchargez le PDF, ouvrez-le dans Fichiers (iPhone) ou Adobe Acrobat Reader (Android), touchez une zone pour écrire, puis enregistrez.</p>
       <p class="gift-note" data-fr="Vos réponses restent sur votre appareil : le carnet n'envoie rien et ne collecte rien." data-es="Tus respuestas se quedan en tu dispositivo: el cuaderno no envía ni recoge nada.">Vos réponses restent sur votre appareil : le carnet n'envoie rien et ne collecte rien.</p>
@@ -657,6 +657,11 @@ function setLang(lang) {
     if (el.children.length === 0) {
       el.textContent = lang === 'es' ? el.getAttribute('data-es') : el.getAttribute('data-fr');
     }
+  });
+  // Images propres à chaque langue
+  document.querySelectorAll('[data-src-fr][data-src-es]').forEach(function(img) {
+    img.src = img.getAttribute('data-src-' + lang);
+    img.alt = img.getAttribute('data-alt-' + lang);
   });
   // Mettre à jour les liens Gumroad selon la langue
   document.querySelectorAll('[data-href-fr]').forEach(function(btn) {
