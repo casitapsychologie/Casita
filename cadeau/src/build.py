@@ -38,17 +38,16 @@ def q(title, hint, name, cls="", size=10):
 
 
 LOGO = '<svg class="lg" viewBox="0 0 46 44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 32L23 6L41 32M11 39H35M23 32V39"/></svg>'
-TABS = [(2, "nor", "Bilan"), (3, "ango", "Lâcher"), (4, "soi", "Les 12"), (5, "lie", "Ma vie"), (6, "valo", "Choix"), (7, "fray", "Agir"), (8, "ango", "Lettre")]
-KEY = {n: k for n, k, _ in TABS}
+RUBRIQUES = [(2, "nor", "Bilan"), (3, "ango", "Lâcher"), (4, "soi", "Les 12"), (5, "lie", "Ma vie"), (6, "valo", "Choix"), (7, "fray", "Agir"), (8, "ango", "Lettre")]
+KEY = {n: k for n, k, _ in RUBRIQUES}
 
 
-def page(n, body, script="", title="", intro="", w="100mm", web=True):
+def page(n, body, script="", title="", intro="", w="100mm"):
     if n == 1:
         return f'<section class="pg p1" id="p1"><main>{body}</main></section>'
     c = art.CASAS[KEY[n]]
-    tabs = '<nav>' + "".join(f'<a href="#p{i}" class="{"on" if i == n else ""}" style="--c:{art.CASAS[k]["c"]};--m:{art.CASAS[k]["m"]};--d:{art.CASAS[k]["d"]}">{t}</a>' for i, k, t in TABS) + '</nav>' if web else ""
-    return f'''<section class="pg in p{n}" id="p{n}" style="--c:{c["c"]};--m:{c["m"]};--b:{c["b"]};--d:{c["d"]}"><img class="deco" src="hd{n}.jpg" alt="">{tabs}
-<header>{LOGO}<b>Casita · 2027</b><em>{dict((i, t) for i, _, t in TABS)[n]}</em></header>
+    return f'''<section class="pg in p{n}" id="p{n}" style="--c:{c["c"]};--m:{c["m"]};--b:{c["b"]};--d:{c["d"]}"><img class="deco" src="hd{n}.jpg" alt="">
+<header>{LOGO}<b>Casita · 2027</b><em>{dict((i, t) for i, _, t in RUBRIQUES)[n]}</em></header>
 <h1><i>{script}</i> {title}</h1><p class="intro">{intro}</p><main>{body}</main></section>'''
 
 
@@ -74,7 +73,7 @@ def pages(v):
 <div class="cols">{q("Ce qui m'a demandé du courage", "Y compris ce que personne n'a vu.", "bilan_courage")}{q("Ce qui a été difficile", "Et ce qui m'a permis de tenir.", "bilan_difficile")}</div>
 {q("Ce que cette année m'a appris sur moi", "", "bilan_appris", "short")}
 <div class="note">{note}</div>''', "faire le bilan", "de mon année",
-        "Avant de choisir la suite, regarde le chemin parcouru. Sans te juger : juste te souvenir. Si une question pèse trop lourd aujourd'hui, passe à la suivante.", web=web))
+        "Avant de choisir la suite, regarde le chemin parcouru. Sans te juger : juste te souvenir. Si une question pèse trop lourd aujourd'hui, passe à la suivante."))
 
     P.append(page(3, f'''<div class="st">
 {q("Une habitude", "Elle a peut-être eu son utilité. Aujourd'hui, elle me fatigue.", "laisser_habitude", "a")}
@@ -83,14 +82,14 @@ def pages(v):
 {q("Un comportement", "Quand ça ne va pas, j'aimerais ne plus…", "laisser_comportement", "b")}</div>
 <div class="q give"><h3>Et dans l'espace libéré, j'accueille…</h3>{field("laisser_accueillir", "Dans l'espace libéré, j'accueille…")}</div>''',
         "ce que je souhaite", "laisser derrière moi",
-        "On ne lâche pas tout en une nuit. Nommer ce qui ne te convient plus, c'est déjà lui donner moins de place.", web=web))
+        "On ne lâche pas tout en une nuit. Nommer ce qui ne te convient plus, c'est déjà lui donner moins de place."))
 
     seeds = ["Un lieu où aller", "Une saveur à découvrir", "Une personne à revoir", "Une première fois", "Une chose à apprendre", "Un livre, un film, un concert",
              "Une chose à créer de mes mains", "Un moment rien qu'à moi", "Une petite peur à apprivoiser", "Un geste pour quelqu'un", "Une fête à inventer", "Une envie qui attend son tour"]
     P.append(page(4, '<div class="twelve">' + "".join(
         f'<div class="it"><b>{i}</b><div><div class="sd">{s}{box(f"liste_vecu{i}", f"Envie {i} vécue : écris x") if web else '<span class="ck"></span>'}</div>{field(f"liste_{i}", f"Envie {i} : {s}", "two", 10)}</div></div>'
         for i, s in enumerate(seeds, 1)) + '</div><p class="legend">' + ('<span class="bx demo">x</span> écris un x quand c\'est vécu, sans date limite' if web else '<span class="ck"></span> à cocher quand c\'est vécu, sans date limite') + '</p>',
-        "ma liste", "des 12", "Douze choses à vivre, minuscules ou immenses. Les pistes sont là pour t'inspirer : écris ce que tu veux.", web=web))
+        "ma liste", "des 12", "Douze choses à vivre, minuscules ou immenses. Les pistes sont là pour t'inspirer : écris ce que tu veux."))
 
     dims = [("sante", "Santé", "Corps, sommeil, soins"), ("relations", "Relations", "Famille, amitiés, amour"),
             ("travail", "Vie professionnelle", "Travail, études, projets"), ("essor", "Développement personnel", "Apprendre, créer, oser"),
@@ -105,13 +104,13 @@ def pages(v):
 <p class="lb">Ce qui me ferait du bien</p>{field(f"dim_{k}_bien", f"{n} : ce qui me ferait du bien", size=9)}
 <p class="foc">{box(f"dim_{k}_choix", f"{n} : écris x pour y mettre plus d'attention") if web else '<span class="ck"></span>'}J'y mets plus d'attention{" <em>(x)</em>" if web else ""}</p></div>'''
         for (k, n, h), z in zip(dims, ["ango", "lie", "fray", "soi", "nor", "valo"])) + '</div>', "les six dimensions", "de ma vie",
-        ("Aujourd'hui, chacune est-elle peu (1) ou bien nourrie (5) ? " if web else "Aujourd'hui, à quel point chacune est-elle nourrie ? ") + "Une note basse n'est pas un échec, c'est une information. Choisis ensuite une ou deux dimensions, pas les six.", "104mm", web=web))
+        ("Aujourd'hui, chacune est-elle peu (1) ou bien nourrie (5) ? " if web else "Aujourd'hui, à quel point chacune est-elle nourrie ? ") + "Une note basse n'est pas un échec, c'est une information. Choisis ensuite une ou deux dimensions, pas les six.", "104mm"))
 
     P.append(page(6, '<div class="five">' + "".join(
         f'''<div class="res" style="--c:{art.CASAS[z]["c"]};--b:{art.CASAS[z]["b"]};--d:{art.CASAS[z]["d"]}"><b>{i}</b><img src="gr_{i}.png" alt=""><div><p class="lb">En 2027, je choisis de…</p>{field(f"resolution_{i}", f"Résolution {i} : en 2027, je choisis de…", "line", 11, False)}
 <p class="lb2">Parce que c'est important pour moi de…</p>{field(f"resolution_{i}_sens", f"Résolution {i} : pourquoi c'est important pour moi", "line soft", 10, False)}</div></div>'''
         for i, z in enumerate(["ango", "soi", "valo", "fray", "nor"], 1)) + '</div><div class="note"><b>Une petite boussole</b> Dis ce que tu veux vivre plutôt que ce que tu veux éviter. Vérifie que l\'envie vient de toi, pas d\'un « il faudrait ». Et si tu n\'en as que deux, c\'est très bien aussi.</div>',
-        "mes cinq résolutions", "essentielles", "Pas une liste de reproches : cinq choix qui te ressemblent. Relis tes pages précédentes et garde ce qui revient.", web=web))
+        "mes cinq résolutions", "essentielles", "Pas une liste de reproches : cinq choix qui te ressemblent. Relis tes pages précédentes et garde ce qui revient."))
 
     heads = [("pas", "Mon premier pas", "Faisable en dix minutes"), ("obstacle", "Ce qui peut gêner", "Fatigue, temps, peur…"),
              ("strategie", "Ma stratégie", "Si ça arrive, alors je…"), ("depart", "Je commence", "Quel jour, où ?")]
@@ -120,7 +119,7 @@ def pages(v):
         f'<div class="row"><div class="rt"><b>{i}</b>{field(f"resolution_{i}", f"Résolution {i}", "line", 11, False)}</div><div class="cells">'
         + "".join(field(f"action_{i}_{k}", f"Résolution {i} : {t}", size=8.5) for k, (_, t, _) in zip(ks, heads)) + '</div></div>'
         for i in range(1, 6)) + '</div>', "du souhait", "à l'action",
-        ("Tes résolutions s'affichent ici toutes seules. " if web else "Recopie tes résolutions, même en un mot. ") + "Pour chacune, prévois un pas si petit qu'il passe même un jour sans énergie.", "96mm", web=web))
+        ("Tes résolutions s'affichent ici toutes seules. " if web else "Recopie tes résolutions, même en un mot. ") + "Pour chacune, prévois un pas si petit qu'il passe même un jour sans énergie.", "96mm"))
 
     end = "<b>Avant de fermer</b> Enregistre ton PDF, puis mets un rappel en décembre 2027 pour te relire." if web else "<b>Avant de fermer</b> Range ce carnet dans un endroit sûr et mets un rappel en décembre 2027 pour relire cette lettre."
     P.append(page(8, f'''<div class="idea"><span>J'espère que tu as…</span><span>Si tu as changé de route…</span><span>N'oublie pas que tu sais…</span></div>
@@ -128,7 +127,7 @@ def pages(v):
 <div class="sig"><span>Écrite le</span>{field("lettre_date", "Lettre écrite le", "line", 10, False)}<span>Avec tendresse,</span>{field("lettre_signature", "Signature", "line", 11, False)}</div></div>
 <div class="note">{end}</div>
 <p class="care">Ce carnet est un outil de réflexion personnelle, il ne remplace pas un accompagnement. En cas de détresse ou d'idées suicidaires, en France : 3114, gratuit, 24 h/24.<br>Offert par Casita · Jennyfer Rodríguez, psychologue clinicienne · <a href="https://casita-psychologie.com">casita-psychologie.com</a></p>''',
-        "une lettre à mon moi", "de décembre 2027", "Écris-toi comme à quelqu'un que tu aimes. Quoi qu'il se passe d'ici là, ces mots t'attendront.", "88mm", web=web))
+        "une lettre à mon moi", "de décembre 2027", "Écris-toi comme à quelqu'un que tu aimes. Quoi qu'il se passe d'ici là, ces mots t'attendront.", "88mm"))
     return fr("".join(P))
 
 
@@ -140,13 +139,11 @@ CSS = '''
 @font-face{font-family:M;font-weight:400;src:url(FONTS/dm-sans-latin-400-normal.woff2)}@font-face{font-family:M;font-weight:500;src:url(FONTS/dm-sans-latin-500-normal.woff2)}@font-face{font-family:M;font-weight:700;src:url(FONTS/dm-sans-latin-700-normal.woff2)}
 body{font-family:M;color:#5a3a3a;-webkit-print-color-adjust:exact}a{text-decoration:none}
 .pg{width:148mm;height:210mm;position:relative;overflow:hidden;page-break-after:always;background:#fdf7f4;display:flex;flex-direction:column}.pg:last-child{page-break-after:auto}
-.in{padding:9mm 15.5mm 8mm 9mm}.lg{width:5mm;flex:none}
-nav{position:absolute;right:0;top:0;bottom:0;width:11.5mm;background:#f6ebe7;padding-top:9mm;display:flex;flex-direction:column;align-items:stretch}
-nav a{height:13mm;color:var(--d);font-weight:500;font-size:5.8pt;letter-spacing:.03em;display:flex;align-items:center;justify-content:center;border-bottom:.2mm solid #e9d6d0}nav a.on{background:var(--d);color:#fff;font-weight:700}
+.in{padding:9mm 12mm 8mm}.lg{width:5mm;flex:none}
 header{display:flex;align-items:center;gap:1.8mm;font-size:6.6pt;letter-spacing:.2em;text-transform:uppercase;color:var(--d)}header em{font-style:normal;color:#7a5c5c;letter-spacing:.14em;margin-left:1mm}
-.deco{position:absolute;right:8mm;top:0;width:60mm;height:62mm}.pg>*:not(.deco):not(nav){position:relative}
+.deco{position:absolute;right:0;top:0;width:60mm;height:62mm}.pg>*:not(.deco){position:relative}
 h1{font:400 28pt/1 C;font-variant-numeric:lining-nums;color:#4d2f2f;letter-spacing:-.01em;margin-top:3.4mm}h1 i{font:400 21pt/1 S;color:var(--c);display:block}
-.intro{font:italic 500 11.4pt/1.2 C;color:#6a4a4a;margin-top:2mm;max-width:90mm}.p8 .intro{max-width:78mm!important}
+.intro{font:italic 500 11.4pt/1.2 C;color:#6a4a4a;margin-top:2mm;max-width:92mm}.p8 .intro{max-width:78mm!important}
 main{flex:1;min-height:0;display:flex;flex-direction:column;gap:2.8mm;margin-top:3.6mm}
 h3,.lb{font-weight:700;font-size:7.3pt;line-height:1.25;letter-spacing:.06em;text-transform:uppercase;color:var(--d)}.h{font-size:7.4pt;line-height:1.3;color:#7a5c5c;margin-top:.4mm}
 .q{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:.25mm solid #f0dcd8;border-radius:1.8mm;padding:2.4mm 3mm 1.6mm}.q .fld{flex:1;margin:.8mm -1.4mm 0}
@@ -187,8 +184,8 @@ h3,.lb{font-weight:700;font-size:7.3pt;line-height:1.25;letter-spacing:.06em;tex
 .let{flex:1;background:#fff;border:.25mm solid #f0dcd8;border-radius:1.8mm;padding:4mm 5mm 3.6mm;display:flex;flex-direction:column}.dear{font:400 16pt/1 S;color:var(--c)}
 .let>.fld{flex:1;margin:1.4mm -1.4mm 0}.sig{display:flex;align-items:flex-end;gap:2mm;margin-top:2mm;font:italic 500 10.5pt C;color:#6a4a4a}.sig span{white-space:nowrap}.sig .fld{height:6.4mm}
 .care{font-size:6.6pt;line-height:1.45;color:#7a5c5c;text-align:center;margin-bottom:-2mm}.care a{color:var(--d)}
-/* à imprimer : fond blanc, sans onglets, lignes d'écriture de 7,5 à 8,8 mm une fois en A4 */
-.print .pg{background:#fff}.print .in{padding:9mm 12mm 8mm}.print .deco{right:0}.print .intro{max-width:92mm}.print .dim .fld,.print .cells .fld{background:none}.print .fld u{position:absolute;left:1.4mm;right:1.4mm;border-top:.2mm solid var(--m)}.print .dim .fld u,.print .cells .fld u{left:1mm;right:1mm}.print .sd{height:4.6mm}
+/* à imprimer : fond blanc, lignes d'écriture de 7,5 à 8,8 mm une fois en A4 */
+.print .pg{background:#fff}.print .dim .fld,.print .cells .fld{background:none}.print .fld u{position:absolute;left:1.4mm;right:1.4mm;border-top:.2mm solid var(--m)}.print .dim .fld u,.print .cells .fld u{left:1mm;right:1mm}.print .sd{height:4.6mm}
 '''
 
 JS = r'''
