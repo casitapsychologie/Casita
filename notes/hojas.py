@@ -10,6 +10,14 @@ KEYS = [k for k, _, _ in D.SIX]
 X0, Y0, W, H = 15, 37, 180, 230              # zone d'écriture, multiples de 5 mm
 
 
+def bar(x, y, L, t, vert=False):
+    """Trait en forme pleine à bouts ronds : les lecteurs PDF arrondissent l'épaisseur des traits simples, et certaines lignes paraissent plus fortes."""
+    r_ = t / 2
+    if vert:
+        return f"M{x - r_:.4f} {y}V{y + L}A{r_} {r_} 0 0 0 {x + r_:.4f} {y + L}V{y}A{r_} {r_} 0 0 0 {x - r_:.4f} {y}Z"
+    return f"M{x} {y - r_:.4f}H{x + L}A{r_} {r_} 0 0 1 {x + L} {y + r_:.4f}H{x}A{r_} {r_} 0 0 1 {x} {y - r_:.4f}Z"
+
+
 def icon(i, cx, cy, d, w=2):
     c = D.PAL[KEYS[i]][0]
     return (f'<svg x="{cx - d / 2}" y="{cy - d / 2}" width="{d}" height="{d}" viewBox="{D.VB[i]}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round">'
@@ -23,9 +31,10 @@ def sheet(i, style, paper):
     s += f'<path d="M{X0 + 4} 20H89M121 20H{X0 + W - 4}" stroke="{m}" stroke-width=".35" stroke-linecap="round"/>'
     s += f'<rect x="{X0}" y="{Y0}" width="{W}" height="{H}" rx="5" fill="#fff"/><g clip-path="url(#c)" fill="none" stroke="{m}">'
     if style == "rayas":
-        s += f'<path stroke-width=".28" d="{"".join(f"M{X0 + 6} {Y0 + 13 + 8 * j}H{X0 + W - 6}" for j in range(27))}"/>'
+        s += "".join(f'<path fill="{m}" stroke="none" d="{bar(X0 + 6, Y0 + 13 + 8 * j, W - 12, .36)}"/>' for j in range(27))
     elif style == "cuadritos":
-        s += f'<path stroke-width=".2" d="{"".join(f"M{X0 + 5 * j} {Y0}V{Y0 + H}" for j in range(1, W // 5))}{"".join(f"M{X0} {Y0 + 5 * j}H{X0 + W}" for j in range(1, H // 5))}"/>'
+        s += "".join(f'<path fill="{m}" stroke="none" d="{bar(X0 + 5 * j, Y0, H, .26, True)}"/>' for j in range(1, W // 5))
+        s += "".join(f'<path fill="{m}" stroke="none" d="{bar(X0, Y0 + 5 * j, W, .26)}"/>' for j in range(1, H // 5))
     else:
         s += f'<path stroke="{c}" stroke-opacity=".6" stroke-width=".6" stroke-linecap="round" stroke-dasharray="0 5" d="{"".join(f"M{X0 + 5} {Y0 + 5 * j}H{X0 + W - 4.9}" for j in range(1, H // 5))}"/>'
     s += f'</g><rect x="{X0}" y="{Y0}" width="{W}" height="{H}" rx="5" fill="none" stroke="{m}" stroke-width=".4"/>'
