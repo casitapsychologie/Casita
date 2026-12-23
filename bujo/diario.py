@@ -4,7 +4,7 @@ python3 diario.py -> 2027/*.pdf"""
 import calendar, datetime as dt, importlib.util, os, shutil, subprocess, tempfile
 from fontTools.ttLib import TTFont
 from mano import *
-import textos as X, casitas as C
+import textos as X, simbolos as Z
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault("CARNET_TMP", tempfile.mkdtemp())
 
@@ -118,7 +118,7 @@ def cover():
     s += t(74, 138, "un lugar para escucharte, a tu manera|un lieu pour t'écouter, à ta façon", 4.3, "N", a="middle", mw=112)
     s += "".join(blob(74 + (j - 2.5) * 14, 151, 5, MK[k], j, .55) + icon(j, 74 + (j - 2.5) * 14, 151, 6) for j, k in enumerate(KEYS))
     s += t(56, 175, "de|de", 4.5, "N") + rule("nombre", "Tu nombre|Ton prénom", 64, 175.6, 60, 4, INK, 13, 8)
-    s += C.put(C.house, 31, 197, .5, 0, 60, 46, 27, None, [MK[k] for k in KEYS[1:]], MK["ango"])
+    s += Z.fl(Z.circ(30, 180, 15), MK["ango"], .5) + Z.fl(Z.circ(43, 191, 8.5), MK["lie"], .45) + Z.fl(Z.circ(20, 193, 6), MK["valo"], .5) + Z.logo(31, 187, 2.6, DP["ango"], .6)
     return s + t(134, 197, Y, 10, a="end", c=DP["ango"], ex='letter-spacing=".6"') + star(120, 66, 1.8) + star(126, 73, 1.1) + star(31, 71, 1.3)
 
 
@@ -188,7 +188,8 @@ INV = ["dibuja lo primero que ves por la ventana|dessine la première chose que 
 def portada(m):
     k = KEYS[m % 6]
     w = min(100, wid(T_(MES[m]), "L", 27)) + 16
-    return C.escena(m) + marker(74 - w / 2, 27.5, w, 9, MK[k], m, -1.3) + big(74, 36, MES[m], 27, mw=100) + foot(m)
+    s = Z.put(Z.SIM[m], 74, 117) + marker(74 - w / 2, 27.5, w, 9, MK[k], m, -1.3) + big(74, 36, MES[m], 27, mw=100)
+    return s + Z.logo(74, 187.5) + t(74, 194, f"{NAMES[m % 6]} · {T_(Z.VIA[m % 6])}", 4.3, "N", DP[k], "middle") + foot(m)
 
 
 def mes_a(m):
@@ -206,7 +207,7 @@ def mes_a(m):
     for j in range(6):
         s += frame(85, 114.8 + 9 * j, 3.4, 3.4, j, INK, .26) + F(f"{n}_hacer{j + 1}_x", "Hecho (x)|Fait (x)", 84.6, 114.2 + 9 * j, 4.2, 4.8, 10, box=True) + rule(f"{n}_hacer{j + 1}", "Por hacer|À faire", 92, 119.4 + 9 * j, 42, j)
     s += frame(15, 163, 60, 32, 2, gap=(20, 60)) + tag(22, 164.5, "recordatorio|pour me rappeler", c, 7, mw=37) + F(f"{n}_recordatorio", "Un recordatorio amable|Un rappel doux", 18, 169, 54, 24, 11, True)
-    return s + washi(73, 194, 19, 5.4, -38, MK["nor"], "puntos") + C.objeto(m, 112, 200, 1.05) + foot(m)
+    return s + washi(73, 194, 19, 5.4, -38, MK["nor"], "puntos") + Z.mini(m, 110, 186, 1.1, icon) + foot(m)
 
 
 def mes_b(m):
@@ -225,7 +226,7 @@ def mes_b(m):
             if d:
                 s += t(14 + w * j + 1.6, y1 + h * r + 4.5, d, 3.8) + F(f"{n}_dia{d}", f"Día {d}|Jour {d}", 14.4 + w * j, y1 + h * r + 5, w - .8, h - 5.4, 7.5, True)
     s += torn(14, 139, 80, 58, V.Z.D.PAL[k][1], 4) + tag(18, 143, "notas|notes", c, 8, 4.8) + F(f"{n}_notas", "Notas|Notes", 18, 148, 72, 46, 10.5, True)
-    return s + C.objeto(m, 115, 192, 1.45) + foot(m)
+    return s + Z.mini(m, 116, 168, 1.45, icon) + foot(m)
 
 
 def polaroid(x, y, w, h, c, ang, label=""):
@@ -247,7 +248,7 @@ def mes_c(m):
     s += washi(20, 160.5, 21, 6.5, -6, MK[KEYS[(m + 3) % 6]], "puntos") + polaroid(84, 104, 49, 57, c, 3, "una foto, un dibujo…|une photo, un dessin…") + washi(107, 104, 20, 6, -3, MK["nor"], "puntos")
     s += torn(14, 169, 60, 29, V.Z.D.PAL[KEYS[(m + 3) % 6]][1], 5, .8) + tag(18, 176.5, "recordatorio|pour me rappeler", MK[KEYS[(m + 3) % 6]], 9, 3.6, 48) + F(f"{n}_recordatorio", "Un recordatorio amable|Un rappel doux", 18, 179, 52, 16, 11, True)
     s += tag(82, 173, "notas|notes", c, 12) + F(f"{n}_notas", "Notas|Notes", 82, 176, 33, 21, 9.5, True)
-    return s + C.objeto(m, 125, 199, .72) + foot(m)
+    return s + Z.mini(m, 124, 189, .85, icon) + foot(m)
 
 
 def ventanas(m):
@@ -333,7 +334,7 @@ def sem(m, w, side):
         s += big(108, 31, "notas|notes", 16.5) + "".join(blob(83, 44.5 + 12 * j, 2.5, MK[KEYS[j]], j, .85) + rule(f"{n}_nota{j + 1}", "Nota|Note", 88, 46.8 + 12 * j, 47, j) for j in range(6))
         s += marker(79, 126, 57, 6.6, c, 5, -1.5, .75) + big(107.5, 131.6, "semana que viene|semaine prochaine", 7.4, mw=52)
         s += "".join(ring(82, 141 + 8.5 * j, .65, j, w=.27) + rule(f"{n}_viene{j + 1}", "La semana que viene|La semaine prochaine", 85, 143 + 8.5 * j, 50, j) for j in range(3))
-        return s + C.objeto(m, 122, 191, .88, 4) + ask(m, w) + foot(m)
+        return s + Z.mini(m, 121, 178, .95, icon) + ask(m, w) + foot(m)
     if lay == 1 and side == 0:
         s = big(16, 25, f"semana {num}|semaine {num}", 15, a="start", mw=70) + t(134, 24, rng, 4.2, "N", a="end")
         for i in range(4):
@@ -357,7 +358,7 @@ def sem(m, w, side):
         return big(16, 25, f"semana {num}|semaine {num}", 15, a="start", mw=70) + t(134, 24, rng, 4.2, "N", a="end") + "".join(bigd(14 + 63 * (i % 2), 50 + 80 * (i // 2), i, 57, 62) for i in range(4)) + foot(m)
     s = bigd(14, 30, 4, 57, 62) + bigd(77, 30, 5, 57, 62) + bigd(14, 114, 6, 57, 68)
     s += torn(76, 104, 59, 56, V.Z.D.PAL[KEYS[m % 6]][1], w, 1) + tag(80, 112, "quiero recordar|je veux garder", c, 4, 3.8, 50) + F(f"{n}_recordar", "Quiero recordar|Je veux garder", 80, 116, 51, 41, 10.5, True)
-    return s + washi(106, 104, 20, 5.6, -3, col(3), "puntos") + C.objeto(m, 118, 190, .95, -4) + ask(m, w) + foot(m)
+    return s + washi(106, 104, 20, 5.6, -3, col(3), "puntos") + Z.mini(m, 118, 176, 1, icon) + ask(m, w) + foot(m)
 
 
 # ---------- casitas et fin ----------
@@ -386,8 +387,8 @@ def prueba():
     for j in range(15):
         x, y = 14 + 41 * (j % 3), 48 + 15 * (j // 3)
         s += frame(x, y, 13, 9, j, INK, .27) + line(x + 16, y + 8.6, x + 37, y + 8.6, j, "#b9aca4", .2)
-    for j, m in enumerate((3, 6, 7, 2, 9, 8)):
-        s += C.objeto(m, 32 + 42 * (j % 3), 157 + 34 * (j // 3), 1.15, 0, True)
+    for j, m in enumerate((5, 9, 2, 7, 6, 11)):
+        s += Z.linea(m, 32 + 42 * (j % 3), 142 + 33 * (j // 3), .27)
     return s + t(74, 198.5, "y para colorear sin pensar|et pour colorier sans réfléchir", 4, c=SOFT, a="middle") + foot()
 
 

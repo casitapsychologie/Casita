@@ -12,8 +12,8 @@ def todo():
     col = [MK[k] for k in KEYS]
     S = [[], [], [], []]
     M_ = [x.split("|")[0] for x in MES]
-    S[0] += [(f"casita-{i + 1:02}-{M_[i]}", D.C.put(D.C.CASA[i], 0, 0, .42)) for i in range(12)]
-    S[0] += [(f"dibujo-{i + 1:02}-{M_[i]}", D.C.objeto(i, 0, 0, .85)) for i in range(12)]
+    S[0] += [(f"mes-{i + 1:02}-{M_[i]}", f'<rect x="-23.500" y="-23" width="47" height="46" rx="7" fill="#fffdfa"/>' + D.Z.put(D.Z.SIM[i], 0, 0, .35)) for i in range(12)]
+    S[0] += [(f"techito-{i + 1}", D.Z.fl(D.Z.circ(0, 0, 8), col[i], .7) + D.Z.logo(0, 3.6, 1.3, DP[KEYS[i]], .5)) for i in range(6)]
     for i in range(6):
         S[1].append((f"washi-{i + 1}", washi(0, 0, 58, 8, 0, col[i], ("rayas", "puntos")[i % 2])))
         S[1].append((f"marcador-{i + 1}", marker(0, 0, 50, 7.5, col[i], i, -.5)))
@@ -60,7 +60,7 @@ if __name__ == "__main__":
             im.save(f"{TMP}/{l}/{i}.png", optimize=True)
             z.append((i, *(v * 25.4 / 300 for v in im.size)))
         json.dump(z, open(f"{TMP}/{l}.json", "w"))
-    HEAD = ["la casita, todo el año|la petite maison, toute l'année", "cintas, papeles y fotos|rubans, papiers et photos", "palabras|mots", "casitas, signos y fechas|petites maisons, signes et dates"]
+    HEAD = ["los doce meses|les douze mois", "cintas, papeles y fotos|rubans, papiers et photos", "palabras|mots", "símbolos, signos y fechas|symboles, signes et dates"]
     for l in ("es", "fr"):
         D.LG, h, sz = l, "", {i: (w, z) for i, w, z in json.load(open(f"{TMP}/{l}.json"))}
         for n, s in enumerate(KIT[l]):
