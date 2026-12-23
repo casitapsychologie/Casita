@@ -128,7 +128,7 @@ def washi(cx, cy, w, h, ang, c, pat="rayas", seed=0):
     L = [(-w / 2 + (.8 if i % 2 else 0) + r.uniform(-.1, .1), h / 2 - h * i / n) for i in range(n + 1)]
     R = [(w / 2 + (-.8 if i % 2 else 0) + r.uniform(-.1, .1), -h / 2 + h * i / n) for i in range(n + 1)]
     d = "M" + "L".join(f"{f2(a)} {f2(b)}" for a, b in L + R) + "Z"
-    i = f"w{abs(hash((cx, cy, w))) % 99999}"
+    i = f"w{abs(hash((cx, cy, w, h, ang))) % 99999}"
     k = "".join(f'<path d="M{f2(x)} {-h}L{f2(x - h * 1.1)} {h}" stroke="#fff" stroke-width=".75" opacity=".6"/>' for x in (-w / 2 + 2.1 * z for z in range(int(w / 2.1) + 6))) if pat == "rayas" else \
         "".join(f'<circle cx="{f2(-w / 2 + 2.2 * a + (1.1 if b % 2 else 0))}" cy="{f2(-h / 2 + 1.3 + 1.7 * b)}" r=".38" fill="#fff" opacity=".75"/>' for a in range(int(w / 2.2) + 2) for b in range(int(h / 1.7) + 1))
     return f'<g transform="translate({cx} {cy}) rotate({ang})"><clipPath id="{i}"><path d="{d}"/></clipPath><path d="{d}" fill="{c}" opacity=".8"/><g clip-path="url(#{i})">{k}</g></g>'
