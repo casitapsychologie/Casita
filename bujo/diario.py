@@ -4,7 +4,7 @@ python3 diario.py -> 2027/*.pdf"""
 import calendar, datetime as dt, importlib.util, os, shutil, subprocess, tempfile
 from fontTools.ttLib import TTFont
 from mano import *
-import textos as X
+import textos as X, casitas as C
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ.setdefault("CARNET_TMP", tempfile.mkdtemp())
 
@@ -118,14 +118,14 @@ def cover():
     s += t(74, 138, "un lugar para escucharte, a tu manera|un lieu pour t'écouter, à ta façon", 4.3, "N", a="middle", mw=112)
     s += "".join(blob(74 + (j - 2.5) * 14, 151, 5, MK[k], j, .55) + icon(j, 74 + (j - 2.5) * 14, 151, 6) for j, k in enumerate(KEYS))
     s += t(56, 175, "de|de", 4.5, "N") + rule("nombre", "Tu nombre|Ton prénom", 64, 175.6, 60, 4, INK, 13, 8)
-    s += branch(20, 199, -84, 38, "olivo", tint=MK["valo"], seed=2, curve=.3) + branch(26, 200, -50, 24, "gyp", tint=MK["ango"], seed=3, curve=.2) + branch(13, 198, -100, 29, "euca", tint=MK["lie"], seed=5, curve=-.1)
+    s += C.put(C.house, 31, 197, .5, 0, 60, 46, 27, None, [MK[k] for k in KEYS[1:]], MK["ango"])
     return s + t(134, 197, Y, 10, a="end", c=DP["ango"], ex='letter-spacing=".6"') + star(120, 66, 1.8) + star(126, 73, 1.1) + star(31, 71, 1.3)
 
 
 def tuyo():
     s = marker(20, 21, 104, 7, MK["ango"], 3, -1) + big(74, 28, "es tuyo|il est à toi", 21, mw=112)
     s += t(74, 41, "No hay una forma correcta de llenarlo.|Il n'y a pas de bonne façon de le remplir.", 4.6, a="middle", mw=120)
-    L = ["escribe torcido, tacha, vuelve a empezar|écris de travers, rature, recommence", "colorea las ramitas, o déjalas en línea|colorie les branches, ou laisse-les au trait", "pega fotos, entradas, hojas secas, pegatinas|colle des photos, des tickets, des feuilles séchées",
+    L = ["escribe torcido, tacha, vuelve a empezar|écris de travers, rature, recommence", "colorea los dibujos, o déjalos en línea|colorie les dessins, ou laisse-les au trait", "pega fotos, entradas, recortes, pegatinas|colle des photos, des tickets, des autocollants",
          "cambia el nombre de lo que no te sirva|change le nom de ce qui ne te sert pas", "dibuja encima, aunque digas que no sabes|dessine par-dessus, même si tu dis ne pas savoir", "deja páginas vacías: también cuentan|laisse des pages vides : elles comptent aussi"]
     for j, a in enumerate(L):
         y = 57 + 13.5 * j
@@ -181,50 +181,20 @@ def indice():
 
 # ---------- mois ----------
 INV = ["dibuja lo primero que ves por la ventana|dessine la première chose que tu vois par la fenêtre", "llena la página de un solo color|remplis la page d'une seule couleur", "pega aquí algo que encontraste en la calle|colle ici quelque chose trouvé dans la rue", "dibuja tu casa ideal, con todas sus puertas|dessine ta maison idéale, avec toutes ses portes",
-       "haz garabatos mientras suena una canción|gribouille le temps d'une chanson", "dibuja con la otra mano|dessine avec l'autre main", "pinta el calor|peins la chaleur", "pega una entrada, un ticket, un mapa|colle un billet, un ticket, une carte", "dibuja un árbol y todo lo que sostiene|dessine un arbre et tout ce qu'il porte",
+       "haz garabatos mientras suena una canción|gribouille le temps d'une chanson", "dibuja con la otra mano|dessine avec l'autre main", "pinta el calor|peins la chaleur", "pega una entrada, un ticket, un mapa|colle un billet, un ticket, une carte", "dibuja la luna y lo que le contarías|dessine la lune et ce que tu lui raconterais",
        "escribe una palabra y decórala hasta el borde|écris un mot et décore-le jusqu'au bord", "dibuja lo que te da calma|dessine ce qui t'apaise", "llena la página de pequeñas cosas buenas|remplis la page de petites bonnes choses"]
-
-
-def art(m):
-    """Grand dessin au trait, à colorier."""
-    K_ = ["olivo", "euca", "gyp", "lavanda"]
-    k1, k2, k3 = K_[m % 4], K_[(m + 1) % 4], K_[(m + 2) % 4]
-    q = m % 6
-    B = lambda x, y, a, L, k, cv=.15, s=1.25: branch(x, y, a, L, k, INK, WHITE, m * 7 + int(x), cv, s, .32)
-    if q == 0:                                     # bocal
-        return jar(74, 194, WHITE, m, 1.32)
-    if q == 1:                                     # couronne
-        s = ""
-        for i in range(9):
-            a = math.radians(40 * i)
-            s += branch(74 + 42 * math.cos(a), 118 + 42 * math.sin(a), 40 * i + 90, 31, (k1, k2, k3)[i % 3], INK, WHITE, i + m, .72, 1.05, .3)
-        return s
-    if q == 2:                                     # bouquet noué
-        s = "".join(B(74 + d * .16, 160, -90 + d, L, k, d / 260) for d, L, k in ((-46, 58, k2), (44, 60, k3), (-25, 78, k1), (24, 80, k2), (0, 92, k1)))
-        s += "".join(ink(f"M{74 + d * .16:.1f} 160L{74 - d * .3:.1f} 193", INK, .32) for d in (-46, 44, -25, 24, 0))
-        return s + washi(74, 163, 25, 7, -3, MK[KEYS[q]], "rayas")
-    if q == 3:                                     # guirlandes suspendues
-        return "".join(B(x, 0, 90, L, k, cv, 1.15) for x, L, k, cv in ((14, 62, k1, .1), (27, 44, k2, -.08), (122, 40, k2, .08), (134, 66, k1, -.1))) + "".join(B(x, 203, -90, L, k, cv, 1.15) for x, L, k, cv in ((16, 40, k3, .15), (133, 46, k3, -.15)))
-    if q == 4:                                     # pré
-        return "".join(B(x, 203, a, L, k, cv) for x, a, L, k, cv in ((12, -84, 52, k1, .1), (27, -94, 78, k2, .06), (42, -86, 46, k3, -.1), (57, -92, 66, k1, .1), (74, -88, 90, k2, -.05), (90, -92, 54, k3, .1), (104, -86, 74, k1, .08), (120, -95, 50, k2, -.1), (134, -90, 82, k3, -.08)))
-    s = "".join(line(*p, i, INK, .4) for i, p in enumerate(((44, 90, 44, 176), (104, 90, 104, 176), (74, 66, 74, 176), (44, 126, 104, 126), (36, 177, 112, 177), (36, 182, 112, 182), (36, 177, 36, 182), (112, 177, 112, 182))))   # fenêtre
-    s += ink("M44 90C46 58 102 58 104 90", INK, .4) + ink("M50 177L52.500 164H67.500L70 177M51.500 164V160.500H68.500V164", INK, .36) + "".join(B(60 + d / 12, 160.5, -90 + d, L, k, d / 300, .95) for d, L, k in ((-28, 33, k1), (30, 30, k2), (2, 46, k1)))
-    return s + B(28, 203, -86, 50, k3, .1) + B(122, 203, -95, 58, k2, -.1)
 
 
 def portada(m):
     k = KEYS[m % 6]
-    y = 34 if m % 6 != 1 else 122
-    if m % 6 == 3:
-        y = 104
-    s = art(m) + marker(74 - 42, y - 8.5, 84, 9, MK[k], m, -1.3) + big(74, y, MES[m], 29 if m % 6 != 1 else 19, mw=104 if m % 6 not in (1, 3) else (62 if m % 6 == 1 else 84))
-    return s + foot(m)
+    w = min(100, wid(T_(MES[m]), "L", 27)) + 16
+    return C.escena(m) + marker(74 - w / 2, 27.5, w, 9, MK[k], m, -1.3) + big(74, 36, MES[m], 27, mw=100) + foot(m)
 
 
 def mes_a(m):
     k, n = KEYS[m % 6], f"m{m + 1}"
     c, d = MK[k], DP[k]
-    s = marker(18, 22, 74, 7, c, 4, -1.3) + big(55, 32, MES[m], 23, mw=74) + star(12, 18, 1.5) + star(98, 20, 1.2)
+    s = marker(18, 20, 74, 7, c, 4, -1.3) + big(55, 28.5, MES[m], 21, mw=74) + star(12, 18, 1.5) + star(98, 20, 1.2)
     s += cal(m, 17, 48, 8.3, 7.2, 4.1)
     s += t(88, 48, "prioridades|priorités", 4.2, "N") + line(86, 50.6, 118, 50.4, 1, d, .4)
     for j in range(4):
@@ -236,7 +206,7 @@ def mes_a(m):
     for j in range(6):
         s += frame(85, 114.8 + 9 * j, 3.4, 3.4, j, INK, .26) + F(f"{n}_hacer{j + 1}_x", "Hecho (x)|Fait (x)", 84.6, 114.2 + 9 * j, 4.2, 4.8, 10, box=True) + rule(f"{n}_hacer{j + 1}", "Por hacer|À faire", 92, 119.4 + 9 * j, 42, j)
     s += frame(15, 163, 60, 32, 2, gap=(20, 60)) + tag(22, 164.5, "recordatorio|pour me rappeler", c, 7, mw=37) + F(f"{n}_recordatorio", "Un recordatorio amable|Un rappel doux", 18, 169, 54, 24, 11, True)
-    return s + washi(73, 194, 19, 5.4, -38, MK["nor"], "puntos") + branch(111, 200, -94, 27, ("olivo", "euca", "gyp", "lavanda")[m % 4], INK, WHITE, m, .1, 1) + branch(116, 200, -74, 24, ("lavanda", "olivo", "euca", "gyp")[m % 4], INK, WHITE, m + 3, .15, .9) + foot(m)
+    return s + washi(73, 194, 19, 5.4, -38, MK["nor"], "puntos") + C.objeto(m, 112, 200, 1.05) + foot(m)
 
 
 def mes_b(m):
@@ -255,7 +225,7 @@ def mes_b(m):
             if d:
                 s += t(14 + w * j + 1.6, y1 + h * r + 4.5, d, 3.8) + F(f"{n}_dia{d}", f"Día {d}|Jour {d}", 14.4 + w * j, y1 + h * r + 5, w - .8, h - 5.4, 7.5, True)
     s += torn(14, 139, 80, 58, V.Z.D.PAL[k][1], 4) + tag(18, 143, "notas|notes", c, 8, 4.8) + F(f"{n}_notas", "Notas|Notes", 18, 148, 72, 46, 10.5, True)
-    return s + branch(114, 200, -92, 48, ("euca", "gyp", "olivo", "lavanda")[m % 4], INK, WHITE, 4, .14, 1.1) + branch(115, 200, -118, 30, "olivo", INK, WHITE, 6, -.1) + branch(115, 200, -64, 30, "lavanda", INK, WHITE, 7, .1) + washi(114.5, 194, 25, 7, -4, c, "rayas") + foot(m)
+    return s + C.objeto(m, 115, 192, 1.45) + foot(m)
 
 
 def polaroid(x, y, w, h, c, ang, label=""):
@@ -277,7 +247,7 @@ def mes_c(m):
     s += washi(20, 160.5, 21, 6.5, -6, MK[KEYS[(m + 3) % 6]], "puntos") + polaroid(84, 104, 49, 57, c, 3, "una foto, un dibujo…|une photo, un dessin…") + washi(107, 104, 20, 6, -3, MK["nor"], "puntos")
     s += torn(14, 169, 60, 29, V.Z.D.PAL[KEYS[(m + 3) % 6]][1], 5, .8) + tag(18, 176.5, "recordatorio|pour me rappeler", MK[KEYS[(m + 3) % 6]], 9, 3.6, 48) + F(f"{n}_recordatorio", "Un recordatorio amable|Un rappel doux", 18, 179, 52, 16, 11, True)
     s += tag(82, 173, "notas|notes", c, 12) + F(f"{n}_notas", "Notas|Notes", 82, 176, 33, 21, 9.5, True)
-    return s + branch(127, 200, -96, 32, ("lavanda", "euca", "olivo", "gyp")[m % 4], INK, WHITE, 3, .1) + branch(129, 200, -78, 25, "lavanda", INK, WHITE, 4, .2) + foot(m)
+    return s + C.objeto(m, 125, 199, .72) + foot(m)
 
 
 def ventanas(m):
@@ -302,14 +272,14 @@ def gestos(m):
     k0 = KEYS[(m + 5) % 6]
     s = marker(14, 21, 58, 6.5, MK[k0], 2, -1) + big(43, 27, "mis gestos|mes gestes", 15, mw=58) + t(43, 36.4, "pequeños y a mi manera|petits et à ma façon", 3.7, a="middle", mw=56)
     G = GRID[m]
-    dy = 6 if len(G) < 6 else 5.1
+    dy, up = (6, 9) if len(G) < 6 else (4.9, 11)
     for i, (cx, cy) in enumerate(((40, 70), (107, 46), (40, 123), (107, 101), (40, 178), (107, 156))):
         k, R = KEYS[i], 23.5
         s += ring(cx, cy, R, i, DP[k], .32, -36, 208) + blob(cx - 16.5, cy - 17.5, 6.2, MK[k], i, .8) + icon(i, cx - 16.5, cy - 17.5, 7.2) + rule(f"{n}_g{i + 1}", "Mi gesto|Mon geste", cx - 8.5, cy - 16.8, 29, i, DP[k], 10)
         for r, w in enumerate(G):
             for j, d in enumerate(w):
                 if d:
-                    x, y = cx - 15.6 + 5.2 * j, cy - 9 + dy * r
+                    x, y = cx - 15.6 + 5.2 * j, cy - up + dy * r
                     s += t(x, y, d, 3.5, a="middle") + F(f"{n}_g{i + 1}_{d}", f"Día {d} (x)|Jour {d} (x)", x - 2.5, y - 3.9, 5, 5, 13, box=True)
     s += marker(79, 188.4, 56, 5.4, MK["ango"], 6, -1) + marker(84, 194.8, 46, 5.2, MK["ango"], 7, -1, .5) + t(107, 192.5, "un hueco en blanco|un jour en blanc", 4.2, a="middle") + t(107, 198.8, "no rompe nada|n'abîme rien", 4.2, a="middle")
     return s + foot(m)
@@ -321,9 +291,13 @@ def libre(m=None, inv=None):
 
 
 # ---------- semaines ----------
+def abr(d):
+    return ("janv févr mars avr mai juin juil août sept oct nov déc" if LG == "fr" else "ene feb mar abr may jun jul ago sep oct nov dic").split()[d.month - 1]
+
+
 def otro(d, m):
     """Le mois, quand le jour n'appartient pas à celui du chapitre."""
-    return "" if d.month == m + 1 else " · " + T_(MES[d.month - 1])[:4 if LG == "fr" else 3]
+    return "" if d.month == m + 1 else " · " + abr(d)
 
 
 def day(x, y, d, name, c, w, n, h, size=10):
@@ -345,7 +319,7 @@ def sem(m, w, side):
     col = lambda i: MK[KEYS[(m + i) % 6]]
     c = col(0)
     num = mon.isocalendar()[1]
-    rng = f"{D_[0].day} {T_(MES[D_[0].month - 1])[:4 if LG == 'fr' else 3]} – {D_[6].day} {T_(MES[D_[6].month - 1])[:4 if LG == 'fr' else 3]}"
+    rng = f"{D_[0].day} {abr(D_[0])} – {D_[6].day} {abr(D_[6])}"
     hi = next(r for r, z in enumerate(GRID[m]) if D_[3].day in z) if D_[3].month == m + 1 else 0
     if lay == 0 and side == 0:
         s = big(38, 31, MES[m], 19, mw=54) + cal(m, 17, 44, 6, 6, 3.4, hi, col(1)) + big(36, 104, "sueño|sommeil", 16.5, mw=50)
@@ -359,7 +333,7 @@ def sem(m, w, side):
         s += big(108, 31, "notas|notes", 16.5) + "".join(blob(83, 44.5 + 12 * j, 2.5, MK[KEYS[j]], j, .85) + rule(f"{n}_nota{j + 1}", "Nota|Note", 88, 46.8 + 12 * j, 47, j) for j in range(6))
         s += marker(79, 126, 57, 6.6, c, 5, -1.5, .75) + big(107.5, 131.6, "semana que viene|semaine prochaine", 7.4, mw=52)
         s += "".join(ring(82, 141 + 8.5 * j, .65, j, w=.27) + rule(f"{n}_viene{j + 1}", "La semana que viene|La semaine prochaine", 85, 143 + 8.5 * j, 50, j) for j in range(3))
-        return s + branch(134, 192, -128, 27, ("olivo", "gyp", "euca", "lavanda")[w % 4], INK, WHITE, 9 + w, .3, .95) + ask(m, w) + foot(m)
+        return s + C.objeto(m, 122, 191, .88, 4) + ask(m, w) + foot(m)
     if lay == 1 and side == 0:
         s = big(16, 25, f"semana {num}|semaine {num}", 15, a="start", mw=70) + t(134, 24, rng, 4.2, "N", a="end")
         for i in range(4):
@@ -383,7 +357,7 @@ def sem(m, w, side):
         return big(16, 25, f"semana {num}|semaine {num}", 15, a="start", mw=70) + t(134, 24, rng, 4.2, "N", a="end") + "".join(bigd(14 + 63 * (i % 2), 50 + 80 * (i // 2), i, 57, 62) for i in range(4)) + foot(m)
     s = bigd(14, 30, 4, 57, 62) + bigd(77, 30, 5, 57, 62) + bigd(14, 114, 6, 57, 68)
     s += torn(76, 104, 59, 56, V.Z.D.PAL[KEYS[m % 6]][1], w, 1) + tag(80, 112, "quiero recordar|je veux garder", c, 4, 3.8, 50) + F(f"{n}_recordar", "Quiero recordar|Je veux garder", 80, 116, 51, 41, 10.5, True)
-    return s + washi(106, 104, 20, 5.6, -3, col(3), "puntos") + branch(133, 191, -140, 28, ("euca", "olivo", "lavanda", "gyp")[w % 4], INK, WHITE, 3 + w, .35, .9) + ask(m, w) + foot(m)
+    return s + washi(106, 104, 20, 5.6, -3, col(3), "puntos") + C.objeto(m, 118, 190, .95, -4) + ask(m, w) + foot(m)
 
 
 # ---------- casitas et fin ----------
@@ -412,8 +386,8 @@ def prueba():
     for j in range(15):
         x, y = 14 + 41 * (j % 3), 48 + 15 * (j // 3)
         s += frame(x, y, 13, 9, j, INK, .27) + line(x + 16, y + 8.6, x + 37, y + 8.6, j, "#b9aca4", .2)
-    for j, k in enumerate(("olivo", "euca", "gyp", "lavanda")):
-        s += branch(26 + 32 * j, 192, -90, 56, k, INK, WHITE, j, .06, 1.2, .32)
+    for j, m in enumerate((3, 6, 7, 2, 9, 8)):
+        s += C.objeto(m, 32 + 42 * (j % 3), 157 + 34 * (j // 3), 1.15, 0, True)
     return s + t(74, 198.5, "y para colorear sin pensar|et pour colorier sans réfléchir", 4, c=SOFT, a="middle") + foot()
 
 

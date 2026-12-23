@@ -11,12 +11,9 @@ def todo():
     """{planche: [(nom, dessin)]}"""
     col = [MK[k] for k in KEYS]
     S = [[], [], [], []]
-    for i, k in enumerate(("olivo", "euca", "gyp", "lavanda")):
-        for j in range(2):
-            S[0].append((f"ramita-{k}-{j + 1}", branch(0, 0, -90 + 6 * j, 52 - 14 * j, k, tint=col[(i + 2 + 3 * j) % 6], seed=i + 5 * j, curve=.1 + .15 * j, s=1.1)))
-    for i in range(3):
-        S[0].append((f"frasco-{i + 1}", jar(0, 0, col[(0, 2, 5)[i]], i, .72)))
-    S[0] += [(f"ramo-{i + 1}", branch(0, 0, -112, 34, "euca", tint=col[i], seed=i) + branch(0, 0, -90, 42, "gyp", tint=col[i + 1], seed=i + 1) + branch(0, 0, -68, 34, "olivo", tint=col[i + 2], seed=i + 2) + washi(0, -4, 14, 5, -3, col[i], "rayas")) for i in (0, 2)]
+    M_ = [x.split("|")[0] for x in MES]
+    S[0] += [(f"casita-{i + 1:02}-{M_[i]}", D.C.put(D.C.CASA[i], 0, 0, .42)) for i in range(12)]
+    S[0] += [(f"dibujo-{i + 1:02}-{M_[i]}", D.C.objeto(i, 0, 0, .85)) for i in range(12)]
     for i in range(6):
         S[1].append((f"washi-{i + 1}", washi(0, 0, 58, 8, 0, col[i], ("rayas", "puntos")[i % 2])))
         S[1].append((f"marcador-{i + 1}", marker(0, 0, 50, 7.5, col[i], i, -.5)))
@@ -54,11 +51,20 @@ if __name__ == "__main__":
     open(f"{TMP}/r.js", "w").write(R)
     open(f"{TMP}/p.js", "w").write(P_)
     subprocess.run(["node", f"{TMP}/r.js", TMP, "es", "fr"], check=True)
-    HEAD = ["flores y frascos|fleurs et bocaux", "cintas, papeles y fotos|rubans, papiers et photos", "palabras|mots", "casitas, signos y fechas|petites maisons, signes et dates"]
+    from PIL import Image                               # on rogne le vide laissé autour des dessins
+    for l in ("es", "fr"):
+        z = []
+        for i, *_ in json.load(open(f"{TMP}/{l}.json")):
+            im = Image.open(f"{TMP}/{l}/{i}.png").convert("RGBA")
+            im = im.crop(im.getchannel("A").getbbox())
+            im.save(f"{TMP}/{l}/{i}.png", optimize=True)
+            z.append((i, *(v * 25.4 / 300 for v in im.size)))
+        json.dump(z, open(f"{TMP}/{l}.json", "w"))
+    HEAD = ["la casita, todo el año|la petite maison, toute l'année", "cintas, papeles y fotos|rubans, papiers et photos", "palabras|mots", "casitas, signos y fechas|petites maisons, signes et dates"]
     for l in ("es", "fr"):
         D.LG, h, sz = l, "", {i: (w, z) for i, w, z in json.load(open(f"{TMP}/{l}.json"))}
         for n, s in enumerate(KIT[l]):
-            h += f'<section><svg style="position:absolute;left:0;top:0;width:210mm;height:24mm" viewBox="0 0 210 24">{big(12, 17, HEAD[n], 11, a="start")}{t(198, 17, "Casita", 4.6, c=SOFT, a="end")}</svg>'
+            h += f'<section><svg style="position:absolute;left:0;top:0;width:210mm;height:24mm" viewBox="0 0 210 24">{big(12, 17, HEAD[n], 10, a="start")}{t(198, 17, "Casita", 4.6, c=SOFT, a="end")}</svg>'
             y, rows = 26, []
             names, H = [a for a, _ in s], lambda R: sum(max(sz[a][1] for a in r_) + 2.5 for r_ in R)
             while True:                                 # on répète les motifs tant que la feuille a de la place
@@ -69,7 +75,7 @@ if __name__ == "__main__":
                     r_.append(a)
                     xx += sz[a][0] + 2
                 R += [r_]
-                if y + H(R) > 288:
+                if rows and y + H(R) > 288:
                     break
                 rows, names = R, names + [a for a, _ in s]
             if len(rows) and n in (0, 2, 3):            # puis des rangées entières, pour finir la feuille
