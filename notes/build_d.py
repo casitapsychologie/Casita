@@ -7,6 +7,8 @@ A = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(A)
 b, art, TX, SIX, N, door = A.b, A.art, A.TX, A.SIX, A.N, A.door
 b.OUT = f"{HERE}/version-d"
+b.TITLE = {"fr": "Mon carnet Casita notes", "es": "Mi cuaderno Casita notas"}
+b.SUBJECT = {"fr": "Un endroit pour revenir à toi, page après page.", "es": "Un lugar para volver a ti, página a página."}
 b.NAMES = {k: v.replace(".pdf", "_version-D.pdf") for k, v in b.NAMES.items()}
 # couleurs de l'agenda : trait, fond, onglet, texte
 PAL = dict(ango=("#c98080", "#fce8e8", "#f3c9c7", "#8f4a4c"), soi=("#7a85c8", "#eef0f9", "#d0d4f0", "#4d5796"), valo=("#5a9465", "#eef5ee", "#c0dcc8", "#386544"),
