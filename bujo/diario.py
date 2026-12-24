@@ -125,7 +125,7 @@ def cover():
 def tuyo():
     s = marker(20, 21, 104, 7, MK["ango"], 3, -1) + big(74, 28, "es tuyo|il est à toi", 21, mw=112)
     s += t(74, 41, "No hay una forma correcta de llenarlo.|Il n'y a pas de bonne façon de le remplir.", 4.6, a="middle", mw=120)
-    L = ["escribe torcido, tacha, vuelve a empezar|écris de travers, rature, recommence", "colorea los dibujos, o déjalos en línea|colorie les dessins, ou laisse-les au trait", "pega fotos, entradas, recortes, pegatinas|colle des photos, des tickets, des autocollants",
+    L = ["escribe torcido, tacha, vuelve a empezar|écris de travers, rature, recommence", "llena los huecos, o déjalos en blanco|remplis les vides, ou laisse-les en blanc", "pega fotos, entradas, recortes, pegatinas|colle des photos, des tickets, des autocollants",
          "cambia el nombre de lo que no te sirva|change le nom de ce qui ne te sert pas", "dibuja encima, aunque digas que no sabes|dessine par-dessus, même si tu dis ne pas savoir", "deja páginas vacías: también cuentan|laisse des pages vides : elles comptent aussi"]
     for j, a in enumerate(L):
         y = 57 + 13.5 * j
@@ -185,11 +185,32 @@ INV = ["dibuja lo primero que ves por la ventana|dessine la première chose que 
        "escribe una palabra y decórala hasta el borde|écris un mot et décore-le jusqu'au bord", "dibuja lo que te da calma|dessine ce qui t'apaise", "llena la página de pequeñas cosas buenas|remplis la page de petites bonnes choses"]
 
 
+FORMA = "ABCABCBCABCA"
+LEMA = ["", "mirarme con curiosidad|me regarder avec curiosité", "volver a empezar|recommencer", "", "elegir lo que importa|choisir ce qui compte", "cuidar mis lazos|prendre soin de mes liens", "bajar el ruido|baisser le bruit",
+        "escucharme sin prisa|m'écouter sans me presser", "", "dar un paso más|faire un pas de plus", "guardar lo esencial|garder l'essentiel", ""]
+
+
 def portada(m):
-    k = KEYS[m % 6]
-    w = min(100, wid(T_(MES[m]), "L", 27)) + 16
-    s = Z.put(Z.SIM[m], 74, 117) + marker(74 - w / 2, 27.5, w, 9, MK[k], m, -1.3) + big(74, 36, MES[m], 27, mw=100)
-    return s + Z.logo(74, 187.5) + t(74, 194, f"{NAMES[m % 6]} · {T_(Z.VIA[m % 6])}", 4.3, "N", DP[k], "middle") + foot(m)
+    """Trois ouvertures sans illustration, en alternance : A chiffre au feutre, B collage à compléter, C traits de feutre."""
+    k, k2, k3 = (KEYS[(m + i) % 6] for i in (0, 3, 4))
+    nom = wid(T_(MES[m]), "L", 1)
+    if FORMA[m] == "A":
+        z, w = 150 if m < 9 else 122, min(52, nom * 12.5) + 4
+        s = t(74, 128 if m < 9 else 119, m + 1, z, "N", MK[k], "middle", f'stroke="{MK[k]}" stroke-width="5" stroke-linejoin="round"') + big(74, 101, MES[m], 25, mw=104)
+        if w < 45:
+            s += line(14, 98, 74 - w, 97.6, 1, w=.4) + line(74 + w, 97.6, 134, 98, 2, w=.4)
+        l = "mi palabra para este mes|mon mot pour ce mois-ci"
+        s += tag(74 - wid(T_(l), "N", 4.6) / 2, 158, l, MK[k], 4, 4.6, 80) + line(30, 176, 118, 176, 5, w=.3) + F(f"m{m + 1}_palabra", l, 30, 166, 88, 10, 18)
+        s += star(22, 52, 2) + star(124, 60, 2.6) + star(129, 67, 1.4) if m < 9 else star(28, 26, 2) + star(121, 22, 2.6) + star(127, 28.5, 1.4)
+    elif FORMA[m] == "B":
+        w, pal = min(104, nom * 27) + 14, V.Z.D.PAL
+        s = torn(14, 60, 88, 104, pal[k][1], m, -3) + torn(70, 118, 62, 62, pal[k2][1], m + 4, 3) + polaroid(36, 66, 74, 86, MK[k], 2, "una foto, un dibujo, un recorte…|une photo, un dessin, un collage…")
+        s += washi(74, 65, 34, 8, -4, MK[k2], "rayas", 1) + washi(124, 179, 26, 7, -28, MK[k3], "puntos", 2) + washi(21, 158, 26, 7, 38, MK[k], "puntos", 3)
+        s += marker(74 - w / 2, 27.5, w, 9, MK[k], m, -1.3) + big(74, 36, MES[m], 27, mw=104) + t(77, 169, LEMA[m], 5.4, mw=49)
+    else:
+        s = "".join(marker(16 + (i * 7 + m * 3) % 11, 58 + 15.5 * i, 104 + (i * 5 + m) % 12, 13, MK[KEYS[(m + i) % 6]], m * 7 + i, -1.6, .62) for i in range(6))
+        s += big(74, 114, MES[m], 46, mw=118) + t(74, 172, LEMA[m], 7, a="middle", mw=112) + star(120, 48, 2.4) + star(127, 54, 1.4)
+    return s + foot(m)
 
 
 def mes_a(m):
@@ -387,8 +408,7 @@ def prueba():
     for j in range(15):
         x, y = 14 + 41 * (j % 3), 48 + 15 * (j // 3)
         s += frame(x, y, 13, 9, j, INK, .27) + line(x + 16, y + 8.6, x + 37, y + 8.6, j, "#b9aca4", .2)
-    for j, m in enumerate((5, 9, 2, 7, 6, 11)):
-        s += Z.linea(m, 32 + 42 * (j % 3), 142 + 33 * (j // 3), .27)
+    s += "".join(t(29 + 30 * j, 184, c, 62, "N", "none", "middle", f'stroke="{INK}" stroke-width=".4" stroke-linejoin="round"') for j, c in enumerate("2027"))
     return s + t(74, 198.5, "y para colorear sin pensar|et pour colorier sans réfléchir", 4, c=SOFT, a="middle") + foot()
 
 

@@ -12,7 +12,9 @@ def todo():
     col = [MK[k] for k in KEYS]
     S = [[], [], [], []]
     M_ = [x.split("|")[0] for x in MES]
-    S[0] += [(f"mes-{i + 1:02}-{M_[i]}", f'<rect x="-23.500" y="-23" width="47" height="46" rx="7" fill="#fffdfa"/>' + D.Z.put(D.Z.SIM[i], 0, 0, .35)) for i in range(12)]
+    for i in range(12):
+        c, w = MK[KEYS[i % 6]], min(44, wid(T_(MES[i]), "L", 10.5))
+        S[0].append((f"mes-{i + 1:02}-{M_[i]}", t(0, 12, i + 1, 44, "N", c, "middle", f'stroke="{c}" stroke-width="1.8" stroke-linejoin="round"') + big(0, 2.5, MES[i], 10.5, mw=44)))
     S[0] += [(f"techito-{i + 1}", D.Z.fl(D.Z.circ(0, 0, 8), col[i], .7) + D.Z.logo(0, 3.6, 1.3, DP[KEYS[i]], .5)) for i in range(6)]
     for i in range(6):
         S[1].append((f"washi-{i + 1}", washi(0, 0, 58, 8, 0, col[i], ("rayas", "puntos")[i % 2])))
