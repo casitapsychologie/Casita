@@ -117,7 +117,7 @@ def cover():
     s = marker(28, 78, 92, 15, MK["ango"], 1, -1.2, .6) + big(74, 89, "bullet", 24.5) + big(80, 117, "journal", 24.5) + line(40, 130, 108, 130, 3)
     s += t(74, 138, "un lugar para escucharte, a tu manera|un lieu pour t'écouter, à ta façon", 4.3, "N", a="middle", mw=112)
     s += "".join(blob(74 + (j - 2.5) * 14, 151, 5, MK[k], j, .55) + icon(j, 74 + (j - 2.5) * 14, 151, 6) for j, k in enumerate(KEYS))
-    s += Z.logo(108, 196.6, 1, DP["ango"], .35)
+    s += Z.logo(107, 196.4, .7, DP["ango"], .3)
     return s + t(134, 197, Y, 10, a="end", c=DP["ango"], ex='letter-spacing=".6"') + star(120, 66, 1.8) + star(126, 73, 1.1) + star(31, 71, 1.3)
 
 
