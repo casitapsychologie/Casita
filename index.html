@@ -45,6 +45,18 @@ nav { position:fixed; top:0; left:0; right:0; z-index:200; display:flex; align-i
 .btn-ghost:hover { border-color:var(--rose); background:var(--rose-pale); }
 .hero-by { font-size:.8rem; color:var(--taupe-light); font-style:italic; }
 
+/* AGENDA 2027 (bandeau) */
+.ag-band{max-width:1100px;margin:0 auto;padding:3.5rem 2rem}
+.ag-band a{display:grid;grid-template-columns:1fr 300px;align-items:center;gap:2rem;background:#fff;border:1px solid #f0e2dc;border-radius:22px;padding:1.6rem 2.2rem;text-decoration:none;color:inherit;box-shadow:0 20px 50px -38px rgba(90,50,50,.5);transition:transform .2s,box-shadow .2s}
+.ag-band a:hover{transform:translateY(-2px);box-shadow:0 26px 56px -36px rgba(90,50,50,.55)}
+.ag-band-lab{font-size:.66rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:#c9913f}
+.ag-band h3{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:2rem;color:var(--text);margin:.35rem 0 .3rem;line-height:1.1}
+.ag-band h3 em{color:#c9913f;white-space:nowrap}
+.ag-band p{font-size:.88rem;color:var(--taupe);line-height:1.55}
+.ag-band-btn{display:inline-block;margin-top:1rem;background:#c9913f;color:#fff;font-size:.82rem;font-weight:500;padding:.6rem 1.4rem;border-radius:50px}
+.ag-band-img{background:#2f2a2a;padding:7px;border-radius:16px}.ag-band-img img{display:block;width:100%;height:auto;border-radius:10px}
+@media(max-width:700px){.ag-band a{grid-template-columns:1fr;padding:1.3rem}.ag-band-img{order:-1}}
+
 /* FINDER */
 .finder { background:white; padding:5rem 3rem; }
 .finder-inner { max-width:900px; margin:0 auto; }
@@ -307,6 +319,18 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <a href="calendario.html" style="display:inline-block;padding:12px 22px;border-radius:999px;border:1.5px solid #FBF6EE;color:#FBF6EE;text-decoration:none;font-weight:700;">Calendario en español 🇪🇸</a>
   </div>
 </section>
+<section class="ag-band" id="agenda">
+  <a href="agenda.html">
+    <div>
+      <span class="ag-band-lab" data-fr="Nouveau · Agenda digitale 2027" data-es="Nuevo · Agenda digital 2027">Nouveau · Agenda digitale 2027</span>
+      <h3><span data-fr="Ton année," data-es="Tu año,">Ton année,</span> <em data-fr="à ton rythme." data-es="a tu ritmo.">à ton rythme.</em></h3>
+      <p data-fr="Agenda remplissable pour téléphone et tablette, avec 365 phrases et 287 stickers." data-es="Agenda rellenable para el móvil y la tableta, con 365 frases y 287 stickers.">Agenda remplissable pour téléphone et tablette, avec 365 phrases et 287 stickers.</p>
+      <span class="ag-band-btn" data-fr="Découvrir l'agenda" data-es="Descubrir la agenda">Découvrir l'agenda</span>
+    </div>
+    <div class="ag-band-img"><img src="images/agenda/dia_fr.webp" data-src-fr="images/agenda/dia_fr.webp" data-src-es="images/agenda/dia_es.webp" width="1400" height="1050" alt="Agenda Casita 2027" data-alt-fr="Agenda Casita 2027" data-alt-es="Agenda Casita 2027" loading="lazy"></div>
+  </a>
+</section>
+
 <section class="finder" id="finder">
   <div class="finder-inner">
     <span class="section-label" data-fr="Par où commencer ?" data-es="Por donde empezar?">Par où commencer ?</span>
