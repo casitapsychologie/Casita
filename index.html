@@ -613,6 +613,8 @@ function setLang(lang) {
   document.getElementById('btn-fr').classList.toggle('active', lang === 'fr');
   document.getElementById('btn-es').classList.toggle('active', lang === 'es');
   document.querySelectorAll('[data-fr][data-es]').forEach(function(el) {
+    var v = lang === 'es' ? el.getAttribute('data-es') : el.getAttribute('data-fr');
+    if (v.indexOf('<br>') > -1) { el.innerHTML = v; return; }
     if (el.children.length === 0) {
       el.textContent = lang === 'es' ? el.getAttribute('data-es') : el.getAttribute('data-fr');
     }
