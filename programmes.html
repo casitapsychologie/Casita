@@ -342,6 +342,18 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
 .col-oser .btn-pack-card { background:var(--peche); }
 .col-sens .btn-pack-card { background:var(--sable); }
 .col-relier .btn-pack-card { background:var(--bleu); }
+
+/* AGENDA 2027 (bandeau) */
+.ag-band{max-width:1100px;margin:0 auto 3rem;padding:0 2rem}
+.ag-band a{display:grid;grid-template-columns:1fr 300px;align-items:center;gap:2rem;background:#fff;border:1px solid #f0e2dc;border-radius:22px;padding:1.6rem 2.2rem;text-decoration:none;color:inherit;box-shadow:0 20px 50px -38px rgba(90,50,50,.5);transition:transform .2s,box-shadow .2s}
+.ag-band a:hover{transform:translateY(-2px);box-shadow:0 26px 56px -36px rgba(90,50,50,.55)}
+.ag-band-lab{font-size:.66rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:#c9913f}
+.ag-band h3{font-family:'Cormorant Garamond',serif;font-weight:300;font-size:2rem;color:var(--text);margin:.35rem 0 .3rem;line-height:1.1}
+.ag-band h3 em{color:#c9913f}
+.ag-band p{font-size:.88rem;color:var(--taupe);line-height:1.55}
+.ag-band-btn{display:inline-block;margin-top:1rem;background:#c9913f;color:#fff;font-size:.82rem;font-weight:500;padding:.6rem 1.4rem;border-radius:50px}
+.ag-band-img{background:#2f2a2a;padding:7px;border-radius:16px}.ag-band-img img{display:block;width:100%;height:auto;border-radius:10px}
+@media(max-width:700px){.ag-band a{grid-template-columns:1fr;padding:1.3rem}.ag-band-img{order:-1}}
 </style>
 </head>
 <body>
@@ -382,6 +394,18 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
   </div>
 </section>
 
+
+<section class="ag-band fade-in">
+  <a href="agenda.html">
+    <div>
+      <span class="ag-band-lab" data-fr="Nouveau · Agenda digitale 2027" data-es="Nuevo · Agenda digital 2027">Nouveau · Agenda digitale 2027</span>
+      <h3><span data-fr="Ton année," data-es="Tu año,">Ton année,</span> <em data-fr="à ton rythme." data-es="a tu ritmo.">à ton rythme.</em></h3>
+      <p data-fr="Agenda remplissable pour téléphone et tablette, avec 365 phrases et 287 stickers." data-es="Agenda rellenable para el móvil y la tableta, con 365 frases y 287 stickers.">Agenda remplissable pour téléphone et tablette, avec 365 phrases et 287 stickers.</p>
+      <span class="ag-band-btn" data-fr="Découvrir l'agenda" data-es="Descubrir la agenda">Découvrir l'agenda</span>
+    </div>
+    <div class="ag-band-img"><img src="images/agenda/dia_fr.webp" data-src-fr="images/agenda/dia_fr.webp" data-src-es="images/agenda/dia_es.webp" width="1400" height="1050" alt="Agenda Casita 2027" loading="lazy"></div>
+  </a>
+</section>
 
 <section class="finder" id="finder">
   <div class="finder-inner">
@@ -436,7 +460,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Comprendre et apaiser l'anxiété" data-es="Comprender mi ansiedad">Je n'arrive plus a me calmer</h4>
     <p class="pcard-subtitle" data-fr="Cahier guide" data-es="Cuaderno guía">Apprivoiser l'Anxiété</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="30 €" data-es="30 €">30 €</span><small>PDF · <span data-fr="29" data-es="49">29</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/gjvfx" data-href-fr="https://jennandrea.gumroad.com/l/gjvfx" data-href-es="https://jennandrea.gumroad.com/l/btsglj" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/gjvfx" data-href-fr="https://casitapsy.gumroad.com/l/gjvfx" data-href-es="https://casitapsy.gumroad.com/l/btsglj" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div><div class="pcard">
@@ -446,7 +470,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Kit d'urgence pour l'anxiété" data-es="Kit de emergencia para la ansiedad">Kit de Crise Anxieuse</h4>
     <p class="pcard-subtitle" data-fr="Kit SOS" data-es="Kit SOS">Pour les moments difficiles</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="15 €" data-es="15 €">14 €</span><small>PDF · <span data-fr="17" data-es="21">17</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/nwxih" data-href-fr="https://jennandrea.gumroad.com/l/nwxih" data-href-es="https://jennandrea.gumroad.com/l/tzsxp" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/nwxih" data-href-fr="https://casitapsy.gumroad.com/l/nwxih" data-href-es="https://casitapsy.gumroad.com/l/tzsxp" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div><div class="pcard prog">
@@ -456,7 +480,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Traverser l'anxiété en 4 semaines" data-es="Atravesar la ansiedad en 4 semanas">Sortir de l'anxiété en 20 jours</h4>
     <p class="pcard-subtitle" data-fr="Programme de 4 semaines" data-es="Programa profundo · 40 €">Traverser l'Anxiété</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="40 €" data-es="40 €">59 €</span><small>PDF · <span data-fr="29" data-es="69">29</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/lsstww" data-href-fr="https://jennandrea.gumroad.com/l/lsstww" data-href-es="https://jennandrea.gumroad.com/l/nzvbr" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/lsstww" data-href-fr="https://casitapsy.gumroad.com/l/lsstww" data-href-es="https://casitapsy.gumroad.com/l/nzvbr" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div>
@@ -474,7 +498,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
           <span class="pack-price-new">65 €</span>
           <span class="pack-price-save" data-fr="−39 €" data-es="−39 €">−39 €</span>
         </div>
-        <a href="https://jennandrea.gumroad.com/l/eixtdb" data-href-fr="https://jennandrea.gumroad.com/l/eixtdb" data-href-es="https://jennandrea.gumroad.com/l/hgrxnq" target="_blank" class="btn-card btn-pack-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+        <a href="https://casitapsy.gumroad.com/l/eixtdb" data-href-fr="https://casitapsy.gumroad.com/l/eixtdb" data-href-es="https://casitapsy.gumroad.com/l/hgrxnq" target="_blank" class="btn-card btn-pack-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
       </div>
     </div>
   </div>
@@ -497,7 +521,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Apprends à te connaître" data-es="Autoconocimiento">Qui suis-je vraiment ?</h4>
     <p class="pcard-subtitle" data-fr="Cahier guide" data-es="Cuaderno guía">Connais-toi, toi-meme</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="30 €" data-es="30 €">27 €</span><small>PDF · <span data-fr="33" data-es="40">33</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/tqlwld" data-href-fr="https://jennandrea.gumroad.com/l/tqlwld" data-href-es="https://jennandrea.gumroad.com/l/fmrca" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/tqlwld" data-href-fr="https://casitapsy.gumroad.com/l/tqlwld" data-href-es="https://casitapsy.gumroad.com/l/fmrca" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div><div class="pcard">
@@ -507,7 +531,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Journal intérieur · 90 jours" data-es="Diario interior · 90 días">Journal de l'Interieur</h4>
     <p class="pcard-subtitle" data-fr="Journal guidé" data-es="Diario guiado">Questions profondes, une par jour</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="30 €" data-es="30 €">32 €</span><small>PDF · <span data-fr="60" data-es="111">60</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/ewlbyx" data-href-fr="https://jennandrea.gumroad.com/l/ewlbyx" data-href-es="https://jennandrea.gumroad.com/l/nwtat" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/ewlbyx" data-href-fr="https://casitapsy.gumroad.com/l/ewlbyx" data-href-es="https://casitapsy.gumroad.com/l/nwtat" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div><div class="pcard prog">
@@ -517,7 +541,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Un voyage profond vers soi-même" data-es="Un viaje profundo hacia ti mismo">Voyage Interieur</h4>
     <p class="pcard-subtitle" data-fr="Programme de 4 semaines" data-es="Programa de 4 semanas">Le programme le plus complet de Casita</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="40 €" data-es="40 €">69 €</span><small>PDF · <span data-fr="46" data-es="51">46</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/rbjpn" data-href-fr="https://jennandrea.gumroad.com/l/rbjpn" data-href-es="https://jennandrea.gumroad.com/l/rxkxno" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/rbjpn" data-href-fr="https://casitapsy.gumroad.com/l/rbjpn" data-href-es="https://casitapsy.gumroad.com/l/rxkxno" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div>
@@ -535,7 +559,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
           <span class="pack-price-new">75 €</span>
           <span class="pack-price-save" data-fr="−29 €" data-es="−29 €">−29 €</span>
         </div>
-        <a href="https://jennandrea.gumroad.com/l/qghrsd" data-href-fr="https://jennandrea.gumroad.com/l/qghrsd" data-href-es="https://jennandrea.gumroad.com/l/uasopr" target="_blank" class="btn-card btn-pack-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+        <a href="https://casitapsy.gumroad.com/l/qghrsd" data-href-fr="https://casitapsy.gumroad.com/l/qghrsd" data-href-es="https://casitapsy.gumroad.com/l/uasopr" target="_blank" class="btn-card btn-pack-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
       </div>
     </div>
   </div>
@@ -558,7 +582,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Se valoriser" data-es="Valorarte a ti mismo">J'apprends a m'aimer</h4>
     <p class="pcard-subtitle" data-fr="Cahier guide" data-es="Cuaderno guía">Se valoir</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="30 €" data-es="30 €">26 €</span><small>PDF · <span data-fr="31" data-es="42">31</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/vyxyc" data-href-fr="https://jennandrea.gumroad.com/l/vyxyc" data-href-es="https://jennandrea.gumroad.com/l/udoemh" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/vyxyc" data-href-fr="https://casitapsy.gumroad.com/l/vyxyc" data-href-es="https://casitapsy.gumroad.com/l/udoemh" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div><div class="pcard">
@@ -568,7 +592,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Mon dialogue intérieur · Habiter ta propre valeur" data-es="Mi diálogo interior · Habitar tu propio valor">Cette voix qui me detruit</h4>
     <p class="pcard-subtitle" data-fr="Cahier guide" data-es="Cuaderno guía">Mon Dialogue Interieur</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="30 €" data-es="30 €">24 €</span><small>PDF · <span data-fr="31" data-es="45">31</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/qsdloo" data-href-fr="https://jennandrea.gumroad.com/l/qsdloo" data-href-es="https://jennandrea.gumroad.com/l/bgeesi" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/qsdloo" data-href-fr="https://casitapsy.gumroad.com/l/qsdloo" data-href-es="https://casitapsy.gumroad.com/l/bgeesi" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div><div class="pcard prog">
@@ -578,7 +602,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Reconstruire mon estime de soi · 30 jours" data-es="Recuperar la confianza en 24 dias">Reprendre confiance en 24 jours</h4>
     <p class="pcard-subtitle" data-fr="Programme de 30 jours" data-es="Programa de 30 días">Reconstruire son Estime</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="40 €" data-es="40 €">58 €</span><small>PDF · <span data-fr="32" data-es="57">32</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/irnljk" data-href-fr="https://jennandrea.gumroad.com/l/irnljk" data-href-es="https://jennandrea.gumroad.com/l/vgjyz" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/irnljk" data-href-fr="https://casitapsy.gumroad.com/l/irnljk" data-href-es="https://casitapsy.gumroad.com/l/vgjyz" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div>
@@ -596,7 +620,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
           <span class="pack-price-new">75 €</span>
           <span class="pack-price-save" data-fr="−29 €" data-es="−29 €">−29 €</span>
         </div>
-        <a href="https://jennandrea.gumroad.com/l/znxuhu" data-href-fr="https://jennandrea.gumroad.com/l/znxuhu" data-href-es="https://jennandrea.gumroad.com/l/nlybju" target="_blank" class="btn-card btn-pack-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+        <a href="https://casitapsy.gumroad.com/l/znxuhu" data-href-fr="https://casitapsy.gumroad.com/l/znxuhu" data-href-es="https://casitapsy.gumroad.com/l/nlybju" target="_blank" class="btn-card btn-pack-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
       </div>
     </div>
   </div>
@@ -619,7 +643,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Nommer mes peurs" data-es="Nombrar mis miedos">Ce qui me paralyse</h4>
     <p class="pcard-subtitle" data-fr="Cahier guide" data-es="Cuaderno guía">Nommer ses Peurs</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="30 €" data-es="30 €">24 €</span><small>PDF · <span data-fr="24" data-es="45">24</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/aorhra" data-href-fr="https://jennandrea.gumroad.com/l/aorhra" data-href-es="https://jennandrea.gumroad.com/l/tmwtrj" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/aorhra" data-href-fr="https://casitapsy.gumroad.com/l/aorhra" data-href-es="https://casitapsy.gumroad.com/l/tmwtrj" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div><div class="pcard prog">
@@ -629,7 +653,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
     <h4 class="pcard-title" data-fr="Avancer malgré la peur" data-es="Atreverse por fin en 28 dias">Oser enfin en 28 jours</h4>
     <p class="pcard-subtitle" data-fr="Programme de 4 semaines" data-es="Programa de 4 semanas">Avancer malgre la Peur</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="40 €" data-es="40 €">62 €</span><small>PDF · <span data-fr="33" data-es="53">33</span> pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/fktqwy" data-href-fr="https://jennandrea.gumroad.com/l/fktqwy" data-href-es="https://jennandrea.gumroad.com/l/xfwvc" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/fktqwy" data-href-fr="https://casitapsy.gumroad.com/l/fktqwy" data-href-es="https://casitapsy.gumroad.com/l/xfwvc" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div>
@@ -647,7 +671,7 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
           <span class="pack-price-new">65 €</span>
           <span class="pack-price-save" data-fr="−36 €" data-es="−36 €">−36 €</span>
         </div>
-        <a href="https://jennandrea.gumroad.com/l/dkkfpr" data-href-fr="https://jennandrea.gumroad.com/l/dkkfpr" data-href-es="https://jennandrea.gumroad.com/l/ueyfml" target="_blank" class="btn-card btn-pack-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+        <a href="https://casitapsy.gumroad.com/l/dkkfpr" data-href-fr="https://casitapsy.gumroad.com/l/dkkfpr" data-href-es="https://casitapsy.gumroad.com/l/ueyfml" target="_blank" class="btn-card btn-pack-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
       </div>
     </div>
   </div>
@@ -664,7 +688,7 @@ celle que vous avez avec vous-même." data-es="Herramientas de urgencia frente a
 la relation la plus importante :
 celle que vous avez avec vous-même.</p> <div class="pcard-footer">
       <div class="pcard-price" data-fr="10 €" data-es="15 €"><span data-fr="15 €" data-es="15 €">10 €</span><small>PDF · 24 pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/shjjvp" data-href-fr="https://jennandrea.gumroad.com/l/shjjvp" data-href-es="https://jennandrea.gumroad.com/l/rpntm" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
+      <a href="https://casitapsy.gumroad.com/l/shjjvp" data-href-fr="https://casitapsy.gumroad.com/l/shjjvp" data-href-es="https://casitapsy.gumroad.com/l/rpntm" target="_blank" class="btn-card" data-fr="Commencer" data-es="Comenzar">Commencer</a>
     </div>
   </div>
 </div>
@@ -685,7 +709,7 @@ celle que vous avez avec vous-même.</p> <div class="pcard-footer">
     <h4 class="pcard-title" data-fr="Trouver mon sens" data-es="Ya no se por que me levanto">Je ne sais plus pourquoi je me leve</h4>
     <p class="pcard-subtitle" data-fr="Cahier guide" data-es="Cuaderno guía">Trouver son Sens</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="30 €" data-es="30 €">26 €</span><small>PDF · <span data-fr="24" data-es="38">24</span> pages</small></div>
-      <a href="#" data-href-fr="" data-href-es="https://jennandrea.gumroad.com/l/jatfy" target="_blank" class="btn-card btn-soon" data-fr="Bientôt" data-es="Comenzar">Bientôt</a>
+      <a href="#" data-href-fr="" data-href-es="https://casitapsy.gumroad.com/l/jatfy" target="_blank" class="btn-card btn-soon" data-fr="Bientôt" data-es="Comenzar">Bientôt</a>
     </div>
   </div>
 </div><div class="pcard">
@@ -695,7 +719,7 @@ celle que vous avez avec vous-même.</p> <div class="pcard-footer">
     <h4 class="pcard-title" data-fr="Alerte précoce" data-es="Alerta Temprana">Fiche guide Sens</h4>
     <p class="pcard-subtitle" data-fr="Plan d'alerte personnalisé" data-es="Plan personal de alerta">Clarifier ses valeurs et sa direction</p> <div class="pcard-footer">
       <div class="pcard-price" data-fr="10 €" data-es="15 €"><span data-fr="15 €" data-es="15 €">10 €</span><small>PDF · 17 pages</small></div>
-      <a href="#" data-href-fr="" data-href-es="https://jennandrea.gumroad.com/l/xbkov" target="_blank" class="btn-card btn-soon" data-fr="Bientôt" data-es="Comenzar">Bientôt</a>
+      <a href="#" data-href-fr="" data-href-es="https://casitapsy.gumroad.com/l/xbkov" target="_blank" class="btn-card btn-soon" data-fr="Bientôt" data-es="Comenzar">Bientôt</a>
     </div>
   </div>
 </div>
@@ -718,7 +742,7 @@ celle que vous avez avec vous-même.</p> <div class="pcard-footer">
           <span class="pack-price-new">40 €</span>
           <span class="pack-price-save" data-fr="−5 €" data-es="−5 €">−5 €</span>
         </div>
-        <a href="#" data-href-fr="" data-href-es="https://jennandrea.gumroad.com/l/nthbpt" target="_blank" class="btn-card btn-pack-card btn-soon" data-fr="Bientôt" data-es="Comenzar">Bientôt</a>
+        <a href="#" data-href-fr="" data-href-es="https://casitapsy.gumroad.com/l/nthbpt" target="_blank" class="btn-card btn-pack-card btn-soon" data-fr="Bientôt" data-es="Comenzar">Bientôt</a>
       </div>
     </div>
   </div>
@@ -748,7 +772,7 @@ celle que vous avez avec vous-même.</p> <div class="pcard-footer">
     <h4 class="pcard-title" data-fr="Comment je m'attache" data-es="Cómo me vinculo">Mes patterns en relation</h4>
     <p class="pcard-subtitle" data-fr="Cahier guide" data-es="No repites a las personas: repites la forma en que aprendiste a querer">Comprendre mes schemas relationnels</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="30 €" data-es="30 €">25 €</span><small>PDF · 56 pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/relier-cahier" data-href-fr="https://jennandrea.gumroad.com/l/relier-cahier" data-href-es="" target="_blank" class="btn-card btn-soon col-relier" data-fr="Bientôt" data-es="Pronto">Bientôt</a>
+      <a href="https://casitapsy.gumroad.com/l/relier-cahier" data-href-fr="https://casitapsy.gumroad.com/l/relier-cahier" data-href-es="" target="_blank" class="btn-card btn-soon col-relier" data-fr="Bientôt" data-es="Pronto">Bientôt</a>
     </div>
   </div>
 </div>
@@ -760,7 +784,7 @@ celle que vous avez avec vous-même.</p> <div class="pcard-footer">
     <h4 class="pcard-title" data-fr="Construire des liens sains" data-es="Construir vínculos sanos">Construire des liens sains</h4>
     <p class="pcard-subtitle" data-fr="Programme de 4 semaines" data-es="Cuatro semanas para pasar de entender tus patrones a cambiarlos">Programme guide : relations authentiques</p> <div class="pcard-footer">
       <div class="pcard-price" data-fr="35 €" data-es="40 €"><span data-fr="40 €" data-es="40 €">35 €</span><small>PDF · 58 pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/relier-programme" data-href-fr="https://jennandrea.gumroad.com/l/relier-programme" data-href-es="" target="_blank" class="btn-card btn-soon col-relier" data-fr="Bientôt" data-es="Pronto">Bientôt</a>
+      <a href="https://casitapsy.gumroad.com/l/relier-programme" data-href-fr="https://casitapsy.gumroad.com/l/relier-programme" data-href-es="" target="_blank" class="btn-card btn-soon col-relier" data-fr="Bientôt" data-es="Pronto">Bientôt</a>
     </div>
   </div>
 </div>
@@ -772,7 +796,7 @@ celle que vous avez avec vous-même.</p> <div class="pcard-footer">
     <h4 class="pcard-title" data-fr="Fiche SOS Relations" data-es="Ficha SOS Relaciones">Fiche SOS Relations</h4>
     <p class="pcard-subtitle" data-fr="Fiche SOS · 15 €" data-es="Qué hacer ahora y qué hacer en las horas siguientes">Outils d'urgence relationnelle</p> <div class="pcard-footer">
       <div class="pcard-price"><span data-fr="15 €" data-es="15 €">10 €</span><small>PDF · 20 pages</small></div>
-      <a href="https://jennandrea.gumroad.com/l/relier-sos" data-href-fr="https://jennandrea.gumroad.com/l/relier-sos" data-href-es="" target="_blank" class="btn-card btn-soon col-relier" data-fr="Bientôt" data-es="Pronto">Bientôt</a>
+      <a href="https://casitapsy.gumroad.com/l/relier-sos" data-href-fr="https://casitapsy.gumroad.com/l/relier-sos" data-href-es="" target="_blank" class="btn-card btn-soon col-relier" data-fr="Bientôt" data-es="Pronto">Bientôt</a>
     </div>
   </div>
 </div>
@@ -901,6 +925,7 @@ function setLang(lang) {
     }
   });
   document.title = lang === 'es' ? 'Casita - Cuadernos & Programas' : 'Casita - Cahiers & Programmes';
+  document.querySelectorAll('[data-src-fr]').forEach(function(i){ i.src = i.getAttribute(lang === 'es' ? 'data-src-es' : 'data-src-fr'); });
   localStorage.setItem('casita-lang', lang);
 }
 document.addEventListener('DOMContentLoaded', function() {
