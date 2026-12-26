@@ -45,6 +45,19 @@ nav { position:fixed; top:0; left:0; right:0; z-index:200; display:flex; align-i
 .btn-ghost:hover { border-color:var(--rose); background:var(--rose-pale); }
 .hero-by { font-size:.8rem; color:var(--taupe-light); font-style:italic; }
 
+/* CADEAU 2027 */
+.gift { background:linear-gradient(#fdf7f3,#faebe7); padding:4.5rem 3rem; }
+.gift-inner { max-width:900px; margin:0 auto; display:grid; grid-template-columns:minmax(0,280px) minmax(0,1fr); gap:3.5rem; align-items:center; }
+.gift-cover { width:100%; height:auto; display:block; border-radius:6px; box-shadow:0 18px 44px rgba(122,58,58,.18); }
+.gift-title { font-family:'Cormorant Garamond',serif; font-size:clamp(2rem,4vw,3rem); font-weight:400; line-height:1.1; color:var(--text); margin-bottom:1rem; }
+.gift-title em { color:var(--rose); }
+.gift-text { font-size:1rem; line-height:1.75; margin-bottom:1.6rem; }
+.gift-actions { display:flex; gap:.8rem; flex-wrap:wrap; margin-bottom:1.4rem; }
+.gift .btn-primary { background:var(--rose-dark); } .gift .btn-primary:hover { background:var(--rose-deep); }
+.gift .btn-ghost { border-color:var(--rose); }
+.gift-note { font-size:.82rem; line-height:1.6; margin-top:.5rem; }
+@media (max-width:720px) { .gift { padding:3.5rem 1.4rem; } .gift-inner { grid-template-columns:1fr; gap:2rem; } .gift-cover { max-width:230px; margin:0 auto; } .gift-actions a { width:100%; text-align:center; } }
+
 /* FINDER */
 .finder { background:white; padding:5rem 3rem; }
 .finder-inner { max-width:900px; margin:0 auto; }
@@ -305,6 +318,23 @@ footer { background:var(--rose); color:white; padding:2.5rem 3rem; display:flex;
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
     <a href="calendrier.html" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#FBF6EE;color:#2F5544;text-decoration:none;font-weight:700;">Ouvrir le calendrier 🇫🇷</a>
     <a href="calendario.html" style="display:inline-block;padding:12px 22px;border-radius:999px;border:1.5px solid #FBF6EE;color:#FBF6EE;text-decoration:none;font-weight:700;">Calendario en español 🇪🇸</a>
+  </div>
+</section>
+<!-- Cadeau 2027 : carnet gratuit -->
+<section class="gift" id="cadeau">
+  <div class="gift-inner">
+    <img class="gift-cover" src="cadeau/couverture.webp" data-src-fr="cadeau/couverture.webp" data-src-es="cadeau/portada.webp" width="560" height="795" loading="lazy" alt="Couverture du carnet 2027 — L'année que je choisis" data-alt-fr="Couverture du carnet 2027 — L'année que je choisis" data-alt-es="Portada del cuaderno 2027 — El año que yo elijo">
+    <div>
+      <span class="section-label" data-fr="Cadeau · gratuit, sans inscription" data-es="Regalo · gratis, sin inscripción">Cadeau · gratuit, sans inscription</span>
+      <h2 class="gift-title">2027 — <em data-fr="L'année que je choisis." data-es="El año que yo elijo.">L'année que je choisis.</em></h2>
+      <p class="gift-text" data-fr="Un petit carnet de 8 pages pour faire de la place à ce qui compte : le bilan de votre année, ce que vous laissez derrière vous, vos envies et vos résolutions, sans pression." data-es="Un pequeño cuaderno de 8 páginas para hacerle espacio a lo que importa: el balance de tu año, lo que dejas atrás, tus ganas y tus propósitos, sin presión.">Un petit carnet de 8 pages pour faire de la place à ce qui compte : le bilan de votre année, ce que vous laissez derrière vous, vos envies et vos résolutions, sans pression.</p>
+      <div class="gift-actions">
+        <a class="btn-primary" href="cadeau/Casita_2027_L-annee-que-je-choisis_interactif.pdf" data-href-fr="cadeau/Casita_2027_L-annee-que-je-choisis_interactif.pdf" data-href-es="cadeau/Casita_2027_El-ano-que-yo-elijo_interactivo.pdf" download data-fr="À remplir sur écran (PDF)" data-es="Para rellenar en pantalla (PDF)">À remplir sur écran (PDF)</a>
+        <a class="btn-ghost" href="cadeau/Casita_2027_L-annee-que-je-choisis_a-imprimer.pdf" data-href-fr="cadeau/Casita_2027_L-annee-que-je-choisis_a-imprimer.pdf" data-href-es="cadeau/Casita_2027_El-ano-que-yo-elijo_para-imprimir.pdf" download data-fr="À imprimer (PDF, A4)" data-es="Para imprimir (PDF, A4)">À imprimer (PDF, A4)</a>
+      </div>
+      <p class="gift-note" data-fr="Sur téléphone : téléchargez le PDF, ouvrez-le dans Fichiers (iPhone) ou Adobe Acrobat Reader (Android), touchez une zone pour écrire, puis enregistrez." data-es="En el celular: descarga el PDF, ábrelo en Archivos (iPhone) o Adobe Acrobat Reader (Android), toca una zona para escribir y guarda.">Sur téléphone : téléchargez le PDF, ouvrez-le dans Fichiers (iPhone) ou Adobe Acrobat Reader (Android), touchez une zone pour écrire, puis enregistrez.</p>
+      <p class="gift-note" data-fr="Vos réponses restent sur votre appareil : le carnet n'envoie rien et ne collecte rien." data-es="Tus respuestas se quedan en tu dispositivo: el cuaderno no envía ni recoge nada.">Vos réponses restent sur votre appareil : le carnet n'envoie rien et ne collecte rien.</p>
+    </div>
   </div>
 </section>
 <section class="finder" id="finder">
@@ -627,6 +657,11 @@ function setLang(lang) {
     if (el.children.length === 0) {
       el.textContent = lang === 'es' ? el.getAttribute('data-es') : el.getAttribute('data-fr');
     }
+  });
+  // Images propres à chaque langue
+  document.querySelectorAll('[data-src-fr][data-src-es]').forEach(function(img) {
+    img.src = img.getAttribute('data-src-' + lang);
+    img.alt = img.getAttribute('data-alt-' + lang);
   });
   // Mettre à jour les liens Gumroad selon la langue
   document.querySelectorAll('[data-href-fr]').forEach(function(btn) {
