@@ -259,6 +259,8 @@ async function mergeDuplicateDailyPages() {
       merged.notes = [merged.notes, r.data.notes].filter(Boolean).join('\n\n') || undefined
       const stickers = Array.from(new Set([...((merged.stickers as string[]) ?? []), ...((r.data.stickers as string[]) ?? [])]))
       merged.stickers = stickers.length ? stickers : undefined
+      const photos = Array.from(new Set([...((merged.photos as string[]) ?? []), ...((r.data.photos as string[]) ?? [])]))
+      merged.photos = photos.length ? photos : undefined
       const placed = [...((merged.placed as { k: string }[]) ?? []), ...((r.data.placed as { k: string }[]) ?? [])]
       merged.placed = placed.length ? placed.filter((p, i) => placed.findIndex((q) => q.k === p.k) === i) : undefined
       const a = (merged.priorities as { text: string; done: boolean }[]) ?? []
@@ -292,7 +294,10 @@ async function uploadPhotos(remote: SupabaseRemote, userId: string) {
   const link = await getMeta<SyncLink>('sync')
   const uploaded = new Set(link?.uploadedPhotos ?? [])
   const ids = new Set<string>()
-  for (const r of await db.records.toArray()) if (typeof r.data.photoId === 'string') ids.add(r.data.photoId)
+  for (const r of await db.records.toArray()) {
+    if (typeof r.data.photoId === 'string') ids.add(r.data.photoId)
+    if (r.collection === 'dailyPages') for (const id of (r.data.photos as string[] | undefined) ?? []) ids.add(id)
+  }
   const coverPhotoId = getSettings().coverPhotoId
   if (coverPhotoId) ids.add(coverPhotoId)
   let added = false

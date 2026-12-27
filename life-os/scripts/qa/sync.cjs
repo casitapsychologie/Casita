@@ -106,6 +106,10 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     await A.getByRole('dialog').locator('input[type=file]').setInputFiles(path.join(__dirname, '../../public/pwa-192.png'))
     await A.getByRole('dialog').locator('img').first().waitFor({ timeout: 10000 })
     await A.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click(); await A.waitForTimeout(400)
+    // Y una foto puesta en el Calendario, en el día de hoy
+    await go(A, '/dia-a-dia/calendario')
+    await A.locator('[data-day-photos] input[type=file]').setInputFiles(path.join(__dirname, '../../public/pwa-192.png'))
+    await waitFor(async () => (await readData(A)).dailyPages?.[0]?.photos?.length === 1, 8000)
     const localBefore = await readData(A)
     const localCount = Object.values(localBefore).reduce((s, a) => s + a.length, 0)
     check(localCount === 14, `datos locales preparados (${localCount} registros: ${Object.entries(localBefore).map(([k, v]) => k + '=' + v.length).join(' ')})`)
@@ -163,6 +167,9 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     const photoId = (await readData(A)).memories[0].photoId
     await waitFor(() => sql(`select count(*) from storage.objects where name = '${U}/${photoId}.jpg'`) === '1', 15000)
     check(sql(`select count(*) from storage.objects where name = '${U}/${photoId}.jpg'`) === '1', 'la foto se subió a la carpeta privada de la cuenta')
+    const dayPhoto = (await readData(A)).dailyPages.find((p) => p.date === today).photos[0]
+    await waitFor(() => sql(`select count(*) from storage.objects where name = '${U}/${dayPhoto}.jpg'`) === '1', 15000)
+    check(sql(`select count(*) from storage.objects where name = '${U}/${dayPhoto}.jpg'`) === '1', 'la foto del Calendario también se subió')
     const after = await readData(A)
     check(Object.values(after).reduce((s, a) => s + a.length, 0) === 14 && after.periods.length === 1 && after.cycleDays.length === 1, 'los datos locales (incluido Mi ciclo) siguen intactos después de importar')
     check((await A.getByTestId('storage-indicator').first().textContent()).includes('Sincronizado'), 'indicador: «Sincronizado entre tus dispositivos»')
@@ -212,6 +219,8 @@ const uuid = (n) => `00000000-0000-4000-8000-${String(stamp).slice(-6)}${String(
     await go(B, '/mundo-interior/recuerdos')
     await waitFor(async () => (await B.locator('main img').count()) > 0, 10000)
     check((await B.locator('main img').count()) > 0, 'la foto se descarga en el otro dispositivo')
+    await go(B, '/dia-a-dia/calendario')
+    check(await waitFor(async () => (await B.locator('[data-cell-photos] img').count()) > 0, 10000).then(async () => (await B.locator('[data-cell-photos] img').count()) > 0), 'la foto del Calendario se ve en el otro dispositivo')
     await syncNow(A)
     check((await readData(A)).notes.some((n) => n.title === 'Nota de B'), 'el primer dispositivo recibe la nota creada en el segundo')
 

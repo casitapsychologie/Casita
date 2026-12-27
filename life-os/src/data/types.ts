@@ -99,6 +99,8 @@ export type DailyPage = BaseRecord & {
   stickers?: string[]
   /** Dónde está pegado cada sticker en la hoja de Mi día (sin `a`: sigue en la bandeja). */
   placed?: PlacedSticker[]
+  /** Fotos de ese día en el Calendario (ids del almacén de fotos). */
+  photos?: string[]
 }
 
 export type PlacedSticker = {

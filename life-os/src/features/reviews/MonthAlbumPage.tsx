@@ -19,7 +19,7 @@ import { plural } from '@/lib/format'
 /** De dónde salen las fotos del álbum y con qué fecha. Las de salud nunca se muestran aquí. */
 const PHOTO_SOURCES: [CollectionKey, string][] = [['memories', 'date'], ['experiences', 'doneOn'], ['familyEvents', 'date'], ['trips', 'start']]
 
-type AlbumPhoto = { id: string; photoId: string; collection: CollectionKey; title: string; date: string }
+type AlbumPhoto = { id: string; photoId: string; /** Sin colección: es una foto puesta en el Calendario. */ collection?: CollectionKey; title: string; date: string }
 
 function albumOf(data: DataState, month: string) {
   const inMonth = (d: unknown): d is string => typeof d === 'string' && d.startsWith(month)
@@ -31,11 +31,15 @@ function albumOf(data: DataState, month: string) {
     .sort((a, b) => b[1] - a[1])
   const moods = data.moods.filter((m) => inMonth(m.date))
   const emotions = Object.entries(moods.reduce<Record<string, number>>((acc, m) => ({ ...acc, [m.emotion]: (acc[m.emotion] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1])
-  const photos: AlbumPhoto[] = PHOTO_SOURCES.flatMap(([collection, field]) =>
+  const fromRecords = PHOTO_SOURCES.flatMap(([collection, field]): AlbumPhoto[] =>
     (data[collection] as AnyRecord[])
       .filter((r) => r.photoId && inMonth(r[field]))
       .map((r) => ({ id: r.id, photoId: r.photoId!, collection, title: String(r.title ?? ''), date: String(r[field]) })),
-  ).sort(byDate)
+  )
+  const fromCalendar = data.dailyPages
+    .filter((p) => inMonth(p.date))
+    .flatMap((p): AlbumPhoto[] => (p.photos ?? []).map((photoId) => ({ id: photoId, photoId, title: 'Foto del día', date: p.date })))
+  const photos = [...fromRecords, ...fromCalendar].sort(byDate)
   return {
     stickers,
     favorites,
@@ -151,7 +155,7 @@ export function MonthAlbumPage() {
           {a.photos.length > 0 && (
             <Card title="Fotos del mes" className="lg:col-span-5">
               <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-                {a.photos.map((p, i) => <Polaroid key={p.collection + p.id} photo={p} tilt={[-1.6, 1.2, -0.8, 1.8][i % 4]} />)}
+                {a.photos.map((p, i) => <Polaroid key={(p.collection ?? 'dia') + p.id} photo={p} tilt={[-1.6, 1.2, -0.8, 1.8][i % 4]} />)}
               </ul>
             </Card>
           )}
@@ -168,7 +172,7 @@ export function MonthAlbumPage() {
           )}
         </div>
       )}
-      <p className="mt-6 text-xs text-ink-mute">Todo sale de lo que ya registraste. Las fotos son las de tus recuerdos, experiencias, planes familiares y viajes; nada de Mi salud ni de Mi ciclo aparece aquí.</p>
+      <p className="mt-6 text-xs text-ink-mute">Todo sale de lo que ya registraste. Las fotos son las del Calendario y las de tus recuerdos, experiencias, planes familiares y viajes; nada de Mi salud ni de Mi ciclo aparece aquí.</p>
     </UniverseTheme>
   )
 }
@@ -200,14 +204,23 @@ function DatedList({ items }: { items: { id: string; date: string; text: string 
 
 function Polaroid({ photo, tilt }: { photo: AlbumPhoto; tilt: number }) {
   const { url } = usePhotoUrl(photo.photoId)
+  const { collection } = photo
   if (!url) return null
+  const frame = 'block w-full rounded-md border border-line bg-white p-2 pb-3 text-left shadow-[var(--shadow-soft)]'
+  const body = (
+    <>
+      <img src={url} alt={photo.title} className="aspect-square w-full rounded-sm object-cover" />
+      <span className="mt-2 block truncate font-serif text-base leading-tight">{photo.title}</span>
+      <span className="text-xs text-ink-mute">{formatDayMonth(photo.date)}</span>
+    </>
+  )
   return (
     <li style={{ transform: `rotate(${tilt}deg)` }}>
-      <button type="button" onClick={() => openEditor({ collection: photo.collection, id: photo.id })} className="block w-full rounded-md border border-line bg-white p-2 pb-3 text-left shadow-[var(--shadow-soft)] transition hover:shadow-[var(--shadow-lift)]">
-        <img src={url} alt={photo.title} className="aspect-square w-full rounded-sm object-cover" />
-        <span className="mt-2 block truncate font-serif text-base leading-tight">{photo.title}</span>
-        <span className="text-xs text-ink-mute">{formatDayMonth(photo.date)}</span>
-      </button>
+      {collection ? (
+        <button type="button" onClick={() => openEditor({ collection, id: photo.id })} className={cn(frame, 'transition hover:shadow-[var(--shadow-lift)]')}>{body}</button>
+      ) : (
+        <div className={frame}>{body}</div>
+      )}
     </li>
   )
 }

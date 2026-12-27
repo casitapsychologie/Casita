@@ -60,6 +60,8 @@ Todo el acceso a datos pasa por `src/data/store.ts` y un `DataAdapter`; los comp
 
 **Agenda con franjas y stickers.** En el calendario, un evento con «Hasta (último día)» se ve como una franja del color que elijas (vacaciones, viajes, planes de varios días). Cada día y cada evento pueden llevar stickers: acuarelas originales de temporada (Navidad, velitas, Reyes, fechas que celebramos en Colombia, estaciones), planes, fiesta y Año Nuevo, Colombia y sus dichos, música, plata, Francia, humor negro y frases (176 en total, con buscador). Para borrar algo, ábrelo y toca «Eliminar».
 
+**Fotos en el calendario.** En *Calendario*, toca un día y «Poner fotos» (hasta 6 por día). Se ven como miniaturas en las vistas de mes y semana, se abren en grande desde el día seleccionado y entran al álbum del mes. Como las demás fotos, viven en el dispositivo y no van en las copias JSON.
+
 **Decorar la agenda.** En *Mi día*, «Decorar la página» deja pegar los stickers donde quieras: se arrastran, se agrandan y se giran con el dedo (hasta 20 por día). En «Mis stickers» puedes crear los tuyos con una foto, recortándola con el dedo o con forma de corazón, círculo o cuadrado. Una guirnalda cambia con cada mes en Inicio, Mi día y Calendario (se apaga en *Configuración → Decoración del mes*), y *Mi álbum del mes* reúne stickers, ánimo, victorias, gratitudes y fotos.
 
 **Mi ciclo.** Mi bienestar → *Mi ciclo*: menstruaciones, registro diario, fases estimadas, calendario, historial y estadísticas. Sus registros **nunca se sincronizan** aunque haya una cuenta: solo viven en el dispositivo y en las copias que exportes. Detalles y cálculos en [`docs/DATOS.md`](docs/DATOS.md#mi-ciclo-solo-en-el-dispositivo).

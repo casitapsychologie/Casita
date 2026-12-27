@@ -7,10 +7,12 @@ import { Button, IconButton } from '@/components/ui/Button'
 import { agenda, type AgendaItem } from '@/data/selectors'
 import { useData } from '@/data/store'
 import { cn } from '@/lib/cn'
+import { plural } from '@/lib/format'
 import { addDays, diffDays, formatDayMonth, formatLongDate, formatMonthYear, formatTime, formatWeekday, monthGrid, parseISODate, todayISO, weekDays } from '@/lib/dates'
 import { eventColor } from '@/config/eventColors'
 import { Sticker, stickerLabel } from '@/components/stickers/Sticker'
 import { MonthGarland } from '@/components/decor/MonthGarland'
+import { CellPhotos, DayPhotos } from './DayPhotos'
 import { DayStickers } from './DayStickers'
 import { Repeat2 } from 'lucide-react'
 import { AgendaList } from './widgets'
@@ -153,6 +155,12 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
     return map
   }, [data.dailyPages, from, to])
 
+  const photosByDay = useMemo(() => {
+    const map = new Map<string, string[]>()
+    for (const p of data.dailyPages) if (p.photos?.length && p.date >= from && p.date <= to) map.set(p.date, p.photos)
+    return map
+  }, [data.dailyPages, from, to])
+
   const select = (d: string) => {
     setSelected(d)
     setCursor({ y: Number(d.slice(0, 4)), m: Number(d.slice(5, 7)) - 1 })
@@ -211,7 +219,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
               <IconButton label={`${unit} siguiente`} onClick={() => shift(1)}><ChevronRight size={18} /></IconButton>
             </div>
           </header>
-          {view === 'semana' && <WeekView days={week} byDay={byDay} today={today} selected={selected} onSelect={setSelected} cycle={cycle} />}
+          {view === 'semana' && <WeekView days={week} byDay={byDay} today={today} selected={selected} onSelect={setSelected} cycle={cycle} photos={photosByDay} />}
           {view === 'dia' && <DayView items={byDay.get(selected) ?? []} date={selected} cycle={cycle.get(selected)} />}
           {view === 'mes' && <>
           <div className="grid grid-cols-7 border-b border-line text-center">
@@ -229,6 +237,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
                   const single = dayItems.filter((it) => !it.span)
                   const hiddenSpans = segments.filter((s) => s.lane >= MAX_LANES && col >= s.col && col < s.col + s.len).length
                   const dayStickers = stickersByDay.get(d) ?? []
+                  const dayPhotos = photosByDay.get(d) ?? []
                   const isSel = d === selected
                   return (
                     <button
@@ -237,7 +246,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
                       type="button"
                       data-date={d}
                       aria-selected={isSel}
-                      aria-label={`${formatLongDate(d)}${dayItems.length ? `, ${dayItems.length} elementos` : ''}${dayStickers.length ? `, stickers: ${dayStickers.map((id) => stickerLabel(id)).join(', ')}` : ''}${cycle.get(d) ? `, ${CYCLE_LABEL[cycle.get(d)!].toLowerCase()}` : ''}`}
+                      aria-label={`${formatLongDate(d)}${dayItems.length ? `, ${dayItems.length} elementos` : ''}${dayStickers.length ? `, stickers: ${dayStickers.map((id) => stickerLabel(id)).join(', ')}` : ''}${dayPhotos.length ? `, ${plural(dayPhotos.length, 'foto', 'fotos')}` : ''}${cycle.get(d) ? `, ${CYCLE_LABEL[cycle.get(d)!].toLowerCase()}` : ''}`}
                       onClick={() => setSelected(d)}
                       onDoubleClick={() => openEditor({ collection: 'events', initial: { date: d } })}
                       className={cn('relative flex min-h-16 flex-col items-stretch gap-1 border-r border-line p-1.5 text-left transition last:border-r-0 sm:min-h-24 sm:p-2', !inMonth && 'bg-cream/60 text-ink-mute', isSel ? 'bg-[var(--u-bg)]' : 'hover:bg-cream')}
@@ -246,7 +255,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
                         {parseISODate(d).getDate()}
                       </span>
                       {dayStickers.length > 0 && (
-                        <span className="pointer-events-none absolute bottom-1.5 right-0.5 flex -space-x-2.5 sm:bottom-auto sm:right-1 sm:top-1" data-cell-stickers>
+                        <span className={cn('pointer-events-none absolute right-0.5 flex -space-x-2.5 sm:bottom-auto sm:right-1 sm:top-1', dayPhotos.length ? 'top-1' : 'bottom-1.5')} data-cell-stickers>
                           {dayStickers.slice(0, 2).map((id, i) => (
                             <Sticker key={id} id={id} size={28} decorative className={cn('h-6 w-6 sm:h-8 sm:w-8', i ? 'hidden rotate-6 sm:block' : '-rotate-6')} />
                           ))}
@@ -266,6 +275,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
                         {single.length + hiddenSpans > 3 && <span className="px-1 text-[0.65rem] text-ink-mute">+{Math.max(0, single.length - 3) + hiddenSpans} más</span>}
                       </span>
                       {hiddenSpans > 0 && <span className="text-[0.6rem] text-ink-mute sm:hidden">+{hiddenSpans}</span>}
+                      <CellPhotos photos={dayPhotos} className={cn('mt-auto pt-1', cycle.get(d) && 'mb-1.5')} />
                       <CycleBar mark={cycle.get(d)} className="absolute inset-x-1.5 bottom-1" />
                     </button>
                   )
@@ -295,12 +305,15 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
           <div className="mt-4 border-t border-line pt-4">
             <DayStickers date={selected} size={48} />
           </div>
+          <div className="mt-4 border-t border-line pt-4">
+            <DayPhotos key={selected} date={selected} />
+          </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => openEditor({ collection: 'events', initial: { date: selected } })}>Evento</Button>
             <Button size="sm" variant="secondary" icon={<Plus size={14} />} onClick={() => openEditor({ collection: 'tasks', initial: { date: selected } })}>Pendiente</Button>
           </div>
           <p className="mt-5 text-xs leading-relaxed text-ink-mute">
-            Toca un día para ver aquí lo que tiene; toca un elemento para abrirlo, cambiarlo o eliminarlo. Doble clic en un día del mes para crear un evento. Para vacaciones o viajes de varios días, llena «Hasta (último día)» y elige un color: aparece como una franja. Los elementos con <Repeat2 size={11} className="inline" aria-label="se repite" /> son repeticiones: al abrirlos editas toda la serie. El calendario reúne eventos, pendientes con fecha, fechas especiales, cumpleaños de tu familia, viajes, tareas del hogar, entregas de proyectos y vencimientos de documentos.
+            Toca un día para ver aquí lo que tiene; toca un elemento para abrirlo, cambiarlo o eliminarlo. Doble clic en un día del mes para crear un evento. Para vacaciones o viajes de varios días, llena «Hasta (último día)» y elige un color: aparece como una franja. Con «Poner fotos» agregas hasta 6 fotos al día; tócalas aquí para verlas en grande. Los elementos con <Repeat2 size={11} className="inline" aria-label="se repite" /> son repeticiones: al abrirlos editas toda la serie. El calendario reúne eventos, pendientes con fecha, fechas especiales, cumpleaños de tu familia, viajes, tareas del hogar, entregas de proyectos y vencimientos de documentos.
           </p>
           {cyclePrefs.inCalendar && (
             <ul className="mt-3 flex flex-col gap-1.5 text-xs text-ink-mute" aria-label="Marcas de Mi ciclo">
@@ -317,7 +330,7 @@ export function CalendarPage({ universe, section }: { universe: Universe; sectio
 
 /* ───────── Vista semanal ───────── */
 
-function WeekView({ days, byDay, today, selected, onSelect, cycle }: { days: string[]; byDay: Map<string, AgendaItem[]>; today: string; selected: string; onSelect: (d: string) => void; cycle: Map<string, DayMark> }) {
+function WeekView({ days, byDay, today, selected, onSelect, cycle, photos }: { days: string[]; byDay: Map<string, AgendaItem[]>; today: string; selected: string; onSelect: (d: string) => void; cycle: Map<string, DayMark>; photos: Map<string, string[]> }) {
   return (
     <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-7 sm:divide-x sm:divide-y-0" data-view="semana">
       {days.map((d) => {
@@ -333,6 +346,7 @@ function WeekView({ days, byDay, today, selected, onSelect, cycle }: { days: str
                 <CycleBar mark={cycle.get(d)} className="w-4" />{CYCLE_LABEL[cycle.get(d)!]}
               </p>
             )}
+            <CellPhotos photos={photos.get(d) ?? []} className="px-3 pb-2" />
             <ul className="flex flex-col gap-1 px-2 pb-2">
               {items.map((it) => (
                 <li key={it.key}>
