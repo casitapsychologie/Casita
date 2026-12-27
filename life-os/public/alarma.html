@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Alarma · Casita</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fbf6ee; color: #2f2925; font: 17px/1.5 -apple-system, system-ui, sans-serif; }
+      main { box-sizing: border-box; width: min(92vw, 30rem); margin: 1.5rem; padding: 2rem; background: #fffdf9; border: 1px solid #e6dfd6; border-radius: 1.5rem; text-align: center; }
+      h1 { margin: 0 0 1.25rem; font: 500 2rem/1.2 Georgia, serif; overflow-wrap: anywhere; }
+      button { width: 100%; min-height: 3.4rem; border: 0; border-radius: 99px; background: #2f2925; color: #fffdf9; font: 600 1.1rem -apple-system, system-ui, sans-serif; }
+      p { margin: 1.25rem 0 0; color: #6d635b; font-size: 0.95rem; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">Alarma de Casita</h1>
+      <button id="add" type="button" hidden>Añadir al Calendario</button>
+      <p id="help">Este enlace no trae una alarma. Vuelve a Casita y toca «Poner alarma».</p>
+    </main>
+    <script>
+      // La alarma viaja después del «#»: esa parte de la dirección nunca se envía al servidor.
+      ;(function () {
+        var ics = ''
+        try {
+          var raw = atob(location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/'))
+          ics = new TextDecoder().decode(Uint8Array.from(raw, function (c) { return c.charCodeAt(0) }))
+        } catch (e) { /* enlace incompleto */ }
+        if (ics.indexOf('BEGIN:VCALENDAR') !== 0) return
+        // No deja el nombre de la cita en el historial
+        try { history.replaceState(null, '', location.pathname) } catch (e) { /* sigue igual */ }
+        var m = ics.replace(/\r\n /g, '').match(/\r\nSUMMARY:([^\r]*)/)
+        if (m) document.getElementById('title').textContent = m[1].replace(/\\n/g, ' ').replace(/\\(.)/g, '$1')
+        document.getElementById('help').textContent = 'Toca el botón y luego «Añadir» en la ventana del Calendario. Después puedes cerrar esta pestaña.'
+        var add = document.getElementById('add')
+        add.hidden = false
+        add.onclick = function () {
+          location.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
+        }
+      })()
+    </script>
+  </body>
+</html>

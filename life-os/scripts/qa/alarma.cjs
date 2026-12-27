@@ -25,7 +25,10 @@ async function run(ctx, label, tap, apple) {
   const save = async () => { await click(dlg().getByRole('button', { name: 'Guardar', exact: true })); await page.getByRole('dialog').waitFor({ state: 'detached' }) }
   const alarmBtn = () => click(page.getByRole('button', { name: 'Poner alarma' }).last())
   const ics = async () => {
-    if (apple) return unfold(decodeURIComponent((await dlg().getByRole('link', { name: 'Abrir en Calendario' }).getAttribute('href')).replace(/^data:text\/calendar;charset=utf-8,/, '')))
+    if (apple) {
+      const href = await dlg().getByRole('link', { name: 'Abrir en Safari' }).getAttribute('href')
+      return unfold(Buffer.from(href.split('#')[1], 'base64url').toString('utf8'))
+    }
     const wait = page.waitForEvent('download')
     await click(dlg().getByRole('button', { name: 'Descargar para mi calendario' }))
     const d = await wait
@@ -57,17 +60,39 @@ async function run(ctx, label, tap, apple) {
   ok(c.includes('TRIGGER:-PT1440M\r\n') && c.includes('SUMMARY:Cita\r\n') && !c.includes('dermat'), 'cambia el momento y el texto (más discreto si se quiere)')
   if (apple) {
     await page.evaluate(() => { navigator.canShare = () => true; navigator.share = async (d) => { window.__shared = [d.files[0].name, d.files[0].type, await d.files[0].text()] } })
-    await click(dlg().getByRole('button', { name: 'Guardar como archivo' }))
+    await click(dlg().getByRole('button', { name: 'Compartir archivo' }))
     await page.waitForFunction(() => window.__shared)
     const s = await page.evaluate(() => window.__shared)
-    ok(s[0] === 'alarma-casita.ics' && s[1] === 'text/calendar' && unfold(s[2]).includes('SUMMARY:Cita\r\n'), 'el segundo camino comparte el mismo archivo')
+    ok(s[0] === 'alarma-casita.ics' && s[1] === 'text/calendar' && unfold(s[2]).includes('SUMMARY:Cita\r\n'), 'también se puede compartir el archivo')
+    // La página que se abre en Safari
+    await page.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.__copied = t } })
+    await click(dlg().getByRole('button', { name: 'Copiar enlace' }))
+    await page.waitForFunction(() => window.__copied)
+    const url = await page.evaluate(() => window.__copied)
+    const href = await dlg().getByRole('link', { name: 'Abrir en Safari' }).getAttribute('href')
+    ok(href.replace(/^x-safari-/, '') === url && url.startsWith(base.slice(0, -1) + 'alarma.html#'), 'el botón y el enlace copiado llevan a la misma página')
+    const tab = await ctx.newPage()
+    const sent = []
+    tab.on('request', (r) => sent.push(r.url()))
+    tab.on('pageerror', (e) => errors.push(e.message))
+    await tab.goto(url)
+    ok(await tab.getByRole('heading', { name: 'Cita', exact: true }).isVisible(), 'la página muestra qué alarma es')
+    ok(!tab.url().includes('#'), 'el nombre de la cita no queda en el historial')
+    const wait = tab.waitForEvent('download')
+    await click(tab.getByRole('button', { name: 'Añadir al Calendario' }))
+    ok(unfold(fs.readFileSync(await (await wait).path(), 'utf8')) === c, 'el botón entrega la misma alarma al dispositivo')
+    ok(sent.every((u) => u.startsWith('blob:') || u.split('#')[0] === url.split('#')[0]), 'no se envía nada a ningún otro lado')
+    await tab.screenshot({ path: `${shots}alarma-safari-${label}.png` })
+    await tab.goto('about:blank'); await tab.goto(url.split('#')[0])
+    ok(await tab.getByText('Este enlace no trae una alarma').isVisible(), 'sin alarma lo dice y no muestra el botón')
+    await tab.close()
   }
   await click(dlg().getByRole('button', { name: 'Cerrar' }).last())
 
   // Aviso que ya pasó (son las 10:00 del 21)
   await newEvent({ title: 'Café', date: '2026-12-21', time: '10:20' })
   await alarmBtn()
-  ok(await dlg().getByText('Ese momento ya pasó').isVisible() && (await dlg().getByText(/Abrir en Calendario|Descargar para/).count()) === 0, 'no deja poner un aviso que ya pasó')
+  ok(await dlg().getByText('Ese momento ya pasó').isVisible() && (await dlg().getByText(/Abrir en Safari|Descargar para/).count()) === 0, 'no deja poner un aviso que ya pasó')
   await click(dlg().getByRole('radio', { name: '10 min antes' }))
   ok((await ics()).includes('TRIGGER:-PT10M'), 'con un aviso más cercano sí')
   await click(dlg().getByRole('button', { name: 'Cerrar' }).last())

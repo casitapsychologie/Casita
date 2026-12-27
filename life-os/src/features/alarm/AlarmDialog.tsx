@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlarmClock, CalendarPlus, Share } from 'lucide-react'
+import { AlarmClock, CalendarPlus, Compass, Copy, Share } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { cn } from '@/lib/cn'
@@ -15,6 +15,17 @@ const ALL_DAY: [string, number][] = [['El mismo día', 0], ['Un día antes', 1],
 
 /** iPhone y iPad (el iPad se presenta como Mac con pantalla táctil). */
 const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+
+/**
+ * Dentro de la app instalada, iPadOS no abre archivos de calendario; en Safari
+ * sí. La alarma pasa a `alarma.html` en Safari después del «#», que no sale
+ * del dispositivo.
+ */
+function safariPage(ics: string): string {
+  const bytes = new TextEncoder().encode(ics)
+  const code = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  return `${new URL('alarma.html', location.href.split('#')[0]).href}#${code}`
+}
 
 export function AlarmHost() {
   const target = useAlarmRequest()
@@ -32,6 +43,16 @@ function AlarmDialog({ target }: { target: AlarmTarget }) {
   const past = !recurring && rings.getTime() <= Date.now()
   const ics = buildIcs({ ...target, title: title.trim() || target.title }, when)
   const hhmm = `${String(rings.getHours()).padStart(2, '0')}:${String(rings.getMinutes()).padStart(2, '0')}`
+
+  const link = safariPage(ics)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      toast('Enlace copiado. Abre Safari y pégalo en la barra de direcciones.', 'success')
+    } catch {
+      toast('No se pudo copiar el enlace.', 'error')
+    }
+  }
 
   const share = async () => {
     const file = new File([ics], 'alarma-casita.ics', { type: 'text/calendar' })
@@ -93,23 +114,27 @@ function AlarmDialog({ target }: { target: AlarmTarget }) {
         </p>
         {!past && (
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-2">
-              {apple && (
-                <a
-                  href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-paper"
-                >
-                  <CalendarPlus size={16} /> Abrir en Calendario
-                </a>
+            <div className="flex flex-wrap items-center gap-2">
+              {apple ? (
+                <>
+                  <a href={link.replace(/^https:/, 'x-safari-https:')} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-paper">
+                    <Compass size={16} /> Abrir en Safari
+                  </a>
+                  <Button variant="secondary" icon={<Copy size={16} />} onClick={() => void copy()}>Copiar enlace</Button>
+                  <Button variant="ghost" icon={<Share size={16} />} onClick={() => void share()}>Compartir archivo</Button>
+                </>
+              ) : (
+                <Button icon={<CalendarPlus size={16} />} onClick={() => void share()}>Descargar para mi calendario</Button>
               )}
-              <Button variant={apple ? 'secondary' : 'primary'} icon={apple ? <Share size={16} /> : <CalendarPlus size={16} />} onClick={() => void share()}>
-                {apple ? 'Guardar como archivo' : 'Descargar para mi calendario'}
-              </Button>
             </div>
+            {apple && (
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-ink-soft">
+                <li>Toca «Abrir en Safari». Si no se abre, toca «Copiar enlace», abre Safari y pégalo arriba, donde va la dirección.</li>
+                <li>En la página que sale, toca «Añadir al Calendario» y luego «Añadir».</li>
+              </ol>
+            )}
             <p className="text-xs leading-relaxed text-ink-mute">
-              {apple
-                ? 'Toca «Abrir en Calendario» y luego «Añadir». Si no se abre, usa «Guardar como archivo», elige «Guardar en Archivos» y toca el archivo allá. '
-                : 'Abre el archivo descargado con tu aplicación de calendario. '}
+              {!apple && 'Abre el archivo descargado con tu aplicación de calendario. '}
               La alarma queda lista solo cuando la añades al Calendario, y suena aunque Casita esté cerrada. Si después cambias o borras esto en Casita, cámbialo también allá. El aviso, la fecha y el lugar quedan en tu Calendario; si lo usas con iCloud u otra cuenta, también se guardan ahí.
             </p>
           </div>
