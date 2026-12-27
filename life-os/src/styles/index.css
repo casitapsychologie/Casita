@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+
+  /* Base */
+  --color-cream: #fbf6ee;
+  --color-paper: #fffdf9;
+  --color-ink: #2e2a27;
+  --color-ink-soft: #5f5852;
+  --color-ink-mute: #8f867d;
+  --color-line: #e9e1d6;
+  --color-line-strong: #d9cdbd;
+
+  /* Las seis casitas (color exacto de identidad) */
+  --color-ango: #f5e8e8;
+  --color-soi: #e8eaf5;
+  --color-valo: #e5f0e7;
+  --color-fray: #f5e8e5;
+  --color-nor: #f5ede5;
+  --color-lie: #e8eef3;
+
+  /* Tintas profundas de cada casita (texto y acentos accesibles) */
+  --color-ango-ink: #9b5c5c;
+  --color-soi-ink: #5a67b5;
+  --color-valo-ink: #446b4a;
+  --color-fray-ink: #8a5040;
+  --color-nor-ink: #8a6440;
+  --color-lie-ink: #3f5c77;
+
+  --color-danger: #a4473b;
+
+  --shadow-soft: 0 1px 2px rgba(46, 42, 39, 0.04), 0 8px 24px -12px rgba(46, 42, 39, 0.08);
+  --shadow-lift: 0 2px 4px rgba(46, 42, 39, 0.05), 0 18px 40px -18px rgba(46, 42, 39, 0.18);
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+    font-feature-settings: 'ss01';
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: var(--color-nor);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-lie-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input[type='date'], input[type='time'], input[type='datetime-local'] {
+    min-height: 2.75rem;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-paper shadow-[var(--shadow-soft)];
+  }
+  .eyebrow {
+    @apply text-[0.68rem] font-medium uppercase tracking-[0.22em] text-ink-mute;
+  }
+  .rule {
+    @apply h-px w-full bg-line;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[0.95rem] text-ink placeholder:text-ink-mute/70 transition outline-none focus:border-ink-soft focus:ring-2 focus:ring-line;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-rise { animation: rise 0.35s ease-out both; }
+
+/* Guirnalda del mes: se mece apenas */
+@keyframes swing {
+  from { transform: rotate(-3.5deg); }
+  to { transform: rotate(3.5deg); }
+}
+.garland-swing { transform-origin: 50% 0; animation: swing 3.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .garland-swing { animation: none; }
+}
+
+/* Color del universo activo (se sobreescribe por página) */
+:root {
+  --u-bg: #f5ede5;
+  --u-ink: #8a6440;
+}
+
+/* Mientras se decora la página, la barra de decorar ocupa el lugar de la navegación. */
+body:has([data-sheet='decorar']) nav[aria-label='Navegación rápida'] {
+  visibility: hidden;
+}
