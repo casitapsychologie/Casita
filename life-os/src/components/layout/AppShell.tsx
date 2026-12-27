@@ -4,6 +4,7 @@ import { Spinner } from '../ui/Primitives'
 import { ErrorBoundary } from '../ErrorBoundary'
 import { ConfirmHost } from '../ui/Confirm'
 import { Toaster } from '../ui/Toaster'
+import { AlarmHost } from '@/features/alarm/AlarmDialog'
 import { EditorHost } from '../records/RecordForm'
 import { QuickFormHost } from '../records/QuickForm'
 import { CycleDialogsHost } from '@/features/cycle/CycleDialogs'
@@ -39,6 +40,7 @@ export function AppShell() {
       <SearchHost />
       <QuickAddHost />
       <EditorHost />
+      <AlarmHost />
       <QuickFormHost />
       <CycleDialogsHost />
       <ConfirmHost />

@@ -162,7 +162,7 @@ async function run(ctx, label, tap) {
   check(JSON.stringify(pageRec?.stickers) === JSON.stringify(['velitas', 'frase-divina']), `${label}: se guardan los stickers del día (y se puede quitar uno)`)
   check((await page.locator('[data-day-stickers] [data-sticker]').count()) === 2, `${label}: Mi día muestra los dos stickers`)
   await page.reload()
-  await page.waitForTimeout(500)
+  await seen(page.locator('[data-day-stickers] [data-sticker]').nth(1))
   check((await page.locator('[data-day-stickers] [data-sticker]').count()) === 2, `${label}: los stickers siguen después de recargar`)
 
   // Máximo por día

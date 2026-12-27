@@ -60,6 +60,8 @@ Todo el acceso a datos pasa por `src/data/store.ts` y un `DataAdapter`; los comp
 
 **Agenda con franjas y stickers.** En el calendario, un evento con «Hasta (último día)» se ve como una franja del color que elijas (vacaciones, viajes, planes de varios días). Cada día y cada evento pueden llevar stickers: acuarelas originales de temporada (Navidad, velitas, Reyes, fechas que celebramos en Colombia, estaciones), planes, fiesta y Año Nuevo, Colombia y sus dichos, música, plata, Francia, humor negro y frases (176 en total, con buscador). Para borrar algo, ábrelo y toca «Eliminar».
 
+**Alarmas.** Eventos, pendientes con fecha y citas de salud tienen «Poner alarma»: Casita arma en el dispositivo un archivo iCalendar (`.ics`) con su aviso y sus repeticiones, y se añade al Calendario del iPad, que suena aunque la app esté cerrada. Casita no envía notificaciones propias (haría falta un servidor) y no actualiza una alarma ya añadida.
+
 **Fotos en el calendario.** En *Calendario*, toca un día y «Poner fotos» (hasta 6 por día). Se ven como miniaturas en las vistas de mes y semana, se abren en grande desde el día seleccionado y entran al álbum del mes. Como las demás fotos, viven en el dispositivo y no van en las copias JSON.
 
 **Decorar la agenda.** En *Mi día*, «Decorar la página» deja pegar los stickers donde quieras: se arrastran, se agrandan y se giran con el dedo (hasta 20 por día). En «Mis stickers» puedes crear los tuyos con una foto, recortándola con el dedo o con forma de corazón, círculo o cuadrado. Una guirnalda cambia con cada mes en Inicio, Mi día y Calendario (se apaga en *Configuración → Decoración del mes*), y *Mi álbum del mes* reúne stickers, ánimo, victorias, gratitudes y fotos.

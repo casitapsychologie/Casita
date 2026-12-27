@@ -5,6 +5,7 @@ import { CASITAS, universeForCollection } from '@/config/universes'
 import { deletePhoto } from '@/data/photos'
 import { store, useData } from '@/data/store'
 import type { AnyRecord, CollectionKey, FieldDef } from '@/data/types'
+import { alarmTarget, openAlarm } from '@/features/alarm/alarm'
 import { todayISO } from '@/lib/dates'
 import { toast } from '@/lib/toast'
 import { Button, IconButton } from '../ui/Button'
@@ -12,7 +13,7 @@ import { confirmAction } from '../ui/Confirm'
 import { Dialog } from '../ui/Dialog'
 import { FieldInput } from '../ui/Fields'
 import { closeEditor, openEditor, useEditorRequest } from './editor'
-import { Archive, ArchiveRestore, Check, FolderKanban, ShoppingBag, Target } from 'lucide-react'
+import { AlarmClock, Archive, ArchiveRestore, Check, FolderKanban, ShoppingBag, Target } from 'lucide-react'
 import { completeHomeTask, openWishPurchase } from './flows'
 
 type Values = Record<string, unknown>
@@ -143,10 +144,11 @@ export function RecordFormDialog({ collection, id, initial, onClose }: { collect
     try {
       const data = clean(fields, values)
       if (existing) await store.update(collection, existing.id, data as never)
-      else await store.create(collection, data as never)
+      const created = existing ? undefined : await store.create(collection, data as never)
+      const alarm = created && alarmTarget(collection, created as never)
       outcome.current.saved = true
       outcome.current.finalPhoto = data.photoId as string | undefined
-      toast(existing ? 'Cambios guardados.' : `${def.singular.replace(/^./, (c) => c.toUpperCase())} guardad${def.gender === 'f' ? 'a' : 'o'}.`, 'success')
+      toast(existing ? 'Cambios guardados.' : `${def.singular.replace(/^./, (c) => c.toUpperCase())} guardad${def.gender === 'f' ? 'a' : 'o'}.`, 'success', alarm && { label: 'Poner alarma', run: () => openAlarm(alarm) })
       onClose()
     } catch {
       /* el almacén ya mostró el error */
@@ -272,6 +274,9 @@ function RecordActions({ collection, record, values, onDone }: { collection: Col
     if (!record.projectId) actions.push({ label: 'Convertir en proyecto', icon: FolderKanban, run: () => convert('projects') })
     if (!record.goalId) actions.push({ label: 'Convertir en meta', icon: Target, run: () => convert('goals') })
   }
+
+  const alarm = alarmTarget(collection, { ...record, ...values })
+  if (alarm) actions.push({ label: 'Poner alarma', icon: AlarmClock, run: async () => openAlarm(alarm) })
 
   if (collection === 'home') {
     actions.push({ label: 'Marcar como hecha', icon: Check, run: async () => (await completeHomeTask(record), onDone()) })

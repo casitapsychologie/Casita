@@ -138,7 +138,7 @@ export function SettingsPage() {
 
       <Block title="Próximamente" description="Funciones previstas en la hoja de ruta.">
         <div className="flex flex-col gap-2">
-          <PendingNote>Recordatorios y notificaciones de pendientes, citas y cumpleaños.</PendingNote>
+          <PendingNote>Avisos propios de Casita y alarmas de cumpleaños. Por ahora, «Poner alarma» en eventos, pendientes y citas usa el Calendario de tu dispositivo.</PendingNote>
           <PendingNote>Conexión con Google Calendar e importación de extractos bancarios.</PendingNote>
           <PendingNote>Listas compartidas con tu familia.</PendingNote>
         </div>
