@@ -1,23 +1,26 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, Cloud, CloudOff, Download, FileSpreadsheet, HardDrive, KeyRound, LogOut, RefreshCw, ShieldCheck, Unlink, Upload, Wifi, WifiOff } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Cloud, CloudOff, FileSpreadsheet, HardDrive, KeyRound, LogOut, RefreshCw, ShieldCheck, Unlink, Upload, Wifi, WifiOff } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { confirmAction } from '@/components/ui/Confirm'
 import { Dialog } from '@/components/ui/Dialog'
 import { FieldShell } from '@/components/ui/Fields'
 import { Spinner } from '@/components/ui/Primitives'
 import { UNIVERSES } from '@/config/universes'
-import { markExported, markImported, getBackupMeta, useBackupMeta, useStorageInfo } from '@/data/backupMeta'
+import { deleteUnusedPhotos, readBackup, referencedPhotos, restoreBackup, type LoadedBackup } from '@/data/backup'
+import { markImported, getBackupMeta, useBackupMeta, useStorageInfo } from '@/data/backupMeta'
 import { totalRecords } from '@/data/selectors'
 import { emptyState, store, useStoreSnapshot } from '@/data/store'
 import { isSupabaseConfigured, supabase } from '@/data/supabase'
 import { refreshLink, useLink } from '@/data/sync/controller'
 import { clearConflicts, linkAndImport, listConflicts, localInventory, syncNow, unlinkDevice, useSyncStatus, verifyImport, type ImportReport } from '@/data/sync/engine'
-import { COLLECTION_KEYS, type CollectionKey, type DataState } from '@/data/types'
+import { COLLECTION_KEYS, type CollectionKey } from '@/data/types'
 import { formatShortDate } from '@/lib/dates'
-import { exportBackup, exportCsv, parseBackup, type BackupInfo } from '@/lib/export'
+import { exportCsv } from '@/lib/export'
+import { plural } from '@/lib/format'
 import { toast } from '@/lib/toast'
 import { resendConfirmation, sendPasswordReset, signIn, signOut, signUp } from '../auth/account'
 import { useSession } from '../auth/session'
+import { BackupExportButton } from './BackupExport'
 
 /* ───────── Nombres legibles de cada colección ───────── */
 
@@ -496,21 +499,17 @@ export function BackupTools() {
   const meta = useBackupMeta()
   const link = useLink()
   const fileInput = useRef<HTMLInputElement>(null)
-  const [pending, setPending] = useState<{ state: DataState; info: BackupInfo; already: boolean }>()
+  const [pending, setPending] = useState<LoadedBackup & { already: boolean }>()
+  const [restoring, setRestoring] = useState(false)
   const [csv, setCsv] = useState<CollectionKey>('tasks')
-
-  const doExport = async () => {
-    const { exportedAt } = exportBackup(data)
-    await markExported(exportedAt)
-    toast('Copia descargada. Guárdala en Archivos, iCloud o tu computador.', 'success')
-  }
 
   const pick = async (file?: File) => {
     if (!file) return
     try {
-      const { state, info } = parseBackup(await file.text())
+      const backup = await readBackup(file)
+      const { info } = backup
       const imported = (await getBackupMeta()).importedBackupIds ?? []
-      setPending({ state, info, already: Boolean(info.backupId && imported.includes(info.backupId)) })
+      setPending({ ...backup, already: Boolean(info.backupId && imported.includes(info.backupId)) })
     } catch (err) {
       toast(err instanceof Error ? err.message : 'No se pudo leer el archivo.', 'error')
     } finally {
@@ -520,34 +519,40 @@ export function BackupTools() {
 
   const apply = async (how: 'merge' | 'replace') => {
     if (!pending) return
-    const { state, info } = pending
+    const { info } = pending
     if (how === 'replace') {
       const ok = await confirmAction({
         title: '¿Reemplazar todo con esta copia?',
-        message: `Se borrarán los ${totalRecords(data)} registros actuales${link ? ' (también en tu cuenta sincronizada)' : ''} y quedarán los ${info.total} de la copia. Te recomendamos exportar antes una copia.`,
+        message: `Se borrarán los ${totalRecords(data)} registros actuales${link ? ' (también en tu cuenta sincronizada)' : ''} y quedarán los ${info.total} de la copia. También se borrarán las fotos que la copia no use. Te recomendamos exportar antes una copia.`,
         confirmLabel: 'Reemplazar',
         danger: true,
       })
       if (!ok) return
-      await store.replaceAll(state)
-      toast('Copia restaurada.', 'success')
-    } else {
-      const r = await store.mergeAll(state)
-      toast(`Copia combinada: ${r.added} nuevos, ${r.updated} actualizados, ${r.unchanged} ya estaban.`, 'success')
     }
-    if (info.backupId) await markImported(info.backupId)
-    setPending(undefined)
+    setRestoring(true)
+    try {
+      const r = await restoreBackup(pending, how)
+      const photos = (r.photos ? ` ${plural(r.photos, 'foto recuperada', 'fotos recuperadas')}.` : '') + (r.damaged ? ` ${plural(r.damaged, 'foto dañada', 'fotos dañadas')} en el archivo.` : '')
+      toast((r.merged ? `Copia combinada: ${r.merged.added} nuevos, ${r.merged.updated} actualizados, ${r.merged.unchanged} ya estaban.` : 'Copia restaurada.') + photos, 'success')
+      if (info.backupId) await markImported(info.backupId)
+      setPending(undefined)
+    } catch {
+      toast('No se pudo importar la copia. Puede que no haya espacio en el dispositivo.', 'error')
+    } finally {
+      setRestoring(false)
+    }
   }
 
   const wipe = async () => {
     const ok = await confirmAction({
       title: '¿Borrar toda tu información?',
-      message: link ? 'Se eliminarán todos los registros de este dispositivo y de tu cuenta sincronizada. Esta acción no se puede deshacer.' : 'Se eliminarán todos los registros de este dispositivo. Esta acción no se puede deshacer.',
+      message: link ? 'Se eliminarán todos los registros y sus fotos de este dispositivo y de tu cuenta sincronizada. Esta acción no se puede deshacer.' : 'Se eliminarán todos los registros y sus fotos de este dispositivo. Esta acción no se puede deshacer.',
       confirmLabel: 'Borrar todo',
       danger: true,
     })
     if (!ok) return
     await store.replaceAll(emptyState())
+    await deleteUnusedPhotos()
     toast('Tu información fue borrada.')
   }
 
@@ -564,7 +569,7 @@ export function BackupTools() {
       )}
       <p className="text-sm text-ink-soft">Última copia exportada: <span className="text-ink">{meta ? when(meta.lastExportAt) : '…'}</span></p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" icon={<Download size={16} />} onClick={doExport}>Exportar mis datos (JSON)</Button>
+        <BackupExportButton label="Exportar mis datos (JSON)" />
         <Button variant="secondary" icon={<Upload size={16} />} onClick={() => fileInput.current?.click()}>Importar copia</Button>
         <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-label="Archivo de copia" onChange={(e) => pick(e.target.files?.[0])} />
       </div>
@@ -578,7 +583,7 @@ export function BackupTools() {
         </FieldShell>
         <Button variant="secondary" icon={<FileSpreadsheet size={16} />} onClick={() => exportCsv(csv, data[csv] as never)} disabled={!data[csv].length}>Exportar CSV</Button>
       </div>
-      <p className="text-xs text-ink-mute">Las fotos no se incluyen en las copias JSON ni CSV.</p>
+      <p className="text-xs text-ink-mute">La copia JSON lleva tus registros y tus fotos en un solo archivo. El CSV es solo una tabla, sin fotos.</p>
       <div>
         <Button variant="ghost" className="text-danger hover:bg-danger/10 hover:text-danger" onClick={wipe}>Borrar toda mi información</Button>
       </div>
@@ -591,18 +596,19 @@ export function BackupTools() {
           title="¿Cómo quieres importarla?"
           footer={
             <>
-              <Button variant="ghost" onClick={() => setPending(undefined)}>Cancelar</Button>
-              <Button variant="secondary" onClick={() => apply('replace')}>Reemplazar todo</Button>
-              <Button onClick={() => apply('merge')}>Combinar</Button>
+              <Button variant="ghost" disabled={restoring} onClick={() => setPending(undefined)}>Cancelar</Button>
+              <Button variant="secondary" disabled={restoring} onClick={() => apply('replace')}>Reemplazar todo</Button>
+              <Button disabled={restoring} onClick={() => apply('merge')}>{restoring ? 'Importando…' : 'Combinar'}</Button>
             </>
           }
         >
           <div className="flex flex-col gap-3 text-sm leading-relaxed">
             <p>
-              La copia tiene <span className="font-medium">{pending.info.total} registros</span>
+              La copia tiene <span className="font-medium">{pending.info.total} registros{pending.photos.length > 0 && ` y ${plural(pending.photos.length, 'foto', 'fotos')}`}</span>
               {pending.info.exportedAt && <> y se exportó el {new Date(pending.info.exportedAt).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })}</>}.
               {pending.info.skipped > 0 && ` ${pending.info.skipped} registros dañados se omitirán.`}
             </p>
+            {!pending.photos.length && referencedPhotos(pending.state).size > 0 && <p>Es una copia sin fotos: vuelven los registros, pero no las imágenes que no estén ya en este dispositivo.</p>}
             {pending.already && (
               <p className="rounded-xl border border-line bg-paper p-3">
                 <AlertTriangle size={15} className="mr-1 inline" /> Ya importaste esta copia antes. Si la combinas de nuevo no se duplicará nada: los registros iguales se reconocen.

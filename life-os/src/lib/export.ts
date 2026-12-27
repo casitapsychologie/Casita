@@ -4,7 +4,10 @@ import { todayISO } from './dates'
 import { newId } from './id'
 
 export function downloadFile(filename: string, content: string, type: string) {
-  const blob = new Blob([content], { type })
+  downloadBlob(filename, new Blob([content], { type }))
+}
+
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -12,19 +15,16 @@ export function downloadFile(filename: string, content: string, type: string) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 export type BackupInfo = { backupId?: string; exportedAt?: string; version: number; total: number; skipped: number }
 
-/** Descarga una copia completa (JSON). Las fotos no se incluyen. */
-export function exportBackup(data: DataState): { backupId: string; exportedAt: string } {
-  const backupId = newId()
+/** Registros de una copia completa, en una sola línea de JSON (las fotos las agrega `buildBackup`). */
+export function backupHead(data: DataState, extra: Record<string, unknown>): { head: string; exportedAt: string } {
   const exportedAt = new Date().toISOString()
   const counts = Object.fromEntries(COLLECTION_KEYS.map((k) => [k, data[k].length]))
-  const payload = { app: 'casita-life-os', version: 2, backupId, exportedAt, counts, data }
-  downloadFile(`casita-life-os-${todayISO()}.json`, JSON.stringify(payload, null, 2), 'application/json')
-  return { backupId, exportedAt }
+  return { head: JSON.stringify({ app: 'casita-life-os', version: 2, backupId: newId(), exportedAt, counts, ...extra, data }), exportedAt }
 }
 
 function csvCell(v: unknown): string {
@@ -43,7 +43,7 @@ export function exportCsv(name: string, rows: AnyRecord[]) {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Valida y normaliza una copia de seguridad. Lanza un error legible si no es válida. */
-export function parseBackup(text: string): { state: DataState; info: BackupInfo } {
+export function parseBackup(text: string): { state: DataState; info: BackupInfo; coverPhotoId?: string; photos?: Record<string, unknown> } {
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
@@ -77,6 +77,8 @@ export function parseBackup(text: string): { state: DataState; info: BackupInfo 
   }
   return {
     state,
+    coverPhotoId: typeof parsed.coverPhotoId === 'string' ? parsed.coverPhotoId : undefined,
+    photos: isObj(parsed.photos) ? parsed.photos : undefined,
     info: {
       backupId: typeof parsed.backupId === 'string' ? parsed.backupId : undefined,
       exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : undefined,

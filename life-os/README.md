@@ -56,13 +56,13 @@ Todo el acceso a datos pasa por `src/data/store.ts` y un `DataAdapter`; los comp
 
 **Sincronización (opcional).** Configuración → *Mis datos y sincronización* → «Activar sincronización»: crear cuenta o iniciar sesión, revisar lo que se sube, importar y verificar. Es bidireccional, incremental y funciona sin conexión (los cambios se suben al volver). Necesita que configures **tu propio** proyecto Supabase: pasos en [`docs/SINCRONIZACION.md`](docs/SINCRONIZACION.md#4-configurar-tu-proyecto-supabase). Mientras no lo hagas, la app sigue en modo local.
 
-**Copias de seguridad.** Exportar e importar JSON (combinar sin duplicar o reemplazar), CSV por sección y recordatorio de copia en modo local.
+**Copias de seguridad.** Exportar e importar JSON con las fotos incluidas (combinar sin duplicar o reemplazar), CSV por sección y recordatorio de copia en modo local.
 
 **Agenda con franjas y stickers.** En el calendario, un evento con «Hasta (último día)» se ve como una franja del color que elijas (vacaciones, viajes, planes de varios días). Cada día y cada evento pueden llevar stickers: acuarelas originales de temporada (Navidad, velitas, Reyes, fechas que celebramos en Colombia, estaciones), planes, fiesta y Año Nuevo, Colombia y sus dichos, música, plata, Francia, humor negro y frases (176 en total, con buscador). Para borrar algo, ábrelo y toca «Eliminar».
 
 **Alarmas.** Eventos, pendientes con fecha y citas de salud tienen «Poner alarma»: Casita arma en el dispositivo un archivo iCalendar (`.ics`) con su aviso y sus repeticiones, y se añade al Calendario del iPad (desde la app instalada, pasando por `alarma.html` en Safari; los datos van después del `#` y no llegan al servidor), que suena aunque la app esté cerrada. Casita no envía notificaciones propias (haría falta un servidor) y no actualiza una alarma ya añadida.
 
-**Fotos en el calendario.** En *Calendario*, toca un día y «Poner fotos» (hasta 6 por día). Se ven como miniaturas en las vistas de mes y semana, se abren en grande desde el día seleccionado y entran al álbum del mes. Como las demás fotos, viven en el dispositivo y no van en las copias JSON.
+**Fotos en el calendario.** En *Calendario*, toca un día y «Poner fotos» (hasta 6 por día). Se ven como miniaturas en las vistas de mes y semana, se abren en grande desde el día seleccionado y entran al álbum del mes. Como las demás fotos, viven en el dispositivo y van en las copias JSON.
 
 **Decorar la agenda.** En *Mi día*, «Decorar la página» deja pegar los stickers donde quieras: se arrastran, se agrandan y se giran con el dedo (hasta 20 por día). En «Mis stickers» puedes crear los tuyos con una foto, recortándola con el dedo o con forma de corazón, círculo o cuadrado. Una guirnalda cambia con cada mes en Inicio, Mi día y Calendario (se apaga en *Configuración → Decoración del mes*), y *Mi álbum del mes* reúne stickers, ánimo, victorias, gratitudes y fotos.
 
@@ -128,7 +128,6 @@ Marcado como tal dentro de la app:
 - Integraciones (Google Calendar, extractos bancarios).
 - Listas compartidas con la familia.
 - Sincronización en tiempo real (hoy: cada 60 s, al volver a la app o al recuperar conexión).
-- Fotos dentro de las copias JSON.
 - Pasar `scripts/qa` a una suite de Playwright con integración continua.
 - Mover una sola ocurrencia de una serie (hoy se edita la serie completa).
 - Aprendizaje: sesiones de estudio con horas registradas (hoy hay avance en % y estado).

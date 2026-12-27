@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createStore, del, get, set } from 'idb-keyval'
+import { createStore, del, get, keys, set } from 'idb-keyval'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { newId } from '@/lib/id'
 
@@ -76,10 +76,20 @@ async function downloadPhoto(id: string): Promise<Blob | undefined> {
   return data ?? undefined
 }
 
+/** La foto original: de este dispositivo o, si no está, de la cuenta. */
+export async function getPhoto(id: string): Promise<Blob | undefined> {
+  return (await getLocalPhoto(id)) ?? (await downloadPhoto(id))
+}
+
+/** Ids de las fotos guardadas aquí (sin las miniaturas). */
+export async function listLocalPhotos(): Promise<string[]> {
+  return idb ? (await keys<string>(idb)).filter((k) => !k.includes('@')) : []
+}
+
 async function resolveUrl(id: string): Promise<string | undefined> {
   const cached = urlCache.get(id)
   if (cached) return cached
-  const blob = (await getLocalPhoto(id)) ?? (await downloadPhoto(id))
+  const blob = await getPhoto(id)
   if (!blob) return undefined
   const url = URL.createObjectURL(blob)
   urlCache.set(id, url)
@@ -93,7 +103,7 @@ async function resolveMini(id: string): Promise<string | undefined> {
   if (cached) return cached
   let blob = await getLocalPhoto(key)
   if (!blob) {
-    const full = (await getLocalPhoto(id)) ?? (await downloadPhoto(id))
+    const full = await getPhoto(id)
     if (!full) return undefined
     blob = await compress(full, MINI_SIDE)
     await putLocalPhoto(key, blob).catch(() => undefined)

@@ -172,7 +172,7 @@ Solo una pestaña sincroniza a la vez (`navigator.locks`).
 
 Están en Configuración → Mis datos y sincronización → Copias de seguridad:
 
-- **Exportar (JSON):** formato `version: 2`, con `backupId`, fecha, conteos por sección y todos los datos. Las fotos no se incluyen.
+- **Exportar (JSON):** formato `version: 2`, con `backupId`, fecha, conteos por sección y todos los datos. Las fotos usadas por algún registro (y la portada) van al final, en `photos` (`id` → imagen en base64), una por línea para poder leerlas de a una. En iPhone y iPad se guarda con la ventana de compartir. Las copias sin `photos` se siguen importando. Código: `src/data/backup.ts`.
 - **Importar:** valida el archivo (formato, versión, secciones, registros dañados) y ofrece dos opciones:
   - **Combinar:** añade lo nuevo y actualiza lo que en la copia es más reciente. Nunca duplica.
   - **Reemplazar todo:** con confirmación.

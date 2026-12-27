@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { cn } from '@/lib/cn'
 import { formatLongDate, formatTime, toISODate } from '@/lib/dates'
+import { isAppleMobile } from '@/lib/device'
 import { downloadFile } from '@/lib/export'
 import { isRecurring, REPEAT_LABELS } from '@/lib/recurrence'
 import { toast } from '@/lib/toast'
@@ -12,9 +13,6 @@ import { alarmDate, buildIcs, type AlarmTarget, type AlarmWhen } from './ics'
 
 const TIMED: [string, number][] = [['A la hora', 0], ['10 min antes', 10], ['30 min antes', 30], ['1 hora antes', 60], ['2 horas antes', 120], ['1 día antes', 1440]]
 const ALL_DAY: [string, number][] = [['El mismo día', 0], ['Un día antes', 1], ['Una semana antes', 7]]
-
-/** iPhone y iPad (el iPad se presenta como Mac con pantalla táctil). */
-const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 
 /**
  * Dentro de la app instalada, iPadOS no abre archivos de calendario; en Safari

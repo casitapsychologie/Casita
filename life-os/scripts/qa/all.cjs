@@ -7,7 +7,7 @@ const { spawn } = require('node:child_process')
 const path = require('node:path')
 
 // Las más largas primero, para repartir mejor el tiempo
-const ALL = ['agenda', 'stickers', 'fotos', 'alarma', 'phase5', 'phase4', 'cycle', 'phase3', 'routes', 'crud', 'flows', 'pin', 'regress', 'focus', 'cycle-math']
+const ALL = ['agenda', 'stickers', 'fotos', 'alarma', 'copia', 'phase5', 'phase4', 'cycle', 'phase3', 'routes', 'crud', 'flows', 'pin', 'regress', 'focus', 'cycle-math']
 const wanted = process.argv.slice(2)
 const queue = ALL.filter((n) => !wanted.length || wanted.includes(n))
 const results = []
