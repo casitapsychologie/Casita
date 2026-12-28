@@ -13,22 +13,25 @@ const { chromium } = require('playwright')
 const fs = require('node:fs')
 const path = require('node:path')
 
-const OUT = path.join(__dirname, '../../src/assets/stickers')
+const OUT = process.env.SALIDA || path.join(__dirname, '../../src/assets/stickers')
+/** Tamaño final en píxeles: 440 para la app; TAM=1200 para los paquetes que se venden. */
+const TAM = Number(process.env.TAM) || 440
 const FONT = path.join(__dirname, '../../node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-italic.woff2')
 const P = {
-  tinta: '#4a4038', terra: '#bd6a4c', rosa: '#d9a09a', palo: '#e8c6bd', vino: '#87404a', oliva: '#87906a', pino: '#4d6354', salvia: '#aab89c',
-  oro: '#cf9f4c', trigo: '#e2c58d', crema: '#f1e2cb', azul: '#8a9fb3', noche: '#51657c', marino: '#33455a', cielo: '#b9cbd8', arena: '#dcc4a2', cafe: '#6f4d3a', lila: '#a795ae', durazno: '#e0a681', uva: '#806a8c',
+  tinta: '#4a4038', terra: '#cc6f4b', rosa: '#e5a199', palo: '#f2cbc0', vino: '#96394a', oliva: '#87986a', pino: '#456b57', salvia: '#a9c1a0',
+  oro: '#dba445', trigo: '#f0cd8a', crema: '#fbeed8', azul: '#7c9fc0', noche: '#476488', marino: '#2b4360', cielo: '#b7d3e6', arena: '#e4c79f', cafe: '#6f4d3a', lila: '#b19ac2', durazno: '#f0ab84', uva: '#83659b',
 }
 
 /* ── Pinceles ── */
 let seed = 0
+const fino = () => `filter="url(#q${seed++ % 8})"`
 const brush = () => `filter="url(#p${seed++ % 8})"`
 /** Mancha: se mezcla con lo de abajo como el pigmento transparente. */
 const w = (c, d, o = 0.8) => `<path d="${d}" fill="${P[c]}" opacity="${o}" ${brush()} class="m"/>`
 /** Mancha que tapa lo de abajo (detalles claros o encima de otro color). */
 const t = (c, d, o = 1) => `<path d="${d}" fill="${P[c]}" opacity="${o}" ${brush()}/>`
 /** Pincelada. */
-const s = (c, d, a = 2, o = 0.85) => `<path d="${d}" fill="none" stroke="${P[c]}" stroke-width="${a}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}" ${brush()}/>`
+const s = (c, d, a = 2, o = 0.85) => `<path d="${d}" fill="none" stroke="${P[c]}" stroke-width="${a}" stroke-linecap="round" stroke-linejoin="round" opacity="${o}" ${fino()}/>`
 const oval = (x, y, rx, ry = rx) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`
 const caja = (x, y, an, al, r = 2) => `M${x + r} ${y}h${an - 2 * r}q${r} 0 ${r} ${r}v${al - 2 * r}q0 ${r} ${-r} ${r}h${-(an - 2 * r)}q${-r} 0 ${-r} ${-r}v${-(al - 2 * r)}q0 ${-r} ${r} ${-r}Z`
 const g = (tr, x) => `<g transform="${tr}">${x}</g>`
@@ -41,14 +44,15 @@ const hoja = (x, y, l, a, c = 'oliva', o = 0.75, gordo = 1) => g(`translate(${x}
 const rama = (x, y, l, a, c = 'oliva', n = 4, h = 13) =>
   g(`translate(${x} ${y}) rotate(${a})`, s(c, `M0 0Q${l / 2} -2 ${l} 0`, 1.3) + rep(n, (i) => hoja((l * (i + 0.7)) / n, 0, h * (1 - i * 0.09), -42, c) + hoja((l * (i + 0.45)) / n, 0, h * (1 - i * 0.09), 42, i % 2 ? c : 'salvia')) + hoja(l, 0, h * 0.8, 0, c))
 const flor = (x, y, r, c, n = 5, giro = 0) => rep(n, (i) => g(`translate(${x} ${y}) rotate(${giro + (i * 360) / n})`, w(c, `M0 0C${r * 0.5} ${-r * 0.62} ${r * 1.02} ${-r * 0.5} ${r} 0C${r * 1.02} ${r * 0.5} ${r * 0.5} ${r * 0.62} 0 0Z`, 0.7))) + t('oro', oval(x, y, r * 0.2)) + t('cafe', oval(x + r * 0.05, y + r * 0.05, r * 0.09), 0.8)
-const baya = (x, y, r = 3.4, c = 'vino') => t(c, oval(x, y, r), 0.95)
+const baya = (x, y, r = 3.4, c = 'vino') => (r > 3 ? t : tf)(c, oval(x, y, r), 0.95)
 const llama = (x, y) => w('trigo', oval(x, y - 9, 11, 13), 0.3) + t('oro', `M${x} ${y}c-6 -5 -4 -12 1 -19c5 7 6 14 -1 19z`) + t('terra', `M${x} ${y - 1}c-3 -3 -2 -6 .4 -9c2.500 3.500 3 6.500 -.4 9z`, 0.8)
 const vapor = (x, y) => s('arena', `M${x} ${y}c-7 -7 6 -10 0 -19M${x + 13} ${y}c-7 -7 6 -10 0 -19`, 2.6, 0.75)
 const corazon = (x, y, k) => `M${x} ${y + 15 * k}C${x - 26 * k} ${y - 2 * k} ${x - 20 * k} ${y - 21 * k} ${x - 8 * k} ${y - 18 * k}C${x - 3 * k} ${y - 17 * k} ${x} ${y - 13 * k} ${x} ${y - 9 * k}C${x} ${y - 13 * k} ${x + 4 * k} ${y - 18 * k} ${x + 10 * k} ${y - 17.500 * k}C${x + 21 * k} ${y - 16 * k} ${x + 24 * k} ${y - 1 * k} ${x} ${y + 15 * k}Z`
 const calabaza = (x, y, r, c, c2) =>
   s('oliva', `M${x} ${y - r * 0.68}q-1 ${-r * 0.32} ${r * 0.24} ${-r * 0.42}`, r * 0.15, 0.95) +
   [-0.62, 0.62, -0.32, 0.32, 0].map((k, i) => w(i % 2 ? c : c2, oval(x + r * k, y, r * (0.44 - Math.abs(k) * 0.1), r * (0.76 - Math.abs(k) * 0.13)), 0.72)).join('')
-const estrellita = (x, y, r, c = 'oro') => t(c, `M${x} ${y - r}Q${x + r * 0.12} ${y - r * 0.12} ${x + r} ${y}Q${x + r * 0.12} ${y + r * 0.12} ${x} ${y + r}Q${x - r * 0.12} ${y + r * 0.12} ${x - r} ${y}Q${x - r * 0.12} ${y - r * 0.12} ${x} ${y - r}Z`, 0.95)
+const tf = (c, d, o = 1) => `<path d="${d}" fill="${P[c]}" opacity="${o}" ${fino()}/>`
+const estrellita = (x, y, r, c = 'oro') => tf(c, `M${x} ${y - r}Q${x + r * 0.12} ${y - r * 0.12} ${x + r} ${y}Q${x + r * 0.12} ${y + r * 0.12} ${x} ${y + r}Q${x - r * 0.12} ${y + r * 0.12} ${x - r} ${y}Q${x - r * 0.12} ${y - r * 0.12} ${x} ${y - r}Z`, 0.95)
 const copa = (x, y, c) => w('cielo', `M${x - 13} ${y}C${x - 15} ${y + 20} ${x - 9} ${y + 29} ${x} ${y + 29}C${x + 9} ${y + 29} ${x + 15} ${y + 20} ${x + 13} ${y}Z`, 0.5) + t(c, `M${x - 13.6} ${y + 11}Q${x} ${y + 14} ${x + 13.6} ${y + 11}C${x + 13} ${y + 22} ${x + 8} ${y + 28} ${x} ${y + 28}C${x - 8} ${y + 28} ${x - 13} ${y + 22} ${x - 13.6} ${y + 11}Z`, 0.9) + s('azul', `M${x} ${y + 29}V${y + 53}M${x - 10} ${y + 55}Q${x} ${y + 52} ${x + 10} ${y + 55}`, 2, 0.8)
 const flauta = (x, y) => w('cielo', `M${x - 9} ${y}L${x - 7} ${y + 36}Q${x} ${y + 46} ${x + 7} ${y + 36}L${x + 9} ${y}Z`, 0.55) + t('trigo', `M${x - 8.400} ${y + 11}Q${x} ${y + 13} ${x + 8.400} ${y + 11}L${x + 6.700} ${y + 35}Q${x} ${y + 44} ${x - 6.700} ${y + 35}Z`, 0.95) + s('azul', `M${x} ${y + 38}V${y + 66}M${x - 9} ${y + 68}Q${x} ${y + 65} ${x + 9} ${y + 68}`, 2, 0.8) + rep(4, (i) => t('crema', oval(x + [-3, 2, -1, 3][i], y + 17 + i * 6, 1.2)))
 const tulipan = (x, y, k, c, a = 0) => g(`translate(${x} ${y}) rotate(${a}) scale(${k})`, w(c, 'M0 0C-13 -2 -14 -16 -10 -28C-6 -23 -3 -20 0 -19C3 -20 6 -23 10 -28C14 -16 13 -2 0 0Z', 0.72) + w(c, 'M0 -1C-7 -8 -6 -22 0 -31C6 -22 7 -8 0 -1Z', 0.6))
@@ -100,8 +104,9 @@ const D = {
 }
 
 /* ── Frases: mancha de color, letra en cursiva y un detalle botánico ── */
-const nube = (c, o = 0.62) => w(c, 'M8 62C6 38 30 26 60 28C92 26 114 40 113 62C112 86 88 94 58 93C28 94 9 84 8 62Z', o) + w(c, 'M30 66C30 48 60 42 86 50C104 58 96 80 70 84C46 87 30 80 30 66Z', o * 0.4)
-const redonda = (c, o = 0.62) => w(c, oval(60, 60, 50), o) + w(c, oval(66, 66, 36), o * 0.4)
+const gotas = (c, k = 0) => (k ? [[10, 18, 2.6], [15, 11, 1.4], [109, 104, 2.4], [103, 110, 1.3]] : [[14, 30, 2.4], [8, 37, 1.3], [106, 92, 2.4], [112, 85, 1.3]]).map(([x, y, r]) => tf(c, oval(x, y, r), 0.8)).join('')
+const nube = (c, o = 0.62) => w(c, 'M8 62C6 38 30 26 60 28C92 26 114 40 113 62C112 86 88 94 58 93C28 94 9 84 8 62Z', o) + g('translate(60 60) rotate(5) scale(.95 .9) translate(-60 -60)', w(c, 'M8 62C6 38 30 26 60 28C92 26 114 40 113 62C112 86 88 94 58 93C28 94 9 84 8 62Z', o * 0.35)) + gotas(c)
+const redonda = (c, o = 0.62) => w(c, oval(60, 60, 50), o) + w(c, oval(62, 62, 45, 44), o * 0.35) + gotas(c, 1)
 const trazo = (c, o = 0.65) => w(c, 'M4 50C20 38 60 44 116 36C112 48 118 62 112 80C80 78 40 90 8 84C12 72 2 62 4 50Z', o)
 const letra = (lines, y, size, c = 'vino', lead = size * 0.86) => lines.map((l, i) => `<text x="60" y="${y + i * lead}" font-size="${size}" fill="${P[c]}">${l}</text>`).join('')
 Object.assign(D, {
@@ -121,26 +126,39 @@ Object.assign(D, {
 Object.assign(D, require('./pack2.cjs')({ w, t, s, g, rot, rep, polar, oval, caja, hoja, rama, flor, baya, corazon, estrellita, llama, vapor, nube, redonda, trazo, P }))
 
 /** Filtros de pigmento: ocho variantes para que ninguna mancha se repita igual. */
-const filtros = rep(8, (i) => `
-  <filter id="p${i}" filterUnits="userSpaceOnUse" x="-60" y="-60" width="240" height="240" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="3" seed="${i * 7 + 3}" result="n"/>
-    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="d"/>
-    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="${i * 11 + 5}"/>
-    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.5 0 0 0 1.62" result="tx"/>
-    <feComposite in="d" in2="tx" operator="in" result="lavado"/>
-    <feGaussianBlur in="d" stdDeviation="1.5" result="b"/>
-    <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1.5 -.25" result="dentro"/>
-    <feColorMatrix in="d" values=".78 0 0 0 0  0 .74 0 0 0  0 0 .74 0 0  0 0 0 .75 0" result="osc"/>
-    <feComposite in="osc" in2="dentro" operator="out" result="orilla"/>
-    <feMerge><feMergeNode in="lavado"/><feMergeNode in="orilla"/></feMerge>
-  </filter>`)
+const base = (i, id, dis, resto) => `
+  <filter id="${id}${i}" filterUnits="userSpaceOnUse" x="-60" y="-60" width="240" height="240" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".032" numOctaves="2" seed="${i * 7 + 3}" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="${dis}" xChannelSelector="R" yChannelSelector="G" result="d0"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".22" numOctaves="2" seed="${i * 5 + 2}" result="n2"/>
+    <feDisplacementMap in="d0" in2="n2" scale=".8" xChannelSelector="G" yChannelSelector="R" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".03 .042" numOctaves="5" seed="${i * 11 + 5}" result="t1"/>
+    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.3 0 0 0 1.52" result="agua"/>
+    <feColorMatrix in="t1" values="0 1.2 0 0 -.1  0 .5 0 0 .25  0 -1 0 0 1  0 0 0 0 1" result="tono"/>
+    <feComposite in="d" in2="tono" operator="arithmetic" k2="1" k3=".17" k4="-.085" result="v0"/>
+    <feComposite in="v0" in2="d" operator="in" result="v"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" seed="${i * 3 + 1}"/>
+    <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -.55 0 0 1.24" result="grano"/>
+    <feComposite in="v" in2="agua" operator="in"/><feComposite in2="grano" operator="in" result="lavado"/>
+    <feColorMatrix in="v" values=".8 0 0 0 0  0 .7 0 0 0  0 0 .74 0 0  0 0 0 1 0" result="osc"/>
+    <feGaussianBlur in="d" stdDeviation=".6" result="b"/>
+    <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 2 -.85" result="dentro"/>
+    <feComposite in="osc" in2="dentro" operator="out"/><feComponentTransfer result="orilla"><feFuncA type="linear" slope="${id === 'p' ? 0.7 : 0.3}"/></feComponentTransfer>
+    ${resto}
+  </filter>`
+const filtros = rep(8, (i) => base(i, 'q', 1.8, `<feMerge><feMergeNode in="lavado"/><feMergeNode in="orilla"/></feMerge>`) + base(i, 'p', 2.6, `
+    <feOffset in="d" dx="-2.4" dy="-3"/><feGaussianBlur stdDeviation="2.8" result="lu"/>
+    <feComposite in="osc" in2="lu" operator="out"/><feComponentTransfer result="sombra"><feFuncA type="linear" slope=".6"/></feComponentTransfer>
+    <feOffset in="d" dx="2.4" dy="3"/><feGaussianBlur stdDeviation="2.4" result="lb"/>
+    <feFlood flood-color="#fff8ea" flood-opacity=".5"/><feComposite in2="d" operator="in"/><feComposite in2="lb" operator="out" result="brillo"/>
+    <feMerge><feMergeNode in="lavado"/><feMergeNode in="sombra"/><feMergeNode in="brillo"/><feMergeNode in="orilla"/></feMerge>`))
 
 ;(async () => {
   const only = process.argv.slice(2)
   const ids = Object.keys(D).filter((id) => !only.length || only.includes(id))
   fs.mkdirSync(OUT, { recursive: true })
   const browser = await chromium.launch()
-  const page = await browser.newPage({ viewport: { width: 640, height: 640 }, deviceScaleFactor: 1 })
+  const page = await browser.newPage({ viewport: { width: 640, height: 640 }, deviceScaleFactor: 2 })
   const font = fs.readFileSync(FONT).toString('base64')
   await page.setContent(`<style>@font-face{font-family:Letra;src:url(data:font/woff2;base64,${font})}body{margin:0;background:transparent}svg{position:absolute;inset:0;isolation:isolate}.m{mix-blend-mode:multiply}text{font-family:Letra;font-style:italic;text-anchor:middle}</style><p style="font-family:Letra">.</p><div id="z"></div>`)
   await page.evaluate(() => document.fonts.ready)
@@ -159,12 +177,12 @@ const filtros = rep(8, (i) => `
     }, `<svg width="640" height="640" viewBox="-4 -4 128 128"><defs>${filtros}<mask id="ojos"><path d="M0 0H120V120H0Z" fill="#fff"/><path d="M18 69Q31 56 47 71Q32 82 18 69ZM69 71Q85 56 98 68Q84 82 69 71Z" fill="#000"/></mask></defs>${D[id]()}</svg>`)
     await page.locator('p').evaluate((el) => (el.style.display = 'none'))
     const png = (await page.screenshot({ omitBackground: true })).toString('base64')
-    const url = await page.evaluate(async (b64) => {
+    const url = await page.evaluate(async ([b64, TAM]) => {
       const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode()
-      const cv = document.createElement('canvas'); cv.width = cv.height = 640
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1280
       const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0)
-      const im = c.getImageData(0, 0, 640, 640), p = im.data
-      let x0 = 640, y0 = 640, x1 = 0, y1 = 0
+      const im = c.getImageData(0, 0, 1280, 1280), p = im.data
+      let x0 = 1280, y0 = 1280, x1 = 0, y1 = 0
       for (let i = 0; i < p.length; i += 4) {
         const a = p[i + 3] / 255
         if (a < 0.02) { p[i + 3] = 0; continue }
@@ -172,17 +190,17 @@ const filtros = rep(8, (i) => `
         const q = Math.max(a, Math.min(1, a * 2.6))
         for (let k = 0; k < 3; k++) p[i + k] = (p[i + k] * a + [255, 253, 249][k] * (q - a)) / q
         p[i + 3] = q * 255
-        const x = (i / 4) % 640, y = Math.floor(i / 4 / 640)
+        const x = (i / 4) % 1280, y = Math.floor(i / 4 / 1280)
         if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
       }
       c.putImageData(im, 0, 0)
       // Recortado y centrado: todos llenan igual su cuadro
-      const out = document.createElement('canvas'); out.width = out.height = 440
-      const k = 424 / Math.max(x1 - x0, y1 - y0), W = (x1 - x0) * k, H = (y1 - y0) * k
+      const out = document.createElement('canvas'); out.width = out.height = TAM
+      const k = (TAM * 0.964) / Math.max(x1 - x0, y1 - y0), W = (x1 - x0) * k, H = (y1 - y0) * k
       const o = out.getContext('2d'); o.imageSmoothingQuality = 'high'
-      o.drawImage(cv, x0, y0, x1 - x0, y1 - y0, (440 - W) / 2, (440 - H) / 2, W, H)
-      return out.toDataURL('image/webp', 0.84)
-    }, png)
+      o.drawImage(cv, x0, y0, x1 - x0, y1 - y0, (TAM - W) / 2, (TAM - H) / 2, W, H)
+      return out.toDataURL('image/webp', 0.92)
+    }, [png, TAM])
     const buf = Buffer.from(url.split(',')[1], 'base64')
     fs.writeFileSync(path.join(OUT, `${id}.webp`), buf)
     total += buf.length
@@ -191,7 +209,7 @@ const filtros = rep(8, (i) => `
   console.log(`${made.length} stickers, ${Math.round(total / 1024)} KB`)
   if (process.env.HOJA) {
     await page.setViewportSize({ width: 1500, height: 900 })
-    await page.setContent(`<body style="margin:0;padding:20px;background:#fffdf9;font:13px sans-serif;display:grid;grid-template-columns:repeat(7,1fr);gap:14px;text-align:center">${made.map(([id, u]) => `<div><img src="${u}" width="180"><br>${id}</div>`).join('')}`)
+    await page.setContent(`<body style="margin:0;padding:20px;background:#fffdf9;font:13px sans-serif;display:grid;grid-template-columns:repeat(7,1fr);align-content:start;gap:14px;text-align:center">${made.map(([id, u]) => `<div><img src="${u}" width="180"><br>${id}</div>`).join('')}`)
     await page.waitForTimeout(300)
     await page.screenshot({ path: process.env.HOJA, fullPage: true })
   }

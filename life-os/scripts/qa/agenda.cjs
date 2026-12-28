@@ -151,7 +151,7 @@ async function run(ctx, label, tap) {
   check(await pk.getByRole('button', { name: 'Velitas de colores' }).count() === 1 && await pk.getByRole('button', { name: 'Arbolito de Navidad' }).count() === 1, `${label}: «Este mes» sugiere stickers de diciembre`)
   check(!(await pk.getByRole('button', { name: 'Calabaza de Halloween' }).count()), `${label}: «Este mes» no sugiere Halloween en diciembre`)
   await click(pk.getByRole('button', { name: 'Velitas de colores' }))
-  await click(pk.getByRole('tab', { name: 'Frases' }))
+  await click(pk.getByRole('tab', { name: 'Frases', exact: true }))
   await click(pk.getByRole('button', { name: 'Hoy estoy divina' }))
   await click(pk.getByRole('button', { name: 'Este día está una mierda' }))
   check((await pk.getByRole('button', { name: 'Hoy estoy divina' }).getAttribute('aria-pressed')) === 'true', `${label}: el sticker elegido queda marcado`)

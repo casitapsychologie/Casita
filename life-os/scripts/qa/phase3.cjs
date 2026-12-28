@@ -135,7 +135,11 @@ const check = (cond, msg) => { if (!cond) { failures++; process.exitCode = 1 } c
   await page.getByRole('tab', { name: 'Día' }).click()
   check(await main().locator('[data-view=dia]').getByText('Clase de yoga').isVisible(), 'vista diaria muestra el evento en su hora')
   await page.getByRole('tab', { name: 'Mes' }).click()
-  check((await main().getByRole('gridcell').filter({ hasText: 'Clase de yoga' }).count()) >= 2, 'vista mensual muestra las repeticiones')
+  const yoga = () => main().getByRole('gridcell').filter({ hasText: 'Clase de yoga' }).count()
+  let reps = await yoga()
+  // A fin de mes la repetición ya cae en la hoja siguiente
+  if (reps === 1) { await page.getByRole('button', { name: /^(Mes )?siguiente/i }).first().click(); await page.waitForTimeout(300); reps += await yoga(); await page.getByRole('button', { name: 'Hoy' }).click() }
+  check(reps >= 2, 'vista mensual muestra las repeticiones')
   d = await db(); check(d.events.length === 1, 'un solo registro para todas las repeticiones')
   await go('/centro-de-control')
   check(await main().getByText('Clase de yoga').first().isVisible(), 'el evento aparece en el centro de control')
