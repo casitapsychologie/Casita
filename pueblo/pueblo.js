@@ -25,9 +25,9 @@ const M=[
 ['viento','Ansiedad','Anxiété','Sopla el viento. Puedes parar un momento y respirar.','Le vent souffle. Tu peux t’arrêter un instant et respirer.','<path d="M3 9h11a3 3 0 1 0-2.700-4.300M3 13h15.500a2.800 2.800 0 1 1-2.500 4M3 17h7"/>']];
 
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-let D={v:1,lang:(navigator.language||'es').startsWith('fr')?'fr':'es',hab:HAB.map(([id,h,es,fr])=>({id,h,es,fr})),days:{},notes:[]};
+let D={v:1,lang:(navigator.language||'es').startsWith('fr')?'fr':'es',hab:HAB.map(([id,h,es,fr])=>({id,h,es,fr})),days:{},notes:[],ev:[],pr:[],vid:[],tx:[],cats:null,goals:[],pages:{},cur:'EUR',fired:{}};
 try{const s=JSON.parse(localStorage.getItem('casita-pueblo'));if(s&&s.v===1)D={...D,...s}}catch(e){}
-const save=()=>{try{localStorage.setItem('casita-pueblo',JSON.stringify(D))}catch(e){}};
+const save=()=>{try{localStorage.setItem('casita-pueblo',JSON.stringify(D))}catch(e){window.PU?.full()}};
 let key=day();
 const today=()=>D.days[key]??={done:[],water:0,mood:null,of:0};
 const t=k=>T[D.lang][k], lab=h=>h.name??h[D.lang];
@@ -57,7 +57,7 @@ function draw(){
  $('cards').innerHTML=D.hab.map(h=>{const c=by[h.h];return `<button class="card" data-id="${esc(h.id)}" ${editing?'':`aria-pressed="${isDone(h.id)}"`} style="background:${c.c}"><span class="ok">${ico('<path d="M5 12.500l4.500 4.500L19 7.500"/>')}</span><span class="h"><span class="pic">${pic(c)}</span></span><b>${esc(lab(h))}</b><small>${c.n}, ${c[D.lang].toLowerCase()}</small></button>`}).join('')+`<button class="card" id="add">${ico('<path d="M12 4v16M4 12h16"/>')}<b>${t('add')}</b></button>`;
  water();
  $('notes').innerHTML=D.notes.slice(-4).reverse().map(x=>`<li><small>${esc(new Date(x.d+'T12:00').toLocaleDateString(D.lang,{day:'numeric',month:'short'}))}</small>${esc(x.t)}</li>`).join('');
- week();
+ week();window.PU?.draw();
 }
 function week(){
  const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-(now.getDay()+6)%7);
@@ -108,7 +108,7 @@ const img={};const names=['monte-lejos','monte-medio','pradera','nube1','nube2',
 for(const n of names){const i=new Image;i.src=`art/${n}.webp`;img[n]=i}
 const ok=i=>i.complete&&i.naturalWidth;
 const sky=$('sky').getContext('2d'),land=$('land').getContext('2d');
-let vw=0,vh=0,cam=0,camT=0,world=0,pos={},dpr=1;
+let miniT='',vw=0,vh=0,cam=0,camT=0,world=0,pos={},dpr=1;
 const dot=c0=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);for(let i=0;i<=8;i++){const q=i/8;r.addColorStop(q,c0.replace(/[\d.]+\)$/,m=>(parseFloat(m)*(1-q)**2.2).toFixed(3)+')'))};g.fillStyle=r;g.fillRect(0,0,128,128);return c};
 const glow=dot('rgba(255,170,80,1)'),halo=dot('rgba(255,240,200,.9)'),puff=dot('rgba(255,255,255,.8)');
 const W={warm:0,mist:0,rain:0,wind:0,joy:0,bow:0,bowA:0};
@@ -170,7 +170,7 @@ function frame(ms){
  const n=nightAt(clock),dk=duskAt(clock),gray=clamp(W.rain*.55+W.mist*.5+W.wind*.2);
  if((n>.5)!==nite){nite=n>.5;$('scene').classList.toggle('dark',nite);document.documentElement.classList.toggle('night',nite)}
 
- const pt=clock<5?0:clock<12?1:clock<19?2:3;if(pt!=part){part=pt;$('greet').textContent=t('g')[pt]}
+ const pt=clock<5?0:clock<12?1:clock<19?2:3;if(pt!=part){part=pt;$('greet').textContent=miniT||t('g')[pt]}
  /* cielo */
  let c=sky;c.setTransform(dpr,0,0,dpr,0,0);
  const g=c.createLinearGradient(0,0,0,vh*.8),dull=mix(178,64,n);
@@ -234,12 +234,15 @@ function frame(ms){
  c.globalAlpha=1;
 }
 new ResizeObserver(size).observe($('scene'));
-setInterval(()=>{if(day()!=key){key=day();draw()}},30000);
+setInterval(()=>{if(day()!=key){key=day();draw()}},20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&day()!=key){key=day();draw()}});
 
-const start=st=>{img.sol.onerror=null;draw();size();if(st?.note)$('tnote').value=st.note;if(st?.dlg)open(st.dlg.id,st.dlg.v);
+window.PU={$,D,H,by,M,save,esc,ico,pic,day,clamp,say,burst,focus,still,party:()=>party(),get key(){return key},lang:()=>D.lang,redraw:draw,draw(){},full(){},
+ // título de la sección en lugar del saludo
+ title(x){miniT=x;part=-1}};
+const start=st=>{draw();size();window.PLAN(st?.plan);if(st?.note)$('tnote').value=st.note;if(st?.dlg)open(st.dlg.id,st.dlg.v);
  // al abrir, el cielo recorre unas horas hasta llegar a la de ahora
  if(!still&&!st?.note){const to=clock;clock=(to+17)%24;sweep(to,3400)}requestAnimationFrame(frame)};
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({note:$('tnote').value,dlg:$('dlg').open?{id:draft,v:[$('hname').value,$('hhouse').value]}:null}));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({note:$('tnote').value,plan:window.PU.state?.(),dlg:$('dlg').open?{id:draft,v:[$('hname').value,$('hhouse').value]}:null}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }

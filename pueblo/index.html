@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>El pueblo de Casita</title>
-<meta name="claude:search" content="An illustrated daily self-care planner, in Spanish and French. Six watercolour houses stand in a village whose sky follows the hour; ticking a habit lights a house's windows and opens a flower. Mood changes the weather, glasses of water grow a potted plant, and gratitude notes float up as paper lanterns. Also a habit tracker, mood journal and breathing exercise.">
+<meta name="claude:search" content="An illustrated daily self-care planner, in Spanish and French. Six watercolour houses stand in a village whose sky follows the hour; ticking a habit lights a house's windows and opens a flower. Mood changes the weather, glasses of water grow a potted plant, and gratitude notes float up as paper lanterns. Other views hold a calendar with reminders, projects, a video content board, a monthly budget and a sticker and photo scrapbook.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#7fb4e2">
 <style>
@@ -98,8 +98,8 @@ dialog .row{margin-top:20px}
 #breath button{border:1.5px solid #fff9;border-radius:24px;min-height:48px;padding:0 24px}
 @media(max-width:520px){#water .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#thanks .in{grid-template-columns:1fr}#thanks img{position:absolute;right:16px;top:-34px;width:78px}#thanks{position:relative}#thanks .in{padding-right:max(16px,4vw)}#thanks h2{padding-right:84px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
-</style></head><body>
-<div id="top">
+</style>
+<link rel="stylesheet" href="planner.css"></head><body>
 <div id="scene">
  <canvas id="sky" aria-hidden="true"></canvas><canvas id="land" role="img" tabindex="0"></canvas>
  <div id="hi"><div class="in"><div><h1 id="greet">Buenos días</h1><p id="date"></p></div><button id="lang">FR</button></div></div>
@@ -107,15 +107,24 @@ dialog .row{margin-top:20px}
  <div id="say" role="status"></div>
  <div id="bar"><div id="times"></div><button id="play"><svg class="i"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div>
 </div>
+<main id="v-hoy">
+<section class="in" id="ag" style="padding-bottom:0"></section>
 <section class="in"><div class="head"><div><h2 data-t="care"></h2><p id="count"></p></div><button class="link" id="edit"></button></div><div id="cards"></div></section>
 <section class="in" style="padding-top:0"><h2 data-t="mood"></h2><div id="moods" style="margin-top:14px"></div><div id="feel"></div></section>
-</div>
 <section id="water"><div class="in"><div id="garden"><div id="pot"></div><img id="can" src="art/regadera.webp" alt=""><i class="drop"></i><i class="drop" style="left:47%;animation-delay:.18s"></i><i class="drop" style="left:39%;animation-delay:.33s"></i></div>
 <div><h2 data-t="water"></h2><p class="big" id="cups"></p><p id="wtxt" style="margin-bottom:16px"></p><div class="row"><button class="btn" id="drink" data-t="drink"></button><button class="link" id="undrink" data-t="undo"></button></div></div></div></section>
 <section id="thanks"><div class="in"><img src="art/farolito.webp" alt=""><div><h2 data-t="thanks"></h2><p data-t="thanks2" style="margin-top:8px"></p><form id="tf" class="row"><input id="tnote" maxlength="140" autocomplete="off"><button class="btn" data-t="release"></button></form><ul id="notes"></ul></div></div></section>
 <section class="in"><div class="head"><div><h2 data-t="week"></h2><p data-t="week2"></p></div></div><div id="week"></div></section>
-<p class="in" id="foot" data-t="foot"></p>
+<div class="in" id="foot"><p data-t="foot"></p><div class="row" id="tools"></div></div>
+</main>
+<main id="v-calendario" hidden></main><main id="v-proyectos" hidden></main><main id="v-dinero" hidden></main><main id="v-album" hidden></main>
+<nav id="nav"></nav>
+<div id="bell" role="alert" hidden></div>
+<dialog id="ask"><form method="dialog" id="askf"></form></dialog>
+<input type="file" id="pick" accept="image/*" multiple hidden><input type="file" id="pickb" accept=".json,application/json" hidden>
 <dialog id="dlg"><form method="dialog" id="df"><h2 id="dt"></h2><label><span data-t="name"></span><input id="hname" maxlength="60" required autocomplete="off"></label><label><span data-t="house"></span><select id="hhouse"></select></label><div class="row"><button class="btn" value="ok" data-t="save"></button><button class="link" type="button" id="dcancel" data-t="cancel"></button><button class="link" type="button" id="ddel" data-t="del"></button></div></form></dialog>
 <dialog id="breath"><h2 data-t="bt"></h2><img class="m" id="bm" src="art/luna.webp" alt=""><div><p id="cue"></p><p id="left"></p></div><button id="bstop" data-t="stop"></button></dialog>
+<script src="stickers.js"></script>
+<script src="planner.js"></script>
 <script src="pueblo.js"></script>
 </body></html>
